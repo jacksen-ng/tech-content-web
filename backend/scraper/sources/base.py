@@ -57,10 +57,21 @@ class Source(Protocol):
 
 
 class RSSSource:
-    """Base class for RSS-backed sources. Subclass and set name + feed_url."""
+    """Base class for RSS-backed sources. Subclass and set name + feed_url.
+
+    Subclasses can override `get_max_articles` and `get_cutoff_hours` for
+    publishers that need different limits than the global defaults
+    (e.g. low-frequency blogs where the 7-day cutoff hides everything).
+    """
 
     name: str = ""
     feed_url: str = ""
+
+    def get_max_articles(self) -> int:
+        return settings.MAX_ARTICLES_PER_SOURCE
+
+    def get_cutoff_hours(self) -> int | None:
+        return settings.SCRAPE_CUTOFF_HOURS
 
     def fetch_posts(self) -> list[RawPost]:
         if not self.feed_url:
@@ -78,13 +89,19 @@ class RSSSource:
             log.warning(f"{self.name}: feed fetch failed: {exc}")
             return []
 
-        cutoff = datetime.now(timezone.utc) - timedelta(hours=settings.SCRAPE_CUTOFF_HOURS)
+        max_articles = self.get_max_articles()
+        cutoff_hours = self.get_cutoff_hours()
+        cutoff = (
+            datetime.now(timezone.utc) - timedelta(hours=cutoff_hours)
+            if cutoff_hours is not None
+            else None
+        )
         out: list[RawPost] = []
         for entry in feed.entries:
-            if len(out) >= settings.MAX_ARTICLES_PER_SOURCE:
+            if len(out) >= max_articles:
                 break
             published = _parse_feed_date(entry)
-            if published and published < cutoff:
+            if cutoff and published and published < cutoff:
                 continue
             url = entry.get("link", "").strip()
             title = entry.get("title", "").strip()
@@ -267,3 +284,105 @@ class LlmsTxtSource:
         slug = "-".join(keep) if keep else "index"
         slug = re.sub(r"[^a-zA-Z0-9._-]", "-", slug)
         return slug[:120] or "index"
+
+
+class SitemapSource:
+    """Base for sources fronted only by a sitemap.xml (no RSS / no llms.txt).
+
+    The implementation transparently handles two sitemap shapes:
+
+    - `<sitemapindex>` whose `<sitemap><loc>` entries point at child
+      sitemaps. We recurse into each child.
+    - `<urlset>` whose `<url><loc>` entries point at actual content
+      pages. We filter these by `url_pattern`.
+
+    Sitemaps are assumed to be in newest-first order (which is the
+    convention for Blogger and most CMS-generated sitemaps); we slice
+    the first `max_articles` URLs after filtering.
+
+    For each surviving URL we fetch the HTML, convert it to markdown
+    (noisy because nav and footer come along — accepted for v1), and
+    derive a title from the first `# ...` heading in the markdown.
+    """
+
+    name: str = ""
+    sitemap_url: str = ""
+    url_pattern: re.Pattern = re.compile(r"$^")
+    max_articles: int = 30
+    enabled_flag: str | None = None
+
+    def fetch_posts(self) -> list[RawPost]:
+        if self.enabled_flag and not getattr(settings, self.enabled_flag, True):
+            log.info(f"{self.name}: disabled via {self.enabled_flag}")
+            return []
+        if not self.sitemap_url:
+            raise ValueError(f"{self.name}: sitemap_url not configured")
+        try:
+            urls = self._expand(self.sitemap_url)
+        except Exception as exc:
+            log.warning(f"{self.name}: sitemap fetch failed: {exc}")
+            return []
+        log.info(f"{self.name}: discovered {len(urls)} content URLs in sitemap")
+        urls = urls[: self.max_articles]
+
+        out: list[RawPost] = []
+        scraped_at = datetime.now(timezone.utc)
+        for url in urls:
+            try:
+                body_md = fetch_body_as_markdown(url)
+            except RateLimitedError as exc:
+                log.error(f"{self.name}: stopping after rate-limit: {exc}")
+                break
+            except Exception as exc:
+                log.warning(f"{self.name}: body fetch failed for {url}: {exc}")
+                continue
+            title = _title_from_markdown(body_md, url)
+            body_md = wrap_with_source_header(body_md, url, None)
+            out.append(
+                RawPost(
+                    source=self.name,
+                    url=url,
+                    title=title,
+                    body_md=body_md,
+                    published_at=None,
+                    scraped_at=scraped_at,
+                    slug=self._slug_for(url),
+                )
+            )
+        return out
+
+    def _expand(self, sitemap_url: str) -> list[str]:
+        response = httpx.get(
+            sitemap_url,
+            timeout=30,
+            follow_redirects=True,
+            headers={"User-Agent": settings.USER_AGENT},
+        )
+        if response.status_code in (429, 403):
+            raise RateLimitedError(f"status {response.status_code} on {sitemap_url}")
+        response.raise_for_status()
+        text = response.text
+        locs = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", text)
+        if "<sitemapindex" in text:
+            collected: list[str] = []
+            for child in locs:
+                collected.extend(self._expand(child))
+            return collected
+        return [url for url in locs if self.url_pattern.fullmatch(url)]
+
+    def _slug_for(self, url: str) -> str:
+        path = urlparse(url).path.rstrip("/")
+        last = path.rsplit("/", 1)[-1] or "index"
+        last = last.removesuffix(".html")
+        slug = re.sub(r"[^a-zA-Z0-9._-]", "-", last)
+        return slug[:120] or "index"
+
+
+def _title_from_markdown(body_md: str, fallback_url: str) -> str:
+    for line in body_md.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("# "):
+            return stripped[2:].strip()[:200]
+    path = urlparse(fallback_url).path.rstrip("/")
+    last = path.rsplit("/", 1)[-1] or "index"
+    return last.removesuffix(".html").replace("-", " ").title()

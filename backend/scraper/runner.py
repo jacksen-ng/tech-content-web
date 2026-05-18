@@ -5,18 +5,18 @@ import logging
 from scraper import storage
 from scraper.sources.anthropic import AnthropicSource
 from scraper.sources.claude_docs import ClaudeDocsSource
-from scraper.sources.deepmind import DeepMindSource
-from scraper.sources.openai import OpenAISource
+from scraper.sources.google_developers import GoogleDevelopersSource
+from scraper.sources.google_opensource import GoogleOpenSourceSource
 from scraper.sources.openai_codex import OpenAICodexSource
 
 log = logging.getLogger(__name__)
 
 SOURCES = [
     AnthropicSource,
-    OpenAISource,
-    DeepMindSource,
     ClaudeDocsSource,
     OpenAICodexSource,
+    GoogleDevelopersSource,
+    GoogleOpenSourceSource,
 ]
 
 
