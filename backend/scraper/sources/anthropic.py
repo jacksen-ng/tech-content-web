@@ -19,10 +19,12 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
+from core import gcs
 from core.config import settings
 from scraper.sources.base import (
     RateLimitedError,
     RawPost,
+    default_slug_from_url,
     fetch_body_as_markdown,
     fetch_raw_text,
     wrap_with_source_header,
@@ -38,16 +40,17 @@ class AnthropicSource:
     name = "anthropic"
 
     def fetch_posts(self) -> list[RawPost]:
+        seen_slugs = gcs.list_slugs(self.name)
         posts: list[RawPost] = []
         for section in SECTIONS:
             try:
-                posts.extend(self._fetch_section(section))
+                posts.extend(self._fetch_section(section, seen_slugs))
             except RateLimitedError as exc:
                 log.error(f"anthropic: stopping after rate-limit on {section}: {exc}")
                 break
         return posts
 
-    def _fetch_section(self, section: str) -> list[RawPost]:
+    def _fetch_section(self, section: str, seen_slugs: set[str]) -> list[RawPost]:
         index_url = f"https://www.anthropic.com/{section}"
         try:
             response = httpx.get(
@@ -78,8 +81,13 @@ class AnthropicSource:
         )
         items = items[: settings.ANTHROPIC_MAX_ARTICLES]
 
+        fresh = [it for it in items if default_slug_from_url(it["url"]) not in seen_slugs]
+        log.info(
+            f"anthropic[{section}]: {len(items)} candidates, {len(fresh)} new after dedup"
+        )
+
         out: list[RawPost] = []
-        for it in items:
+        for it in fresh:
             try:
                 body_md = _fetch_post_body(it["url"])
             except RateLimitedError:

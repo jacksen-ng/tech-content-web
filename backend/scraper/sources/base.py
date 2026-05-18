@@ -34,6 +34,7 @@ import feedparser
 import httpx
 from markdownify import markdownify
 
+from core import gcs
 from core.config import settings
 
 log = logging.getLogger(__name__)
@@ -54,6 +55,21 @@ class Source(Protocol):
     name: str
 
     def fetch_posts(self) -> list[RawPost]: ...
+
+
+def default_slug_from_url(url: str) -> str:
+    """Slug = last path segment of the URL, sanitized to safe chars.
+
+    Shared between storage.save_post (when RawPost.slug is None) and the
+    dedup filter in sources that do not override slug logic (RSSSource,
+    AnthropicSource). Must stay byte-for-byte identical with what
+    storage.save_post writes, otherwise dedup will miss matches.
+    """
+
+    path = urlparse(url).path.rstrip("/")
+    slug = path.rsplit("/", 1)[-1] or "index"
+    slug = re.sub(r"[^a-zA-Z0-9._-]", "-", slug)
+    return slug[:120]
 
 
 class RSSSource:
@@ -96,10 +112,9 @@ class RSSSource:
             if cutoff_hours is not None
             else None
         )
-        out: list[RawPost] = []
+
+        candidates: list[tuple[str, str, datetime | None]] = []
         for entry in feed.entries:
-            if len(out) >= max_articles:
-                break
             published = _parse_feed_date(entry)
             if cutoff and published and published < cutoff:
                 continue
@@ -107,6 +122,18 @@ class RSSSource:
             title = entry.get("title", "").strip()
             if not url or not title:
                 continue
+            candidates.append((url, title, published))
+
+        seen_slugs = gcs.list_slugs(self.name)
+        fresh = [c for c in candidates if default_slug_from_url(c[0]) not in seen_slugs]
+        fresh = fresh[:max_articles]
+        log.info(
+            f"{self.name}: feed has {len(feed.entries)} entries, "
+            f"{len(candidates)} after cutoff, {len(fresh)} new after dedup"
+        )
+
+        out: list[RawPost] = []
+        for url, title, published in fresh:
             try:
                 body_md = fetch_body_as_markdown(url)
             except RateLimitedError:
@@ -222,11 +249,17 @@ class LlmsTxtSource:
         except Exception as exc:
             log.warning(f"{self.name}: index fetch failed: {exc}")
             return []
-        log.info(f"{self.name}: index has {len(entries)} entries")
+
+        seen_slugs = gcs.list_slugs(self.name)
+        fresh = [(t, u) for t, u in entries if self._slug_for(u) not in seen_slugs]
+        log.info(
+            f"{self.name}: index has {len(entries)} entries, "
+            f"{len(fresh)} new after dedup"
+        )
 
         out: list[RawPost] = []
         scraped_at = datetime.now(timezone.utc)
-        for title, md_url in entries:
+        for title, md_url in fresh:
             try:
                 body_md = fetch_raw_text(md_url)
             except RateLimitedError as exc:
@@ -322,12 +355,18 @@ class SitemapSource:
         except Exception as exc:
             log.warning(f"{self.name}: sitemap fetch failed: {exc}")
             return []
-        log.info(f"{self.name}: discovered {len(urls)} content URLs in sitemap")
         urls = urls[: self.max_articles]
+
+        seen_slugs = gcs.list_slugs(self.name)
+        fresh = [u for u in urls if self._slug_for(u) not in seen_slugs]
+        log.info(
+            f"{self.name}: sitemap discovered {len(urls)} URLs (capped at {self.max_articles}), "
+            f"{len(fresh)} new after dedup"
+        )
 
         out: list[RawPost] = []
         scraped_at = datetime.now(timezone.utc)
-        for url in urls:
+        for url in fresh:
             try:
                 body_md = fetch_body_as_markdown(url)
             except RateLimitedError as exc:

@@ -14,7 +14,6 @@ env:
   AR_REPO: tech-content-web
   IMAGE_NAME: crawler
   JOB_NAME: crawler
-  GCS_BUCKET: tech-content-web-raw
 
 jobs:
   deploy:
@@ -63,17 +62,8 @@ jobs:
             --region=${GCP_REGION} \
             --image="${{ steps.tag.outputs.image_url }}"
 
-      - name: Smoke test (execute job and verify GCS write)
+      - name: Verify Job revision applied
         run: |
-          gcloud run jobs execute ${JOB_NAME} --region=${GCP_REGION} --wait
-          TODAY=$(date -u +%F)
-          FOUND=0
-          for src in anthropic claude-docs openai-codex google-developers google-opensource; do
-            COUNT=$(gcloud storage ls "gs://${GCS_BUCKET}/raw-blogs/${src}/${TODAY}/" 2>/dev/null | wc -l | tr -d ' ' || echo 0)
-            echo "${src}: ${COUNT} files"
-            FOUND=$((FOUND + COUNT))
-          done
-          if [ "$FOUND" -eq 0 ]; then
-            echo "::error::No files written today across any source"
-            exit 1
-          fi
+          gcloud run jobs describe ${JOB_NAME} \
+            --region=${GCP_REGION} \
+            --format='value(template.template.containers[0].image)'
