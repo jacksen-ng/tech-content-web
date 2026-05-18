@@ -7,10 +7,17 @@ from scraper.sources.anthropic import AnthropicSource
 from scraper.sources.claude_docs import ClaudeDocsSource
 from scraper.sources.deepmind import DeepMindSource
 from scraper.sources.openai import OpenAISource
+from scraper.sources.openai_codex import OpenAICodexSource
 
 log = logging.getLogger(__name__)
 
-SOURCES = [AnthropicSource, OpenAISource, DeepMindSource, ClaudeDocsSource]
+SOURCES = [
+    AnthropicSource,
+    OpenAISource,
+    DeepMindSource,
+    ClaudeDocsSource,
+    OpenAICodexSource,
+]
 
 
 def run_all() -> dict:

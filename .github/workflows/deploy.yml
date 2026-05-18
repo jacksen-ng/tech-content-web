@@ -68,7 +68,7 @@ jobs:
           gcloud run jobs execute ${JOB_NAME} --region=${GCP_REGION} --wait
           TODAY=$(date -u +%F)
           FOUND=0
-          for src in anthropic openai deepmind claude-docs; do
+          for src in anthropic openai deepmind claude-docs openai-codex; do
             COUNT=$(gcloud storage ls "gs://${GCS_BUCKET}/raw-blogs/${src}/${TODAY}/" 2>/dev/null | wc -l | tr -d ' ' || echo 0)
             echo "${src}: ${COUNT} files"
             FOUND=$((FOUND + COUNT))
