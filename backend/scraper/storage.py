@@ -23,7 +23,7 @@ def save_post(post: RawPost) -> str:
     Overwrites the existing object at this key if one is already there.
     """
 
-    date_str = (post.published_at or post.scraped_at).strftime("%Y-%m-%d")
+    date_str = post.scraped_at.strftime("%Y-%m-%d")
     slug = _slug_from_url(post.url)
     key = gcs.raw_blog_key(post.source, date_str, slug)
     existed = gcs.exists(key)
