@@ -1,11 +1,16 @@
 """Anthropic blog scraper (news, engineering, research).
 
-Anthropic's site does not expose RSS for these sections, so we parse the
+Anthropic does not expose RSS for these sections, so we parse the
 embedded next.js JSON payload directly from each section's index page,
 then fetch each post's HTML and convert to markdown.
 
-Ported from `ai-news/src/sources/anthropic.py` with the original regex
-patterns retained.
+For body extraction we first probe `<post-url>.md` — Claude Docs uses
+this convention, and if Anthropic ever adopts it we get clean markdown
+for free. Falls back to scraping the rendered HTML otherwise.
+
+Ported from `ai-news/src/sources/anthropic.py`; uses Anthropic-specific
+limits from settings (ANTHROPIC_MAX_ARTICLES, ANTHROPIC_CUTOFF_HOURS)
+rather than the global RSS-source defaults.
 """
 
 import logging
@@ -15,7 +20,13 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from core.config import settings
-from scraper.sources.base import RawPost, fetch_body_as_markdown
+from scraper.sources.base import (
+    RateLimitedError,
+    RawPost,
+    fetch_body_as_markdown,
+    fetch_raw_text,
+    wrap_with_source_header,
+)
 
 log = logging.getLogger(__name__)
 
@@ -29,7 +40,11 @@ class AnthropicSource:
     def fetch_posts(self) -> list[RawPost]:
         posts: list[RawPost] = []
         for section in SECTIONS:
-            posts.extend(self._fetch_section(section))
+            try:
+                posts.extend(self._fetch_section(section))
+            except RateLimitedError as exc:
+                log.error(f"anthropic: stopping after rate-limit on {section}: {exc}")
+                break
         return posts
 
     def _fetch_section(self, section: str) -> list[RawPost]:
@@ -41,32 +56,45 @@ class AnthropicSource:
                 follow_redirects=True,
                 headers={"User-Agent": settings.USER_AGENT},
             )
+            if response.status_code in (429, 403):
+                raise RateLimitedError(f"status {response.status_code} on {index_url}")
             response.raise_for_status()
             html = response.text
+        except RateLimitedError:
+            raise
         except Exception as exc:
             log.warning(f"anthropic: failed to fetch {section} index: {exc}")
             return []
 
         items = self._parse_index(html, section)
-        cutoff = datetime.now(timezone.utc) - timedelta(hours=settings.SCRAPE_CUTOFF_HOURS)
-        items = [i for i in items if i.get("published") and i["published"] >= cutoff]
-        items.sort(key=lambda i: i["published"], reverse=True)
-        items = items[: settings.MAX_ARTICLES_PER_SOURCE]
+
+        if settings.ANTHROPIC_CUTOFF_HOURS is not None:
+            cutoff = datetime.now(timezone.utc) - timedelta(hours=settings.ANTHROPIC_CUTOFF_HOURS)
+            items = [i for i in items if i.get("published") and i["published"] >= cutoff]
+
+        items.sort(
+            key=lambda i: i.get("published") or datetime.min.replace(tzinfo=timezone.utc),
+            reverse=True,
+        )
+        items = items[: settings.ANTHROPIC_MAX_ARTICLES]
 
         out: list[RawPost] = []
         for it in items:
             try:
-                body_md = fetch_body_as_markdown(it["url"])
+                body_md = _fetch_post_body(it["url"])
+            except RateLimitedError:
+                raise
             except Exception as exc:
                 log.warning(f"anthropic: body fetch failed for {it['url']}: {exc}")
                 continue
+            body_md = wrap_with_source_header(body_md, it["url"], it.get("published"))
             out.append(
                 RawPost(
                     source=self.name,
                     url=it["url"],
                     title=it["title"],
                     body_md=body_md,
-                    published_at=it["published"],
+                    published_at=it.get("published"),
                     scraped_at=datetime.now(timezone.utc),
                 )
             )
@@ -102,6 +130,16 @@ class AnthropicSource:
                 }
             )
         return results
+
+
+def _fetch_post_body(url: str) -> str:
+    md_url = f"{url}.md"
+    try:
+        return fetch_raw_text(md_url)
+    except RateLimitedError:
+        raise
+    except Exception:
+        return fetch_body_as_markdown(url)
 
 
 def _parse_date(value: str) -> datetime | None:

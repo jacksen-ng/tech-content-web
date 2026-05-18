@@ -4,12 +4,13 @@ import logging
 
 from scraper import storage
 from scraper.sources.anthropic import AnthropicSource
+from scraper.sources.claude_docs import ClaudeDocsSource
 from scraper.sources.deepmind import DeepMindSource
 from scraper.sources.openai import OpenAISource
 
 log = logging.getLogger(__name__)
 
-SOURCES = [AnthropicSource, OpenAISource, DeepMindSource]
+SOURCES = [AnthropicSource, OpenAISource, DeepMindSource, ClaudeDocsSource]
 
 
 def run_all() -> dict:

@@ -24,7 +24,7 @@ def save_post(post: RawPost) -> str:
     """
 
     date_str = post.scraped_at.strftime("%Y-%m-%d")
-    slug = _slug_from_url(post.url)
+    slug = post.slug or _slug_from_url(post.url)
     key = gcs.raw_blog_key(post.source, date_str, slug)
     existed = gcs.exists(key)
     payload = json.dumps(_to_dict(post), ensure_ascii=False)

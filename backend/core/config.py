@@ -24,7 +24,14 @@ class Settings(BaseSettings):
 
     SCRAPE_CUTOFF_HOURS: int = 168
     MAX_ARTICLES_PER_SOURCE: int = 5
-    USER_AGENT: str = "Mozilla/5.0 (compatible; TechContentWebBot/1.0)"
+
+    ANTHROPIC_MAX_ARTICLES: int = 30
+    ANTHROPIC_CUTOFF_HOURS: int | None = None
+    CLAUDE_DOCS_ENABLED: bool = True
+
+    REQUEST_DELAY_SECONDS: float = 1.0
+
+    USER_AGENT: str = "tech-content-web/0.1 (academic thesis demo; contact: jacksendev@gmail.com)"
 
 
 settings = Settings()
