@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@theme inline {
+  --font-sans-jp: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+  --font-sans-latin: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+
+  --color-ink-bg: #FFFFFF;
+  --color-ink-sidebar: #F8F9FA;
+  --color-ink-border: #E9ECEF;
+  --color-ink-text: #1A1A1A;
+  --color-ink-muted: #6C757D;
+  --color-ink-accent: #000000;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans-jp), system-ui, sans-serif;
+  background: var(--color-ink-bg);
+  color: var(--color-ink-text);
+}
+
+::selection {
+  background: var(--color-ink-accent);
+  color: #ffffff;
+}
+
+.markdown-body {
+  @apply prose prose-slate max-w-none prose-headings:tracking-tight;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-ink-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d4d4d8;
+}

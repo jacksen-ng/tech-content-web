@@ -1,0 +1,458 @@
+"""Dispatcher agent. Owns the tool loop and streams tokens to the client.
+
+Loop shape (provider-neutral; works for Gemini, Azure OpenAI, and the
+auto-fallback wrapper):
+
+1. Build messages from session history + the new user message.
+2. Up to MAX_TOOL_ITERATIONS times, call provider.generate(). If the
+   StepResult has function_calls, execute each via ToolExecutor, append
+   the assistant turn + tool-response turns to messages, loop.
+3. Once the model produces a tool-free response (or the iteration cap
+   is hit), call provider.stream() and yield each text chunk as a
+   `token` event. Sentinel chunks (PROVIDER_SWITCH_PREFIX) are
+   intercepted and emitted as `provider_switch` events.
+4. Emit propose / source events, then `done`.
+
+Quota handling:
+- ProviderSwitch raised by AutoFallbackProvider triggers a
+  `provider_switch` SSE event; the same call is retried, which now
+  routes to the fallback.
+- A quota error from a non-auto provider (or from the fallback when
+  even it is exhausted) terminates the turn with QUOTA_MESSAGE_JA.
+- Serper rate-limits are absorbed inside ToolExecutor (graceful
+  degrade).
+"""
+
+import logging
+import re
+from typing import Iterator
+
+from agents.analysis_agent import AnalysisAgent
+from agents.content_agent import ContentAgent
+from agents.contracts import EvidencePack, FactItem, StyleProfile
+from agents.knowledge_agent import KnowledgeAgent
+from agents.profile_prompt import build_profile_block, build_tone_block
+from agents.providers import (
+    FunctionCallPart,
+    FunctionResponsePart,
+    LLMProvider,
+    Message,
+    ProviderSwitch,
+    TextPart,
+    ToolDecl,
+    parse_switch_chunk,
+)
+from agents.style_agent import StyleAgent, get_style_agent
+from agents.prompts import (
+    CONVERSATION_FLOW_TEMPLATE,
+    EVIDENCE_BLOCK_TEMPLATE,
+    EVIDENCE_EMPTY_FACTS,
+    EVIDENCE_RECENCY_FRESH,
+    EVIDENCE_RECENCY_HEDGE,
+    MAIN_SYSTEM_PROMPT,
+    PUBLISHER_BLOCK_TEMPLATE,
+)
+from agents.tools import ToolExecutor, declarations
+from chat.session_store import Session
+from library.index import LibraryIndex
+from library.publishers import display_name_for, is_valid_publisher
+
+log = logging.getLogger(__name__)
+
+MAX_TOOL_ITERATIONS = 5
+QUOTA_MESSAGE_JA = "APIキーの利用上限に達しました。日付が変わるまでお待ちください。"
+
+_FACT_TRIGGERS = re.compile(
+    r"(latest|newest|recent|release[d]?|version|update|compare|vs\.?|"
+    r"最新|最近|リリース|バージョン|アップデート|比較|違い|どっち|どちら)",
+    re.IGNORECASE,
+)
+
+_OPTIMIZE_KEYWORDS = re.compile(
+    r"(改善|添削|レビュー|ドラフト|下書き|修正|書き直|リライト|推敲)",
+)
+
+_LONG_MESSAGE_THRESHOLD = 300
+_MULTILINE_THRESHOLD = 5
+
+
+class MainAgent:
+    def __init__(
+        self,
+        library_index: LibraryIndex,
+        analysis: AnalysisAgent,
+        knowledge: KnowledgeAgent,
+        style: StyleAgent | None = None,
+    ) -> None:
+        self._content = ContentAgent(analysis=analysis, library_index=library_index)
+        self._executor = ToolExecutor(
+            library_index=library_index,
+            analysis=analysis,
+            content=self._content,
+        )
+        self._analysis = analysis
+        self._knowledge = knowledge
+        self._style = style or get_style_agent()
+        self._tool_decls = declarations()
+
+    def stream(
+        self,
+        session: Session,
+        provider: LLMProvider,
+        message: str,
+        publisher: str | None,
+        topic: str | None,
+        mode: str,
+        web_search: bool,
+        user_profile: dict | None = None,
+    ) -> Iterator[tuple[str, object]]:
+        yield ("session", session.session_id)
+
+        if publisher and not is_valid_publisher(publisher):
+            publisher = None
+
+        effective_mode = _detect_conversation_mode(
+            message=message,
+            requested_mode=mode,
+            stored_mode=session.conversation_mode,
+            turn_count=session.turn_count,
+        )
+        session.conversation_mode = effective_mode
+        log.info(
+            f"mode resolved: provider={provider.name} requested={mode} "
+            f"stored={session.conversation_mode} effective={effective_mode} "
+            f"turn={session.turn_count}"
+        )
+
+        system_prompt = _build_system_prompt(
+            publisher=publisher,
+            analysis=self._analysis,
+            user_profile=user_profile,
+            effective_mode=effective_mode,
+            turn_count=session.turn_count,
+            topic=topic,
+        )
+        messages = _build_messages(session, message)
+
+        sources: list[dict] = []
+        proposes: list[dict] = []
+        evidence: EvidencePack | None = None
+        style_profile: StyleProfile | None = (
+            self._style.load(publisher) if publisher else None
+        )
+        if _should_ground(message, effective_mode, web_search):
+            try:
+                evidence = self._knowledge.gather(
+                    query=message,
+                    publisher_hint=publisher,
+                )
+                log.info(
+                    f"grounding gate fired: facts={len(evidence.facts)} "
+                    f"recent={evidence.has_recent_evidence} notes='{evidence.notes}'"
+                )
+                for fact in evidence.facts:
+                    sources.append({
+                        "title": fact.source_title,
+                        "url": fact.source_url,
+                        "publisher": fact.publisher,
+                        "availability": fact.availability,
+                        "published_at": fact.published_at,
+                    })
+                system_prompt = system_prompt + _build_evidence_block(evidence)
+            except Exception as exc:
+                log.warning(f"grounding gate failed; continuing without evidence: {exc}")
+
+        active_tools = _filter_tools(self._tool_decls, web_search, effective_mode)
+
+        final_text = ""
+        used_tools = False
+        article_emitted = False
+
+        try:
+            for i in range(MAX_TOOL_ITERATIONS):
+                if article_emitted:
+                    break
+                log.info(f"main_agent iter {i + 1}")
+                try:
+                    step = provider.generate(
+                        messages=messages,
+                        system=system_prompt,
+                        tools=active_tools,
+                        temperature=0.7,
+                    )
+                except ProviderSwitch as sw:
+                    yield ("provider_switch", sw.target_name)
+                    step = provider.generate(
+                        messages=messages,
+                        system=system_prompt,
+                        tools=active_tools,
+                        temperature=0.7,
+                    )
+
+                if not step.function_calls:
+                    if used_tools:
+                        for chunk in provider.stream(
+                            messages=messages,
+                            system=system_prompt,
+                            tools=None,
+                            temperature=0.7,
+                        ):
+                            target = parse_switch_chunk(chunk)
+                            if target is not None:
+                                yield ("provider_switch", target)
+                                continue
+                            if chunk:
+                                final_text += chunk
+                                yield ("token", chunk)
+                    else:
+                        if step.text:
+                            final_text = step.text
+                            yield ("token", step.text)
+                    break
+
+                used_tools = True
+                model_parts: list = [
+                    FunctionCallPart(name=fc.name, args=fc.args, id=fc.id)
+                    for fc in step.function_calls
+                ]
+                messages.append(Message(role="assistant", parts=model_parts))
+
+                for fc in step.function_calls:
+                    yield ("tool_call", {"name": fc.name, "args": fc.args})
+                    result = self._executor.execute(
+                        fc.name,
+                        fc.args,
+                        sources,
+                        provider=provider,
+                        evidence=evidence,
+                        style=style_profile,
+                        user_profile=user_profile,
+                        proposes=proposes,
+                    )
+                    if fc.name == "generate_article" and result:
+                        log.info("streaming generate_article result directly; skipping LLM follow-up")
+                        final_text = result
+                        article_emitted = True
+                        for piece in _chunk_for_stream(result):
+                            yield ("token", piece)
+                    messages.append(
+                        Message(
+                            role="tool",
+                            parts=[
+                                FunctionResponsePart(
+                                    name=fc.name,
+                                    response={"result": result},
+                                    id=fc.id,
+                                )
+                            ],
+                        )
+                    )
+            else:
+                log.warning("main_agent hit max iterations; final stream without tools")
+                for chunk in provider.stream(
+                    messages=messages,
+                    system=system_prompt,
+                    tools=None,
+                    temperature=0.7,
+                ):
+                    target = parse_switch_chunk(chunk)
+                    if target is not None:
+                        yield ("provider_switch", target)
+                        continue
+                    if chunk:
+                        final_text += chunk
+                        yield ("token", chunk)
+        except Exception as exc:
+            if provider.is_quota_error(exc):
+                log.error(f"provider={provider.name} quota: {exc}")
+                yield ("error", QUOTA_MESSAGE_JA)
+                yield ("done", None)
+                return
+            log.exception(f"main_agent error: {exc}")
+            yield ("error", "内部エラーが発生しました。しばらくしてからもう一度お試しください。")
+            yield ("done", None)
+            return
+
+        for p in proposes:
+            yield ("propose", p)
+
+        for s in _dedupe_sources(sources):
+            yield ("source", s)
+
+        session.append("user", message)
+        if final_text:
+            session.append("assistant", final_text)
+
+        yield ("done", None)
+
+
+def _build_system_prompt(
+    publisher: str | None,
+    analysis: AnalysisAgent,
+    user_profile: dict | None,
+    effective_mode: str,
+    turn_count: int,
+    topic: str | None,
+) -> str:
+    publisher_block = ""
+    if publisher and is_valid_publisher(publisher):
+        stats = analysis.get_publisher_stats(publisher)
+        if stats and stats.post_count > 0:
+            publisher_block = PUBLISHER_BLOCK_TEMPLATE.format(
+                publisher_display=display_name_for(publisher),
+                avg_title_chars=stats.avg_title_chars,
+                avg_h2_count=stats.avg_h2_count,
+                avg_code_blocks=stats.avg_code_blocks,
+                avg_body_chars=stats.avg_body_chars,
+                representative_outlines=_format_outlines(stats.representative_outlines),
+            )
+    flow_block = _build_flow_block(effective_mode, turn_count, topic)
+    return MAIN_SYSTEM_PROMPT.format(
+        profile_block=build_profile_block(user_profile),
+        tone_block=build_tone_block(user_profile),
+        flow_block=flow_block,
+        publisher_block=publisher_block,
+    )
+
+
+_DRAFT_FLOW_BLOCK = """
+【今回の指示】
+ユーザーは「生成」ボタンを押しており、完成記事の出力を期待しています。
+方向性のヒアリングや切り口の提案を続けず、直ちに generate_article ツールを呼び出して完成記事を返してください。
+情報が不足している場合は、最も妥当なデフォルト（一般的な対象読者・標準的な切り口）で補ってください。
+"""
+
+
+def _build_flow_block(effective_mode: str, turn_count: int, topic: str | None) -> str:
+    if effective_mode == "draft":
+        return _DRAFT_FLOW_BLOCK
+    if effective_mode not in {"explore", "optimize"}:
+        return ""
+    topic_line = f"\n現在のトピック: {topic}" if topic else ""
+    return CONVERSATION_FLOW_TEMPLATE.format(
+        mode=effective_mode,
+        turn_count=turn_count,
+        topic_line=topic_line,
+    )
+
+
+def _detect_conversation_mode(
+    message: str,
+    requested_mode: str,
+    stored_mode: str | None,
+    turn_count: int,
+) -> str:
+    if requested_mode == "draft":
+        return "draft"
+    if requested_mode in {"explore", "optimize"}:
+        return requested_mode
+    if stored_mode in {"explore", "optimize", "draft"}:
+        return stored_mode
+    if turn_count > 1:
+        return stored_mode or "chat"
+    signals = (
+        len(message) > _LONG_MESSAGE_THRESHOLD,
+        bool(_OPTIMIZE_KEYWORDS.search(message or "")),
+        (message or "").count("\n") > _MULTILINE_THRESHOLD,
+    )
+    return "optimize" if any(signals) else "explore"
+
+
+def _format_outlines(outlines: list[list[str]]) -> str:
+    if not outlines:
+        return "（代表例なし）"
+    lines: list[str] = []
+    for i, h2s in enumerate(outlines, 1):
+        lines.append(f"例 {i}:")
+        for h2 in h2s:
+            lines.append(f"  - {h2}")
+    return "\n".join(lines)
+
+
+def _should_ground(message: str, mode: str, web_search: bool) -> bool:
+    if mode in {"draft", "optimize"}:
+        return True
+    if not web_search:
+        return False
+    return bool(_FACT_TRIGGERS.search(message))
+
+
+def _build_evidence_block(evidence: EvidencePack) -> str:
+    if not evidence.facts:
+        facts_block = EVIDENCE_EMPTY_FACTS
+    else:
+        facts_block = "\n".join(_format_fact(f) for f in evidence.facts)
+    recency_note = (
+        EVIDENCE_RECENCY_FRESH if evidence.has_recent_evidence else EVIDENCE_RECENCY_HEDGE
+    )
+    return EVIDENCE_BLOCK_TEMPLATE.format(
+        facts_block=facts_block,
+        recency_note=recency_note,
+    )
+
+
+def _format_fact(fact: FactItem) -> str:
+    date_str = fact.published_at or "日付不明"
+    return (
+        f"- [{fact.availability}/{fact.availability_confidence:.1f}] {fact.claim}\n"
+        f"  出典: {fact.source_title}（{fact.publisher}, {date_str}） {fact.source_url}"
+    )
+
+
+def _build_messages(session: Session, message: str) -> list[Message]:
+    out: list[Message] = []
+    for msg in session.messages:
+        role = "user" if msg.role == "user" else "assistant"
+        out.append(Message(role=role, parts=[TextPart(text=msg.content)]))
+    out.append(Message(role="user", parts=[TextPart(text=message)]))
+    return out
+
+
+_GEN_TOOLS_BY_MODE: dict[str, set[str]] = {
+    "chat": set(),
+    "explore": {"generate_content_advice", "propose_article_generation"},
+    "optimize": {"generate_content_advice", "propose_article_generation", "generate_article"},
+    "draft": {"generate_article"},
+}
+
+_GATED_TOOLS = {
+    "generate_content_advice",
+    "propose_article_generation",
+    "generate_article",
+}
+
+
+def _filter_tools(
+    tool_decls: list[ToolDecl],
+    web_search: bool,
+    mode: str,
+) -> list[ToolDecl]:
+    allowed_gen = _GEN_TOOLS_BY_MODE.get(mode, set())
+    out: list[ToolDecl] = []
+    for d in tool_decls:
+        if d.name in _GATED_TOOLS:
+            if d.name in allowed_gen:
+                out.append(d)
+            continue
+        if d.name == "web_search" and not web_search:
+            continue
+        out.append(d)
+    return out
+
+
+def _chunk_for_stream(text: str, size: int = 80) -> list[str]:
+    if not text:
+        return []
+    return [text[i : i + size] for i in range(0, len(text), size)]
+
+
+def _dedupe_sources(sources: list[dict]) -> list[dict]:
+    seen: set[str] = set()
+    out: list[dict] = []
+    for s in sources:
+        url = (s.get("url") or "").rstrip("/")
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        out.append(s)
+    return out
