@@ -78,10 +78,8 @@ jobs:
             --cpu=1 \
             --min-instances=1 \
             --max-instances=5 \
-            --set-env-vars="GCP_PROJECT_ID=${GCP_PROJECT_ID},GCP_REGION=${GCP_REGION},GCS_BUCKET=${GCS_BUCKET},GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }},SERPER_API_KEY=${{ secrets.SERPER_API_KEY }},AZURE_OPENAI_KEY=${{ secrets.AZURE_OPENAI_KEY }},AZURE_OPENAI_ENDPOINT=${{ secrets.AZURE_OPENAI_ENDPOINT }},AZURE_OPENAI_DEPLOYMENT=${{ secrets.AZURE_OPENAI_DEPLOYMENT }}" \
-            --command=python \
-            --args=-m \
-            --args=uvicorn \
+            --set-env-vars="GCP_PROJECT_ID=${GCP_PROJECT_ID},GCP_REGION=${GCP_REGION},GCS_BUCKET=${GCS_BUCKET},PORT=8080,GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }},SERPER_API_KEY=${{ secrets.SERPER_API_KEY }},AZURE_OPENAI_KEY=${{ secrets.AZURE_OPENAI_KEY }},AZURE_OPENAI_ENDPOINT=${{ secrets.AZURE_OPENAI_ENDPOINT }},AZURE_OPENAI_DEPLOYMENT=${{ secrets.AZURE_OPENAI_DEPLOYMENT }}" \
+            --command=uvicorn \
             --args=api.main:app \
             --args=--host \
             --args=0.0.0.0 \
