@@ -187,10 +187,15 @@ jobs:
 
       - name: Update Cloud Run Job image
         run: |
+          # Secret and string env vars are different types in Cloud Run jobs.
+          # Clear existing secret bindings first, then write plain env vars in a second update.
+          gcloud run jobs update ${JOB_NAME} \
+            --region=${GCP_REGION} \
+            --clear-secrets
+
           gcloud run jobs update ${JOB_NAME} \
             --region=${GCP_REGION} \
             --image="${{ needs.deploy-backend.outputs.backend_image_url }}" \
-            --clear-secrets \
             --set-env-vars="GCP_PROJECT_ID=${GCP_PROJECT_ID},GCP_REGION=${GCP_REGION},GCS_BUCKET=${GCS_BUCKET},GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }},SERPER_API_KEY=${{ secrets.SERPER_API_KEY }},AZURE_OPENAI_KEY=${{ secrets.AZURE_OPENAI_KEY }},AZURE_OPENAI_ENDPOINT=${{ secrets.AZURE_OPENAI_ENDPOINT }},AZURE_OPENAI_DEPLOYMENT=${{ secrets.AZURE_OPENAI_DEPLOYMENT }}"
 
       - name: Verify Job revision applied
