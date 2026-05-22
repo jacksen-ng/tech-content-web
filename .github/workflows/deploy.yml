@@ -1,12 +1,6 @@
-name: Deploy backend + frontend to Cloud Run
+name: Deploy backend + frontend to Cloud Run (manual fallback)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 env:
