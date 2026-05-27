@@ -24,6 +24,3 @@ dist/
 gh-deployer-key.json
 *-sa-key.json
 
-docs
-CLAUDE.md
-reports
