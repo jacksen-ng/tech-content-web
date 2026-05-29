@@ -24,3 +24,8 @@ dist/
 gh-deployer-key.json
 *-sa-key.json
 
+research/
+.ipynb_checkpoints/
+
+.claude/settings.local.json
+
