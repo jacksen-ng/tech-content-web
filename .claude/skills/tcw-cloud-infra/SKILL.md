@@ -31,6 +31,8 @@ One workflow per Cloud Run target, each gated by its own `paths:` filter so a fr
 - `deploy-crawler.yml` watches `backend/scraper/**`, `backend/pipelines/**`, `backend/core/**`, `backend/library/**`, `backend/Dockerfile`, `backend/requirements.txt`. Shared paths trigger both (shared image).
 - `deploy-frontend.yml` watches `frontend/**` only. Looks up backend URL via `gcloud run services describe` (no `needs:` on backend job) so it deploys independently.
 
+**Filter-width asymmetry (gotcha).** `deploy-frontend` uses the broad `frontend/**`, so ANY file under `frontend/` — including non-code like `frontend/CLAUDE.md` — triggers a frontend redeploy. `deploy-backend`/`deploy-crawler` use narrow per-subdir globs (`backend/api/**`, `backend/scraper/**`, …), so files at `backend/`'s root (e.g. `backend/CLAUDE.md`) do NOT trigger them. Expect a (harmless, no-behavior-change) frontend rollout when committing docs under `frontend/`. Verified 2026-05-29: committing `frontend/CLAUDE.md` triggered deploy-frontend.
+
 ## Cloud Run constraints to respect
 - **Stateless** — local disk vanishes on cold start; durable state goes to GCS / Secret Manager (/ Cloud SQL when reintroduced).
 - **Listen on `$PORT`** — bind to the injected env var, never hardcode.
