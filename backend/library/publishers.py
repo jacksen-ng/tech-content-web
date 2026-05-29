@@ -10,6 +10,7 @@ _SOURCE_TO_PUBLISHER: dict[str, str] = {
     "anthropic": "anthropic",
     "claude-docs": "anthropic",
     "openai-codex": "openai",
+    "openai-blog": "openai",
     "google-developers": "google",
     "google-opensource": "google",
 }

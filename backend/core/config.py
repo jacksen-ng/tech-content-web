@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     ANTHROPIC_CUTOFF_HOURS: int | None = None
     CLAUDE_DOCS_ENABLED: bool = True
     OPENAI_CODEX_ENABLED: bool = True
+    OPENAI_BLOG_ENABLED: bool = True
 
     REQUEST_DELAY_SECONDS: float = 1.0
 

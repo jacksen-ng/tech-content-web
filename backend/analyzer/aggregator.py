@@ -26,6 +26,7 @@ PUBLISHER_MAP: dict[str, str] = {
     "anthropic": "Anthropic",
     "claude-docs": "Anthropic",
     "openai-codex": "OpenAI",
+    "openai-blog": "OpenAI",
     "google-developers": "Google",
     "google-opensource": "Google",
 }
@@ -35,6 +36,7 @@ SOURCE_ORDER = [
     "anthropic",
     "claude-docs",
     "openai-codex",
+    "openai-blog",
     "google-developers",
     "google-opensource",
 ]

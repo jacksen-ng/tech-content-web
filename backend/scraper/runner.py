@@ -7,6 +7,7 @@ from scraper.sources.anthropic import AnthropicSource
 from scraper.sources.claude_docs import ClaudeDocsSource
 from scraper.sources.google_developers import GoogleDevelopersSource
 from scraper.sources.google_opensource import GoogleOpenSourceSource
+from scraper.sources.openai_blog import OpenAIBlogSource
 from scraper.sources.openai_codex import OpenAICodexSource
 
 log = logging.getLogger(__name__)
@@ -15,6 +16,7 @@ SOURCES = [
     AnthropicSource,
     ClaudeDocsSource,
     OpenAICodexSource,
+    OpenAIBlogSource,
     GoogleDevelopersSource,
     GoogleOpenSourceSource,
 ]
