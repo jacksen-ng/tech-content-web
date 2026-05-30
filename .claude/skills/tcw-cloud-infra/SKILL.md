@@ -20,7 +20,7 @@ GCP project `tech-content-web`, region **`asia-northeast1` (Tokyo)**. Cloud Run 
 | Cloud Run Service | `tech-content-frontend` | Next.js, built with `NEXT_PUBLIC_API_URL` from `gcloud run services describe` of the backend. `min-instances=1`, `max-instances=10`, `memory=512Mi`. |
 | Cloud Run Job | `crawler` | **No `--command` override** (bootstrap ~L269) — relies on `Dockerfile CMD = python -m pipelines.crawl_all`. Do NOT change the default CMD; override per-deploy-target instead. `task-timeout=1800s`, `memory=512Mi`, SA `crawler-runtime`. |
 | Cloud Scheduler | `crawler-daily` | Cron `0 23 * * *` UTC → POSTs the Job runtime API |
-| Secrets | `gemini-api-key`, `serper-api-key`, `azure-openai-key` | Mounted via `--set-secrets`. `azure-openai-key` only needed by the Service, not the crawler Job. |
+| Secrets | `gemini-api-key`, `serper-api-key` | crawler Job mounts these via `--set-secrets`. The backend Service gets `OPENAI_API_KEY` (+ `GEMINI_API_KEY`, `SERPER_API_KEY`) injected as plain env vars from GitHub Actions secrets via `--set-env-vars`. |
 
 ## CORS gotcha (caused a real first-deploy failure)
 Cloud Run assigns **two URL aliases** per service: the legacy `*-{hash}-{region-code}.a.run.app` and the newer `*-{project-number}.{region}.run.app`. **Both** must appear in `backend/api/main.py` `allow_origins` because the browser may pick either. Localhost `http://localhost:3000` is included for `docker compose up`. `allow_origins` is NOT `["*"]` — keep the explicit list.
@@ -41,7 +41,7 @@ One workflow per Cloud Run target, each gated by its own `paths:` filter so a fr
 - **Concurrency** default 80 req/instance — fine for demo.
 
 ## Secrets discipline
-Credentials live in Secret Manager, mounted as env vars at deploy: `GEMINI_API_KEY`, `SERPER_API_KEY`, `AZURE_OPENAI_KEY`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_VERSION`, `AZURE_OPENAI_DEPLOYMENT` (last three may stay non-secret deploy-time config). `AZURE_OPENAI_*` names match Microsoft SDK defaults so a future move to `DefaultAzureCredential` drops in cleanly. `.env` is local-dev only and gitignored. **Never log a full key — mask all but the last 4 chars, even at DEBUG.**
+Credentials are injected as env vars at deploy: `GEMINI_API_KEY`, `SERPER_API_KEY`, `OPENAI_API_KEY` (plus the non-secret `OPENAI_MODEL`, default `gpt-4o`). The backend Service reads them from GitHub Actions secrets via `--set-env-vars`; the crawler Job mounts `gemini-api-key` / `serper-api-key` from Secret Manager via `--set-secrets`. `.env` is local-dev only and gitignored. **Never log a full key — mask all but the last 4 chars, even at DEBUG.**
 
 One-time bootstrap: `scripts/bootstrap-gcp.sh`; walkthrough in `docs/deployment-gcp.md`.
 

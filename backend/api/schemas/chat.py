@@ -16,7 +16,7 @@ PublisherKey = Literal["anthropic", "openai", "google"]
 ChatMode = Literal["chat", "draft", "explore", "optimize"]
 UserLevel = Literal["beginner", "intermediate", "advanced"]
 UserRole = Literal["student", "junior", "mid", "senior", "other"]
-LlmProvider = Literal["gemini", "azure", "auto"]
+LlmProvider = Literal["gemini", "openai", "auto"]
 
 
 class UserProfile(BaseModel):
@@ -77,7 +77,7 @@ class SseError(BaseModel):
 
 class SseProviderSwitch(BaseModel):
     type: Literal["provider_switch"] = "provider_switch"
-    provider: Literal["gemini", "azure"]
+    provider: Literal["gemini", "openai"]
 
 
 class SseDone(BaseModel):

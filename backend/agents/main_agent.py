@@ -1,6 +1,6 @@
 """Dispatcher agent. Owns the tool loop and streams tokens to the client.
 
-Loop shape (provider-neutral; works for Gemini, Azure OpenAI, and the
+Loop shape (provider-neutral; works for Gemini, OpenAI, and the
 auto-fallback wrapper):
 
 1. Build messages from session history + the new user message.

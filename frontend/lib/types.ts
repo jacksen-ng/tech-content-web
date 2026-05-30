@@ -45,7 +45,7 @@ export type UserProfile = {
   interest_topics?: string[]
 }
 
-export type LlmProvider = 'gemini' | 'azure' | 'auto'
+export type LlmProvider = 'gemini' | 'openai' | 'auto'
 
 export type ProposePayload = {
   topic: string
@@ -63,7 +63,7 @@ export type ChatMessage = {
   sources?: ChatSource[]
   propose?: ProposePayload
   proposeStatus?: ProposeStatus
-  providerSwitchedTo?: 'gemini' | 'azure'
+  providerSwitchedTo?: 'gemini' | 'openai'
 }
 
 export type FindingAxis = 'structural' | 'audience' | 'performance'
@@ -87,7 +87,7 @@ export type SseEvent =
       published_at?: string | null
     }
   | ({ type: 'propose' } & ProposePayload)
-  | { type: 'provider_switch'; provider: 'gemini' | 'azure' }
+  | { type: 'provider_switch'; provider: 'gemini' | 'openai' }
   | { type: 'error'; message: string }
   | { type: 'done' }
 

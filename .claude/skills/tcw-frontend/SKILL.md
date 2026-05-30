@@ -13,7 +13,7 @@ Next.js 16 + React 19 + TypeScript 5 + Tailwind v4. The Library page is a **clie
 
 ## Page shape (`frontend/app/page.tsx`)
 Two columns:
-- **Left — IntentColumn**: conversation, token-by-token assistant turns, inline source pills, the propose chip. A single 「送信」 button. An inline three-button **LLM provider selector** (Gemini / Azure / 自動切替) sits above the textarea, defaulting to Gemini.
+- **Left — IntentColumn**: conversation, token-by-token assistant turns, inline source pills, the propose chip. A single 「送信」 button. An inline **LLM provider selector** — collapsed to a single `GPT` option (provider `openai`, the v1 default) — sits above the textarea.
 - **Right — OutputColumn / OutputEditor**: an editable Markdown editor with **Edit / Preview tabs**. This is the canonical draft buffer — the user can type any time, and assistant-generated articles stream into the same buffer.
 
 `useStageMachine` tracks the `Gather → Intent → Draft` breadcrumb in the left-panel header.
@@ -22,7 +22,7 @@ Two columns:
 - **Single 「送信」 button.** The old 「生成」 button was removed. Typing starts a dialogue; when intent converges the assistant calls `propose_article_generation`, which surfaces as a confirmation chip below the assistant message: 「完成記事を生成しますか？」 with はい / いいえ. はい streams the full Markdown article into the right column.
 - **OverwriteConfirm modal**: if the user has unsaved edits in the right column when accepting a propose chip, ask 「上書きしますか？」 first.
 - **OnboardingModal** on first visit collects an optional `UserProfile` (level / role / ai_coding_tools / interest_topics). Persisted in `localStorage` key `user_profile_v1`; sent on every `ChatRequest.user_profile`. **Skippable** — defaults to intermediate-level tone. The Navbar settings cog reopens it in edit mode.
-- **provider_switch label**: when auto-fallback swaps Gemini → Azure mid-turn, render a small 「Gemini 上限により Azure OpenAI に切替」 label under the assistant bubble.
+- **provider_switch label**: when auto-fallback swaps Gemini → OpenAI mid-turn, render a small 「Gemini 上限により OpenAI に切替」 label under the assistant bubble. (The selector exposes only `GPT` in v1, so this fires only if `auto` is requested directly.)
 - **Navbar** is intentionally minimal: logo + 3 nav tabs + settings cog. No export / publish / history buttons until those features exist.
 - One theme only (no dark-mode toggle), no mobile layout, no multi-language UI in v1.
 

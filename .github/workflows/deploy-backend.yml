@@ -78,7 +78,7 @@ jobs:
             --cpu=1 \
             --min-instances=1 \
             --max-instances=10 \
-            --set-env-vars="GCP_PROJECT_ID=${GCP_PROJECT_ID},GCP_REGION=${GCP_REGION},GCS_BUCKET=${GCS_BUCKET},GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }},SERPER_API_KEY=${{ secrets.SERPER_API_KEY }},AZURE_OPENAI_KEY=${{ secrets.AZURE_OPENAI_KEY }},AZURE_OPENAI_ENDPOINT=${{ secrets.AZURE_OPENAI_ENDPOINT }},AZURE_OPENAI_DEPLOYMENT=${{ secrets.AZURE_OPENAI_DEPLOYMENT }}" \
+            --set-env-vars="GCP_PROJECT_ID=${GCP_PROJECT_ID},GCP_REGION=${GCP_REGION},GCS_BUCKET=${GCS_BUCKET},GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }},SERPER_API_KEY=${{ secrets.SERPER_API_KEY }},OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }},OPENAI_MODEL=gpt-4o" \
             --command=uvicorn \
             --args=api.main:app \
             --args=--host \

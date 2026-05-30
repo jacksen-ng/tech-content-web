@@ -1,10 +1,11 @@
-"""AzureOpenAIProvider — wraps openai.AzureOpenAI.
+"""OpenAIProvider — wraps openai.OpenAI.
 
 Translates neutral Message lists into OpenAI Chat Completions messages.
 Function-call id synthesis: when Gemini-originated FunctionCallParts
-(id=None) cross over to Azure, we synthesize stable IDs so the matching
-tool-response can reference them via `tool_call_id`. This pairing is
-required by OpenAI but ignored by Gemini.
+(id=None) cross over to OpenAI (e.g. via the auto-fallback path), we
+synthesize stable IDs so the matching tool-response can reference them
+via `tool_call_id`. This pairing is required by OpenAI but ignored by
+Gemini.
 
 Streaming runs without `tools` (final tool-free text pass); the
 non-streaming path is the one that returns tool_calls.
@@ -17,7 +18,7 @@ import logging
 from typing import Any, Iterator, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from openai import AzureOpenAI as _AzureOpenAIClient
+    from openai import OpenAI as _OpenAIClient
 
 from .base import (
     FunctionCallPart,
@@ -32,34 +33,28 @@ from .schema import to_openai
 
 log = logging.getLogger(__name__)
 
+DEFAULT_MODEL = "gpt-4o"
 
-class AzureOpenAIProvider(LLMProvider):
-    name = "azure"
+
+class OpenAIProvider(LLMProvider):
+    name = "openai"
 
     def __init__(
         self,
         api_key: str,
-        endpoint: str,
-        api_version: str,
-        deployment: str,
+        model: str = DEFAULT_MODEL,
     ) -> None:
         if not api_key:
-            raise ValueError("AzureOpenAIProvider requires a non-empty api_key")
-        if not endpoint:
-            raise ValueError("AzureOpenAIProvider requires a non-empty endpoint")
+            raise ValueError("OpenAIProvider requires a non-empty api_key")
         try:
-            from openai import AzureOpenAI
+            from openai import OpenAI
         except ImportError as exc:
             raise RuntimeError(
                 "openai package is not installed. Rebuild the backend image "
                 "after adding `openai>=1.40` to requirements.txt."
             ) from exc
-        self._client: _AzureOpenAIClient = AzureOpenAI(
-            api_key=api_key,
-            azure_endpoint=endpoint,
-            api_version=api_version,
-        )
-        self._deployment = deployment
+        self._client: _OpenAIClient = OpenAI(api_key=api_key)
+        self._model = model
 
     def generate(
         self,
@@ -71,7 +66,7 @@ class AzureOpenAIProvider(LLMProvider):
     ) -> StepResult:
         oai_messages = _to_openai_messages(system, messages)
         kwargs: dict[str, Any] = {
-            "model": self._deployment,
+            "model": self._model,
             "messages": oai_messages,
             "temperature": temperature,
             "stream": False,
@@ -111,7 +106,7 @@ class AzureOpenAIProvider(LLMProvider):
     ) -> Iterator[str]:
         oai_messages = _to_openai_messages(system, messages)
         kwargs: dict[str, Any] = {
-            "model": self._deployment,
+            "model": self._model,
             "messages": oai_messages,
             "temperature": temperature,
             "stream": True,
@@ -146,7 +141,7 @@ class AzureOpenAIProvider(LLMProvider):
         else:
             response_format = {"type": "json_object"}
         response = self._client.chat.completions.create(
-            model=self._deployment,
+            model=self._model,
             messages=oai_messages,
             temperature=temperature,
             stream=False,

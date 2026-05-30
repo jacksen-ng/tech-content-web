@@ -38,8 +38,8 @@ export function ConversationList({
             </div>
             {switchedTo && (
               <div className="mt-1 text-[10px] text-ink-muted">
-                {switchedTo === 'azure'
-                  ? 'Gemini 上限により Azure OpenAI に切替'
+                {switchedTo === 'openai'
+                  ? 'Gemini 上限により OpenAI に切替'
                   : `${switchedTo} に切替`}
               </div>
             )}

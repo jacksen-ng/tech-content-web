@@ -7,7 +7,7 @@ This repo's Python backend. It serves **two deploy targets from one image**: the
 | Dir | What it is |
 |---|---|
 | `api/` | FastAPI HTTP surface — routes (`routes/`) + wire schemas (`schemas/`) + `deps.py` lazy DI + `main.py` (app + CORS) |
-| `agents/` | The 5-agent loop (Main / Content / Analysis / Knowledge / Style) + the `providers/` LLM abstraction (Gemini / Azure / auto-fallback) |
+| `agents/` | The 5-agent loop (Main / Content / Analysis / Knowledge / Style) + the `providers/` LLM abstraction (Gemini / OpenAI / auto-fallback) |
 | `analyzer/` | Offline deterministic feature extraction → `BlogFeatures`; style sidecars; prose narrator |
 | `chat/` | In-memory session store (no DB in v1) |
 | `core/` | Cross-cutting: `config.py`, `gcs.py`, `logging.py` |

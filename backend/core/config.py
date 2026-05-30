@@ -1,6 +1,6 @@
 """Centralized configuration loaded from environment variables.
 
-Secrets (GEMINI_API_KEY, SERPER_API_KEY, AZURE_OPENAI_KEY) are injected
+Secrets (GEMINI_API_KEY, SERPER_API_KEY, OPENAI_API_KEY) are injected
 by Cloud Run from Secret Manager at container start; locally they can
 be supplied via a .env file (gitignored). Application code only ever
 reads os.environ.
@@ -25,12 +25,10 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     SERPER_API_KEY: str = ""
 
-    AZURE_OPENAI_KEY: str = ""
-    AZURE_OPENAI_ENDPOINT: str = "https://coordinate-agent-openai-dev.openai.azure.com/"
-    AZURE_OPENAI_API_VERSION: str = "2024-12-01-preview"
-    AZURE_OPENAI_DEPLOYMENT: str = "gpt-4o"
+    OPENAI_API_KEY: str = ""
+    OPENAI_MODEL: str = "gpt-4o"
 
-    LLM_PROVIDER_DEFAULT: Literal["gemini", "azure", "auto"] = "gemini"
+    LLM_PROVIDER_DEFAULT: Literal["gemini", "openai", "auto"] = "openai"
     LLM_FALLBACK_ENABLED: bool = True
 
     SCRAPE_CUTOFF_HOURS: int = 168

@@ -9,9 +9,9 @@ in CLAUDE.md §9.
 MainAgent and KnowledgeAgent are singletons; the active LLM provider
 for chat turns is per-request and resolved inside the chat route via
 `agents.providers.get_provider(name)` (see api/routes/chat.py).
-KnowledgeAgent always uses the default Gemini provider — its JSON
+KnowledgeAgent always uses the OpenAI provider — its JSON
 availability judgments are cheap and bounded, and there is no UX
-benefit to letting the user route those through Azure.
+benefit to letting the user route those through a different provider.
 """
 
 from agents.analysis_agent import AnalysisAgent, get_analysis_agent
@@ -42,7 +42,7 @@ def knowledge_agent_dep() -> KnowledgeAgent:
     global _knowledge_agent
     if _knowledge_agent is None:
         _knowledge_agent = KnowledgeAgent(
-            provider=get_provider("gemini"),
+            provider=get_provider("openai"),
             library_index=get_library_index(),
         )
     return _knowledge_agent

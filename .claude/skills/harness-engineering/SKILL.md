@@ -69,7 +69,7 @@ Summarize what changed and what was verified (faithfully — skipped steps state
 | Task surface | Load skill | Examples |
 |---|---|---|
 | UI, components, streaming render, onboarding, editor | **tcw-frontend** | page.tsx, IntentColumn/OutputColumn, SSE mirroring, Tailwind, onboarding modal |
-| FastAPI routes, the 5-agent loop, provider abstraction, tools, grounding gate | **tcw-backend** | /chat/stream, MainAgent, GeminiProvider/Azure, tool gating, KnowledgeAgent |
+| FastAPI routes, the 5-agent loop, provider abstraction, tools, grounding gate | **tcw-backend** | /chat/stream, MainAgent, GeminiProvider/OpenAI, tool gating, KnowledgeAgent |
 | Cloud Run, deploy workflows, CORS, GCS buckets, Secret Manager | **tcw-cloud-infra** | deploy-*.yml, CORS allow-list, min-instances, secrets |
 | Data sources, crawler, GCS raw layout, analyzer contracts, 3-axis quality | **tcw-data-knowledge** | crawler Job, the 5 locked sources, BlogFeatures, style sidecars |
 | Relational persistence (deferred in v1) | **tcw-db** | Cloud SQL connector, pooling, IAM auth — load only when DB work is actually requested |

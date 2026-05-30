@@ -18,9 +18,7 @@ interface IntentColumnProps {
 }
 
 const PROVIDER_OPTIONS: { value: LlmProvider; label: string }[] = [
-  { value: 'gemini', label: 'Gemini' },
-  { value: 'azure', label: 'Azure' },
-  { value: 'auto', label: '自動切替' },
+  { value: 'openai', label: 'GPT' },
 ]
 
 export function IntentColumn({

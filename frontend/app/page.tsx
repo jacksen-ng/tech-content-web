@@ -32,7 +32,7 @@ export default function Page() {
   const [editorContent, setEditorContent] = useState('')
   const [rightDirtyByUser, setRightDirtyByUser] = useState(false)
   const [pendingPropose, setPendingPropose] = useState<PendingPropose>(null)
-  const [provider, setProvider] = useState<LlmProvider>('gemini')
+  const [provider, setProvider] = useState<LlmProvider>('openai')
   const lastSeenDraftSessionRef = useRef(0)
 
   useEffect(() => {
