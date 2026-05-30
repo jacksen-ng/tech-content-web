@@ -91,7 +91,7 @@ For these, propose 2–3 options with tradeoffs and wait for direction:
 1. **Performance-Prediction thesis position** — case A (drop Performance from the quality definition, keep as post-hoc validation only) vs case B (keep as a third axis with explicit "prediction not measurement" framing). UI implications differ — don't render assuming either is settled.
 2. **Audience-Fit target** — currently self-declared `UserProfile.level` from onboarding. The thesis acknowledges it should eventually be "implied audience extracted from the article's opening." Self-declared is fine for v1; flag if implementing the extracted version.
 
-Settled decisions (5 locked data sources, daily 23:00 UTC crawl, GitHub Actions + SA-key CI, FastAPI + SSE + in-memory sessions, CriticalAgent deferred, KnowledgeAgent + Grounding Gate, StyleAgent sidecars, multi-provider abstraction, AI-proposed generation flow, Cloud Run deploy, per-target workflow split, CORS lockdown) are documented in their respective skills and in git history — don't reopen them without cause.
+Settled decisions (6 locked data sources, daily 23:00 UTC crawl, GitHub Actions + SA-key CI, FastAPI + SSE + in-memory sessions, CriticalAgent deferred, KnowledgeAgent + Grounding Gate, StyleAgent sidecars, multi-provider abstraction, AI-proposed generation flow, Cloud Run deploy, per-target workflow split, CORS lockdown) are documented in their respective skills and in git history — don't reopen them without cause.
 
 ---
 
