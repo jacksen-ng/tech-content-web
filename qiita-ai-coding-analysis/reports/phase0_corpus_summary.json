@@ -1,0 +1,88 @@
+{
+  "phase": 0,
+  "token_source": "QIITA_TOKEN",
+  "cutoff_jst": "2025-01-01T00:00:00+09:00",
+  "tags": [
+    "ClaudeCode",
+    "Cursor",
+    "GitHubCopilot",
+    "vibecoding",
+    "Cline",
+    "GeminiCLI",
+    "Devin",
+    "Windsurf",
+    "AIコーディング"
+  ],
+  "per_tag": [
+    {
+      "tag": "ClaudeCode",
+      "stock_all_time": 5616,
+      "precheck_stock": 5616,
+      "count_2025_plus": 5619,
+      "total_count_header": "5616"
+    },
+    {
+      "tag": "Cursor",
+      "stock_all_time": 1307,
+      "precheck_stock": 1307,
+      "count_2025_plus": 1109,
+      "total_count_header": "1307"
+    },
+    {
+      "tag": "GitHubCopilot",
+      "stock_all_time": 1116,
+      "precheck_stock": 1116,
+      "count_2025_plus": 865,
+      "total_count_header": "1116"
+    },
+    {
+      "tag": "vibecoding",
+      "stock_all_time": 465,
+      "precheck_stock": 465,
+      "count_2025_plus": 468,
+      "total_count_header": "465"
+    },
+    {
+      "tag": "Cline",
+      "stock_all_time": 231,
+      "precheck_stock": 231,
+      "count_2025_plus": 216,
+      "total_count_header": "231"
+    },
+    {
+      "tag": "GeminiCLI",
+      "stock_all_time": 352,
+      "precheck_stock": 352,
+      "count_2025_plus": 352,
+      "total_count_header": "352"
+    },
+    {
+      "tag": "Devin",
+      "stock_all_time": 111,
+      "precheck_stock": 111,
+      "count_2025_plus": 106,
+      "total_count_header": "111"
+    },
+    {
+      "tag": "Windsurf",
+      "stock_all_time": 60,
+      "precheck_stock": 60,
+      "count_2025_plus": 61,
+      "total_count_header": "60"
+    },
+    {
+      "tag": "AIコーディング",
+      "stock_all_time": 86,
+      "precheck_stock": 86,
+      "count_2025_plus": 85,
+      "total_count_header": "86"
+    }
+  ],
+  "nominal_sum_2025_plus": 8881,
+  "dedup_union_2025_plus": 8214,
+  "overlap_count": 667,
+  "overlap_rate": 0.0751,
+  "recommendation": "dedup_union >= 1500 -> random sample 1000 with a fixed seed",
+  "started_utc": "2026-06-06T02:32:26.774827+00:00",
+  "finished_utc": "2026-06-06T02:36:03.145121+00:00"
+}

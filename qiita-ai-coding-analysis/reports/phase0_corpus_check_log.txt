@@ -1,0 +1,23 @@
+Phase 0 corpus check — Qiita AI-coding variance-decomposition study
+token source : QIITA_TOKEN
+cutoff (JST) : 2025-01-01T00:00:00+09:00
+started (UTC): 2026-06-06T02:32:26.774827+00:00
+finished(UTC): 2026-06-06T02:36:03.145121+00:00
+
+tag               stock_now  precheck    2025+  total_hdr
+---------------------------------------------------------
+ClaudeCode             5616      5616     5619       5616
+Cursor                 1307      1307     1109       1307
+GitHubCopilot          1116      1116      865       1116
+vibecoding              465       465      468        465
+Cline                   231       231      216        231
+GeminiCLI               352       352      352        352
+Devin                   111       111      106        111
+Windsurf                 60        60       61         60
+AIコーディング                 86        86       85         86
+---------------------------------------------------------
+nominal_sum_2025_plus : 8881
+dedup_union_2025_plus : 8214
+overlap_count         : 667
+overlap_rate          : 0.0751
+recommendation        : dedup_union >= 1500 -> random sample 1000 with a fixed seed

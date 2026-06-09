@@ -1,0 +1,26 @@
+Phase 2 feature extraction — Qiita AI-coding variance-decomposition study
+
+JST hour-band mapping: late_night=0-5, morning=6-11, afternoon=12-17, evening=18-23
+Transforms: followers_log = ln(1 + followers_count); likes log applied in Phase 3
+Quality filter: dropped body < 100 chars
+
+raw records      : 1000
+dropped (<100ch) : 0
+feature rows     : 1000
+Numeric columns (count, missing, min, median, mean, max):
+  likes_count        n=1000 miss=  0 min=0 med=1 mean=8.55 max=816
+  followers_count    n=1000 miss=  0 min=0 med=5 mean=91.7 max=2.51e+03
+  followers_log      n=1000 miss=  0 min=0 med=1.79 mean=2.34 max=7.83
+  article_age_days   n=1000 miss=  0 min=0.735 med=101 mean=152 max=516
+  body_length        n=1000 miss=  0 min=169 med=4.6e+03 mean=7.69e+03 max=1.03e+06
+  code_block_count   n=1000 miss=  0 min=0 med=4 mean=6.55 max=502
+  heading_count      n=1000 miss=  0 min=0 med=12 mean=16.5 max=468
+  link_count         n=1000 miss=  0 min=0 med=1 mean=3.04 max=135
+  image_count        n=1000 miss=  0 min=0 med=0 mean=2.19 max=39
+  tag_count          n=1000 miss=  0 min=1 med=5 mean=4.09 max=5
+  post_hour_jst      n=1000 miss=  0 min=0 med=13 mean=13 max=23
+
+Categorical columns (value counts):
+  post_hour_band     afternoon=298, evening=290, morning=278, late_night=134
+  post_weekday       Sat=151, Wed=151, Fri=147, Sun=146, Thu=136, Mon=135, Tue=134
+  is_weekend         0=703, 1=297

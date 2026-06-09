@@ -1,0 +1,9 @@
+services:
+  analysis:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    command: python scripts/phase0_corpus_check.py

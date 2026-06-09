@@ -1,0 +1,20 @@
+# Secrets — never commit the Qiita token
+.env
+*.env
+!.env.example
+
+# All data stays LOCAL — never pushed. Raw article text carries author copyright;
+# the derived features.csv and sample_frame.json are kept local too (owner's choice).
+# The scripts recreate data/ on run; only an empty placeholder is tracked.
+data/*
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+reports/_pip_freeze.txt
+
+# OS
+.DS_Store

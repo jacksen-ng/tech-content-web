@@ -1,0 +1,18 @@
+Phase 1 collection — Qiita AI-coding variance-decomposition study
+token source     : QIITA_TOKEN
+seed             : 20250101
+population_size  : 8242
+sample_size      : 1000
+started (UTC)    : 2026-06-07T01:43:53.982182+00:00
+finished (UTC)   : 2026-06-07T01:43:54.379315+00:00
+
+written this run : 1000
+skipped existing : 0
+missing (404)    : 0
+jsonl total lines: 1000
+
+followers source breakdown:
+  embedded : 1000
+  cache    : 0
+  api      : 0
+  unknown  : 0
