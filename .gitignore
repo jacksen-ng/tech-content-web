@@ -28,4 +28,5 @@ research/
 .ipynb_checkpoints/
 
 .claude/settings.local.json
+.claude/state/
 

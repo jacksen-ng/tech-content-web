@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"/Users/jacksenng/Documents/GitHub/tech-content-web/.claude/hooks/install-guard.py\"",
+            "timeout": 10,
+            "statusMessage": "Checking package install…"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"/Users/jacksenng/Documents/GitHub/tech-content-web/.claude/hooks/retrospect-guard.py\"",
+            "timeout": 10,
+            "statusMessage": "Checking retrospect queue…"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 
 Thin context guide for `tech-content-web`. This file holds only the **always-on hard rules** and a **routing table**. Detailed domain context lives in on-demand skills under `.claude/skills/` (progressive disclosure — loaded only when a task hits that surface, keeping this file small as the project grows).
 
-**Start non-trivial work through the `harness-engineering` skill** — it runs the intake → plan → dispatch → implement → verify → gate → approve loop and routes to the right domain skill(s).
+**Start every development task with the `/harness` command** — it runs the `harness-engineering` docs-driven closed loop (recall → intake → decompose/grill → five-doc spec gate → dispatch → ground → implement → verify → gate → per-action approvals → retrospect) and routes to the right domain skill(s). (The skill also auto-triggers as a backstop if a task starts without `/harness`.)
 
 ---
 
@@ -16,10 +16,13 @@ Thin context guide for `tech-content-web`. This file holds only the **always-on 
 | Cloud Run, deploy workflows, CORS, GCS, Secret Manager, crawler Job, `.github/workflows`, `scripts/` | **tcw-cloud-infra** |
 | Data sources, crawler, GCS raw layout, analyzer / `BlogFeatures`, 3-axis quality construct | **tcw-data-knowledge** |
 | Relational persistence (deferred — load only when DB work is actually requested) | **tcw-db** |
+| Qiita likes-variance research sub-project — **local-only, phase-gated, never deployed**, `qiita-ai-coding-analysis/**` | self-contained — see its `README.md` (no skill) |
 
 Reuse existing skills for the gate phase: `/code-review`, `/security-review`, `/verify`, `/run`, `/git-commit`, `/vibe-coding`.
 
 Reference docs (deeper than the skills): `docs/backend-structure.md`, `docs/api-chat-plan.md`, `docs/deployment-gcp.md`.
+
+`qiita-ai-coding-analysis/` is a **local-only** research sub-project (replicates the advisor's Qiita likes-variance hierarchical regression in the AI-coding niche; runs in Docker, statsmodels-fixed, phase-gated — stop and report after each phase). It is **not a deploy target** — no CI `paths` filter matches it, so keep it that way — and its `data/` (raw Qiita text + derived `features.csv` / `sample_frame.json`) **stays local, never committed**.
 
 ---
 
@@ -69,6 +72,8 @@ No signup walls, no API-key prompts, no "configure your data sources" screens in
 - **Any delete / overwrite** (`rm`, removing files/dirs, `git branch -D`, discarding changes) requires explicit approval first.
 - Approval is per-action — a prior approval never carries to the next action.
 - Run analyzers / one-shot scripts / lint tooling inside containers (`docker run --rm`), never via host pip / global installs.
+- **Docs-driven spec gate.** No development work starts before its `docs/specs/<NNN>-<slug>/` doc set exists and is approved (harness-engineering Phase 2). Five docs, mandatory; `design.md` only when UI/UX is touched. Docs are written in English.
+- **Dependency provenance.** Never add or install a package without grounding it against the live registry first (exists · official, not a look-alike · sane legitimacy signals) — see `/coding-standards` §4. Installing is an explicit-approval action.
 
 ---
 
