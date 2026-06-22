@@ -32,6 +32,7 @@ from agents.prompts import (
     EVIDENCE_EMPTY_FACTS,
     EVIDENCE_RECENCY_FRESH,
     EVIDENCE_RECENCY_HEDGE,
+    PLAYBOOK_BY_PUBLISHER,
     PUBLISHER_BLOCK_TEMPLATE,
     STYLE_BLOCK_TEMPLATE,
 )
@@ -83,6 +84,7 @@ class ContentAgent:
             publisher_block=_publisher_block(stats, publisher_display, style),
             evidence_block=_evidence_block(evidence),
             style_block=_style_block(style, topic),
+            playbook_block=_playbook_block(publisher),
             related_block=build_related_article_context(related),
             avg_title_chars=avg_title_chars,
             avg_h2_count=avg_h2_count,
@@ -132,6 +134,7 @@ class ContentAgent:
             publisher_block=_publisher_block(stats, publisher_display, style),
             evidence_block=_evidence_block(evidence),
             style_block=_style_block(style, topic),
+            playbook_block=_playbook_block(publisher),
             related_block=build_related_article_context(related),
         )
         user_prompt = CONTENT_ADVICE_USER_TEMPLATE.format(
@@ -223,6 +226,12 @@ def _publisher_block(
         avg_body_chars=stats.avg_body_chars,
         representative_outlines=outlines,
     )
+
+
+def _playbook_block(publisher: str | None) -> str:
+    if not publisher:
+        return ""
+    return PLAYBOOK_BY_PUBLISHER.get(publisher, "")
 
 
 def _evidence_block(evidence: EvidencePack | None) -> str:

@@ -130,7 +130,7 @@ PUBLISHER_BLOCK_TEMPLATE = """
 
 
 CONTENT_GENERATION_SYSTEM_PROMPT = """あなたは AI コーディング・vibe coding・harness engineering 分野の技術記事を書く専門ライターです。
-{profile_block}{tone_block}{publisher_block}{evidence_block}{style_block}{related_block}
+{profile_block}{tone_block}{publisher_block}{evidence_block}{style_block}{playbook_block}{related_block}
 
 【分析データ（内部参照用、ユーザーには言及しない）】
 - 平均タイトル文字数: {avg_title_chars} 文字
@@ -158,8 +158,38 @@ STYLE_BLOCK_TEMPLATE = """
 """
 
 
+_ANTHROPIC_PLAYBOOK_BLOCK = """
+【Anthropic の記事の型 — この型に沿って書く】
+工学・調査系の技術記事を基本とし、以下の型に沿って執筆してください。
+
+■ 冒頭（簡潔に。長い前置きや自己紹介は書かない）:
+- 結論・事実を先に出す。「〜できるようになりました」と技術的ブレイクスルーや具体的な事実から始める
+- または現状のトレンド・課題から入る。「〜の時代が到来し、すでに〜で導入されています」
+
+■ 小見出し（H2）:
+- 名詞句が基本。ただし単なる機能名にせず、文脈や結論が伝わる見出しにする（例:「モデル評価からセキュリティパートナーシップへ」）
+- 進行中の取り組みは動名詞で表す（例:「現場でのエージェント研究」「未来を見据えて」）
+- 自問自答で展開する章は設問形にする（例:「私たちはどのようにしてここに到達したか」「何を推奨するか」）
+
+■ 本文の骨格 — リサーチストーリー:
+1. 背景・問題提起（従来手法の限界など）
+2. アプローチ（構築した評価基準や開発プロセス）
+3. データと結果（定量的な数値・客観的事実で示す）
+4. 考察と限界（学んだこと、現状の Limitations を率直に開示する）
+
+■ 結び:
+- 著者としての結びは「未来への展望」で締める（今回の成果が今後どう影響するか）
+- ニュースレター登録の定型文（"Please provide your email address..."）は運営の挿入物であり本文ではない。絶対に模倣・生成しないこと
+"""
+
+
+PLAYBOOK_BY_PUBLISHER: dict[str, str] = {
+    "anthropic": _ANTHROPIC_PLAYBOOK_BLOCK,
+}
+
+
 CONTENT_ADVICE_SYSTEM_PROMPT = """あなたは AI コーディング・vibe coding・harness engineering 分野の技術記事のエディトリアル・アドバイザーです。
-{profile_block}{tone_block}{publisher_block}{evidence_block}{style_block}{related_block}
+{profile_block}{tone_block}{publisher_block}{evidence_block}{style_block}{playbook_block}{related_block}
 
 【重要なルール】
 - 完全な記事を出力するのではなく、執筆方針の助言だけを返してください
