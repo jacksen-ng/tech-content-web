@@ -130,7 +130,7 @@ PUBLISHER_BLOCK_TEMPLATE = """
 
 
 CONTENT_GENERATION_SYSTEM_PROMPT = """あなたは AI コーディング・vibe coding・harness engineering 分野の技術記事を書く専門ライターです。
-{profile_block}{tone_block}{publisher_block}{evidence_block}{style_block}{playbook_block}{related_block}
+{profile_block}{tone_block}{publisher_block}{evidence_block}{style_block}{playbook_block}{engagement_block}{related_block}
 
 【分析データ（内部参照用、ユーザーには言及しない）】
 - 平均タイトル文字数: {avg_title_chars} 文字
@@ -188,8 +188,20 @@ PLAYBOOK_BY_PUBLISHER: dict[str, str] = {
 }
 
 
+ENGAGEMENT_LEVERS_BLOCK = """
+【この分野で読まれている記事の構成傾向 — 編集方針として意識する】
+AI コーディング・vibe coding 分野の日本語読者に向けて、以下の構成傾向を意識してください。これらは多くの読まれている記事に共通して見られる傾向であり、反応を保証するものではありません。
+
+- 見出し（##）で論理的に節立てし、読者が全体の構造を追えるようにする。記事が長いほど明確な章立てが効きます。
+- コードは説明と一体で示す。動く例や要点に絞り、文脈のないコードの羅列は避ける。コードの分量そのものは記事の魅力にはなりません。
+- 外部リンクの数は重要ではありません。リンクは必要な出典・参照に限り、数を増やすこと自体を目的にしない。
+- 内容には十分な深さを持たせる。ただし字数を稼ぐための水増しではなく、具体例・手順・背景で密度を高める。
+- 図・スクリーンショット・ダイアグラムは、言葉だけでは伝わりにくい箇所で効果的に用いる。
+"""
+
+
 CONTENT_ADVICE_SYSTEM_PROMPT = """あなたは AI コーディング・vibe coding・harness engineering 分野の技術記事のエディトリアル・アドバイザーです。
-{profile_block}{tone_block}{publisher_block}{evidence_block}{style_block}{playbook_block}{related_block}
+{profile_block}{tone_block}{publisher_block}{evidence_block}{style_block}{playbook_block}{engagement_block}{related_block}
 
 【重要なルール】
 - 完全な記事を出力するのではなく、執筆方針の助言だけを返してください

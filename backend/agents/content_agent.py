@@ -28,6 +28,7 @@ from agents.prompts import (
     CONTENT_ADVICE_USER_TEMPLATE,
     CONTENT_GENERATION_SYSTEM_PROMPT,
     CONTENT_GENERATION_USER_TEMPLATE,
+    ENGAGEMENT_LEVERS_BLOCK,
     EVIDENCE_BLOCK_TEMPLATE,
     EVIDENCE_EMPTY_FACTS,
     EVIDENCE_RECENCY_FRESH,
@@ -85,6 +86,7 @@ class ContentAgent:
             evidence_block=_evidence_block(evidence),
             style_block=_style_block(style, topic),
             playbook_block=_playbook_block(publisher),
+            engagement_block=ENGAGEMENT_LEVERS_BLOCK,
             related_block=build_related_article_context(related),
             avg_title_chars=avg_title_chars,
             avg_h2_count=avg_h2_count,
@@ -135,6 +137,7 @@ class ContentAgent:
             evidence_block=_evidence_block(evidence),
             style_block=_style_block(style, topic),
             playbook_block=_playbook_block(publisher),
+            engagement_block=ENGAGEMENT_LEVERS_BLOCK,
             related_block=build_related_article_context(related),
         )
         user_prompt = CONTENT_ADVICE_USER_TEMPLATE.format(
