@@ -71,7 +71,8 @@ No signup walls, no API-key prompts, no "configure your data sources" screens in
 - **Any git operation** (commit, push, merge, rebase, reset, branch switch) requires **explicit per-action approval**. Never act on git autonomously.
 - **Any delete / overwrite** (`rm`, removing files/dirs, `git branch -D`, discarding changes) requires explicit approval first.
 - Approval is per-action — a prior approval never carries to the next action.
-- Run analyzers / one-shot scripts / lint tooling inside containers (`docker run --rm`), never via host pip / global installs.
+- Run analyzers / one-shot scripts / **lint and build** tooling inside containers (`docker run --rm` / `docker compose`), never on the host. This covers **frontend `npm run build` / `npm run lint`** too — the host `node_modules` is the wrong arch vs the linux deploy image, so a host build proves nothing about deploy — as well as Python tooling (never host pip / global installs).
+- **`build` ≠ `run`.** `docker compose build` only produces a new image; it does NOT restart an already-running container. To actually SEE a code change in the running app, recreate the container: `docker compose up -d --build <service>`, then hard-refresh the browser. A passing build is not a running app.
 - **Docs-driven spec gate.** No development work starts before its `docs/specs/<NNN>-<slug>/` doc set exists and is approved (harness-engineering Phase 2). Five docs, mandatory; `design.md` only when UI/UX is touched. Docs are written in English.
 - **Dependency provenance.** Never add or install a package without grounding it against the live registry first (exists · official, not a look-alike · sane legitimacy signals) — see `/coding-standards` §4. Installing is an explicit-approval action.
 
