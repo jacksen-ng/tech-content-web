@@ -14,20 +14,19 @@ interface StageBreadcrumbProps {
 
 export function StageBreadcrumb({ current }: StageBreadcrumbProps) {
   return (
-    <div className="flex items-center space-x-2 text-[10px] font-medium tracking-wide text-ink-muted mb-8">
-      <span>ステージ:</span>
-      <div className="flex items-center space-x-3">
-        {STAGES.map((s) => (
+    <div className="flex items-center gap-2 text-xs font-medium text-ink-muted">
+      {STAGES.map((s, i) => (
+        <div key={s.key} className="flex items-center gap-2">
+          {i > 0 && <span className="text-ink-border">/</span>}
           <span
-            key={s.key}
             className={`transition-colors ${
-              s.key === current ? 'text-black' : 'opacity-40'
+              s.key === current ? 'text-accent' : 'text-ink-muted/50'
             }`}
           >
             {s.label}
           </span>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
   )
 }

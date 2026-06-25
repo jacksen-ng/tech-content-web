@@ -7,11 +7,18 @@
   --font-display: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 
   --color-ink-bg: #FFFFFF;
-  --color-ink-sidebar: #F8F9FA;
-  --color-ink-border: #E9ECEF;
-  --color-ink-text: #1A1A1A;
-  --color-ink-muted: #6C757D;
-  --color-ink-accent: #000000;
+  --color-ink-surface: #FAFAFA;
+  --color-ink-sidebar: #FAFAFA;
+  --color-ink-border: #E4E4E7;
+  --color-ink-text: #18181B;
+  --color-ink-muted: #71717A;
+  --color-ink-accent: #18181B;
+
+  --color-accent: #4F46E5;
+  --color-accent-hover: #4338CA;
+  --color-accent-soft: #EEF2FF;
+
+  --shadow-card: 0 1px 2px rgba(24, 24, 27, 0.04), 0 6px 16px rgba(24, 24, 27, 0.06);
 }
 
 * {
@@ -32,17 +39,17 @@ body {
 }
 
 ::selection {
-  background: var(--color-ink-accent);
+  background: var(--color-accent);
   color: #ffffff;
 }
 
 .markdown-body {
-  @apply prose prose-slate max-w-none prose-headings:tracking-tight;
+  @apply prose prose-zinc max-w-none prose-headings:tracking-tight prose-headings:font-semibold prose-a:text-accent;
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -51,7 +58,7 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: var(--color-ink-border);
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {

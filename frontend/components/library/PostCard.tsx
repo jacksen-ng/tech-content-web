@@ -14,13 +14,13 @@ export function PostCard({ post }: PostCardProps) {
       rel="noopener noreferrer"
       className="block rounded-md border border-ink-border p-5 transition hover:border-ink-accent hover:bg-ink-sidebar"
     >
-      <div className="text-[10px] font-medium tracking-wide text-ink-muted">
+      <div className="text-xs font-medium tracking-wide text-ink-muted">
         {post.source}
       </div>
       <h3 className="mt-2 text-sm font-medium leading-snug text-ink-text">
         {post.title}
       </h3>
-      <div className="mt-3 text-[11px] text-ink-muted">
+      <div className="mt-3 text-xs text-ink-muted">
         {formatRelativeJa(post.scraped_at)}
       </div>
     </a>

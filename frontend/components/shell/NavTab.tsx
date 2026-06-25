@@ -13,15 +13,15 @@ export function NavTab({ label, href, isActive }: NavTabProps) {
   return (
     <Link
       href={href}
-      className={`relative py-1 text-sm font-medium transition-colors hover:text-black ${
-        isActive ? 'text-black' : 'text-ink-muted'
+      className={`relative py-1 text-sm font-medium transition-colors hover:text-ink-text ${
+        isActive ? 'text-ink-text' : 'text-ink-muted'
       }`}
     >
       {label}
       {isActive && (
         <motion.div
           layoutId="activeTab"
-          className="absolute -bottom-[22px] left-0 h-[2px] w-full bg-black"
+          className="absolute -bottom-[22px] left-0 h-[2px] w-full bg-accent"
         />
       )}
     </Link>

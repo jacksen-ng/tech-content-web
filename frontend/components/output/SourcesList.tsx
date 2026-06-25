@@ -11,7 +11,7 @@ export function SourcesList({ sources }: SourcesListProps) {
   if (sources.length === 0) return null
   return (
     <section className="mt-12 border-t border-ink-border pt-6">
-      <h3 className="text-[10px] font-medium tracking-wide text-ink-muted">
+      <h3 className="text-xs font-medium tracking-wide text-ink-muted">
         参考にした情報
       </h3>
       <ul className="mt-3 space-y-2">
@@ -25,7 +25,7 @@ export function SourcesList({ sources }: SourcesListProps) {
             >
               {s.title}
             </a>
-            <span className="ml-2 text-[10px] uppercase tracking-wide text-ink-muted">
+            <span className="ml-2 text-xs uppercase tracking-wide text-ink-muted">
               {s.publisher}
             </span>
             {s.availability && (

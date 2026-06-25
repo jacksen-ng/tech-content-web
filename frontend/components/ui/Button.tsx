@@ -9,13 +9,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode
 }
 
+const BASE =
+  'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:opacity-40'
+
 const VARIANT_CLASSES: Record<Variant, string> = {
-  ghost:
-    'p-2 text-ink-muted hover:text-black transition-colors disabled:opacity-40',
+  ghost: 'rounded-md p-2 text-ink-muted hover:bg-ink-surface hover:text-ink-text',
   outline:
-    'border border-ink-border px-4 py-1.5 text-sm font-medium hover:bg-ink-sidebar transition-colors rounded-md disabled:opacity-40',
+    'rounded-md border border-ink-border px-4 py-1.5 text-sm font-medium hover:bg-ink-surface',
   solid:
-    'bg-black text-white px-4 py-1.5 text-sm font-medium hover:bg-zinc-800 transition-colors rounded-md disabled:bg-ink-muted',
+    'rounded-md bg-ink-text px-4 py-1.5 text-sm font-medium text-white hover:bg-black disabled:bg-ink-muted',
 }
 
 export function Button({
@@ -25,7 +27,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   return (
-    <button className={`${VARIANT_CLASSES[variant]} ${className}`} {...rest}>
+    <button className={`${BASE} ${VARIANT_CLASSES[variant]} ${className}`} {...rest}>
       {children}
     </button>
   )

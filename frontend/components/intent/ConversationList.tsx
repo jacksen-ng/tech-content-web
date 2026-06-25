@@ -16,7 +16,7 @@ export function ConversationList({
   onDeclinePropose,
 }: ConversationListProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {messages.map((message) => {
         const isUser = message.role === 'user'
         const sources = !isUser ? message.sources ?? [] : []
@@ -27,24 +27,27 @@ export function ConversationList({
             key={message.id}
             className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
           >
+            <span className="mb-1 text-xs font-medium text-ink-muted">
+              {isUser ? 'あなた' : 'アシスタント'}
+            </span>
             <div
-              className={`max-w-[90%] rounded-md border px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap ${
+              className={`max-w-[92%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                 isUser
-                  ? 'border-black bg-black text-white'
-                  : 'border-ink-border bg-zinc-50 text-ink-text'
+                  ? 'rounded-tr-sm bg-ink-text text-white'
+                  : 'rounded-tl-sm border border-ink-border bg-ink-surface text-ink-text'
               }`}
             >
               {message.content || '...'}
             </div>
             {switchedTo && (
-              <div className="mt-1 text-[10px] text-ink-muted">
+              <div className="mt-1 text-xs text-ink-muted">
                 {switchedTo === 'openai'
                   ? 'Gemini 上限により OpenAI に切替'
                   : `${switchedTo} に切替`}
               </div>
             )}
             {propose && (
-              <div className="mt-2 w-full max-w-[90%]">
+              <div className="mt-2 w-full max-w-[92%]">
                 <PromptProposalCard
                   payload={propose}
                   status={message.proposeStatus ?? 'pending'}
@@ -54,7 +57,7 @@ export function ConversationList({
               </div>
             )}
             {sources.length > 0 && (
-              <div className="mt-1 max-w-[90%]">
+              <div className="mt-1 max-w-[92%]">
                 <MessageSources sources={sources} />
               </div>
             )}

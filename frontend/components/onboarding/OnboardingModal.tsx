@@ -44,12 +44,12 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
-      <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-ink-border bg-white p-8 shadow-lg">
+      <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-ink-border bg-white p-8 shadow-card">
         <button
           type="button"
           aria-label="閉じる"
           onClick={onDismiss}
-          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-zinc-100"
+          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-ink-surface"
         >
           <X size={16} />
         </button>
@@ -60,7 +60,7 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
         </p>
 
         <section className="mt-6 space-y-3">
-          <h3 className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">経験レベル</h3>
+          <h3 className="text-xs font-medium text-ink-muted">経験レベル</h3>
           <div className="grid gap-2">
             {LEVEL_OPTIONS.map((opt) => (
               <button
@@ -69,8 +69,8 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
                 onClick={() => setLevel(opt.value)}
                 className={`rounded-md border px-3 py-2 text-left text-sm transition-colors ${
                   level === opt.value
-                    ? 'border-black bg-black text-white'
-                    : 'border-ink-border bg-white text-ink-text hover:bg-zinc-50'
+                    ? 'border-ink-text bg-ink-text text-white'
+                    : 'border-ink-border bg-white text-ink-text hover:bg-ink-surface'
                 }`}
               >
                 <div className="font-medium">{opt.label}</div>
@@ -87,11 +87,11 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
         </section>
 
         <section className="mt-6 space-y-3">
-          <h3 className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">役割（任意）</h3>
+          <h3 className="text-xs font-medium text-ink-muted">役割（任意）</h3>
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as UserRole | '')}
-            className="w-full rounded-md border border-ink-border bg-white px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
+            className="w-full rounded-md border border-ink-border bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
           >
             <option value="">選択しない</option>
             {ROLE_OPTIONS.map((opt) => (
@@ -103,14 +103,14 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
         </section>
 
         <section className="mt-6 space-y-3">
-          <h3 className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+          <h3 className="text-xs font-medium text-ink-muted">
             普段使う AI コーディングツール（複数選択可）
           </h3>
           <ChipGroup options={AI_CODING_TOOL_OPTIONS} selected={tools} setSelected={setTools} />
         </section>
 
         <section className="mt-6 space-y-3">
-          <h3 className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+          <h3 className="text-xs font-medium text-ink-muted">
             関心テーマ（複数選択可）
           </h3>
           <ChipGroup options={INTEREST_TOPIC_OPTIONS} selected={topics} setSelected={setTopics} />
@@ -120,14 +120,14 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
           <button
             type="button"
             onClick={onDismiss}
-            className="rounded-md border border-ink-border bg-white px-4 py-2 text-xs text-ink-text hover:bg-zinc-50"
+            className="rounded-md border border-ink-border bg-white px-4 py-2 text-xs text-ink-text hover:bg-ink-surface"
           >
             スキップ
           </button>
           <button
             type="button"
             onClick={submit}
-            className="rounded-md bg-black px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800"
+            className="rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-black"
           >
             保存する
           </button>
@@ -162,8 +162,8 @@ function ChipGroup({ options, selected, setSelected }: ChipGroupProps) {
             onClick={() => toggle(opt.value)}
             className={`rounded-full border px-3 py-1 text-xs transition-colors ${
               active
-                ? 'border-black bg-black text-white'
-                : 'border-ink-border bg-white text-ink-text hover:bg-zinc-50'
+                ? 'border-ink-text bg-ink-text text-white'
+                : 'border-ink-border bg-white text-ink-text hover:bg-ink-surface'
             }`}
           >
             {opt.label}

@@ -28,7 +28,7 @@ export function MessageSources({ sources }: MessageSourcesProps) {
             >
               {src.title || src.url}
             </a>
-            <div className="mt-1 flex items-center gap-2 text-[10px] uppercase tracking-wide text-ink-muted">
+            <div className="mt-1 flex items-center gap-2 text-xs uppercase tracking-wide text-ink-muted">
               <span>{src.publisher}</span>
               {src.availability && <AvailabilityBadge value={src.availability} />}
               {src.published_at && <span>{formatDate(src.published_at)}</span>}
@@ -45,7 +45,7 @@ export function AvailabilityBadge({ value }: { value: Availability }) {
   const className = badgeClass(value)
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-[1px] text-[10px] font-medium ${className}`}
+      className={`inline-flex items-center rounded-full px-2 py-[1px] text-xs font-medium ${className}`}
     >
       {value}
     </span>

@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, X } from 'lucide-react'
+import { Check, Sparkles, X } from 'lucide-react'
 import type { ProposePayload, ProposeStatus } from '@/lib/types'
 
 interface PromptProposalCardProps {
@@ -16,15 +16,18 @@ export function PromptProposalCard({
   onAccept,
   onDecline,
 }: PromptProposalCardProps) {
-  const dim = status !== 'pending'
+  const pending = status === 'pending'
 
   return (
     <div
-      className={`rounded-md border bg-white p-3 text-xs transition-opacity ${
-        dim ? 'border-ink-border opacity-60' : 'border-black'
+      className={`rounded-xl border bg-white p-3.5 text-xs transition ${
+        pending
+          ? 'border-accent/40 shadow-card'
+          : 'border-ink-border opacity-60'
       }`}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center gap-1.5">
+        <Sparkles size={13} className={pending ? 'text-accent' : 'text-ink-muted'} />
         <span className="font-medium text-ink-text">
           {status === 'accepted'
             ? '記事を生成中…'
@@ -34,19 +37,19 @@ export function PromptProposalCard({
         </span>
       </div>
 
-      <div className="mt-2 space-y-1 text-ink-muted">
+      <div className="mt-2.5 space-y-1.5 text-ink-muted">
         <Row label="トピック" value={payload.topic} />
         {payload.target_audience && <Row label="対象読者" value={payload.target_audience} />}
         {payload.angle && <Row label="切り口" value={payload.angle} />}
         {payload.outline && <Row label="構成案" value={payload.outline} truncate />}
       </div>
 
-      {status === 'pending' && (
-        <div className="mt-3 flex items-center gap-2">
+      {pending && (
+        <div className="mt-3.5 flex items-center gap-2">
           <button
             type="button"
             onClick={onAccept}
-            className="inline-flex items-center gap-1 rounded-full bg-black px-3 py-1 text-xs font-medium text-white hover:bg-zinc-800"
+            className="inline-flex items-center gap-1 rounded-full bg-ink-text px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-black"
           >
             <Check size={12} />
             <span>はい</span>
@@ -54,7 +57,7 @@ export function PromptProposalCard({
           <button
             type="button"
             onClick={onDecline}
-            className="inline-flex items-center gap-1 rounded-full border border-ink-border bg-white px-3 py-1 text-xs font-medium text-ink-text hover:bg-zinc-50"
+            className="inline-flex items-center gap-1 rounded-full border border-ink-border bg-white px-3.5 py-1.5 text-xs font-medium text-ink-text transition-colors hover:bg-ink-surface"
           >
             <X size={12} />
             <span>いいえ</span>
@@ -74,9 +77,7 @@ interface RowProps {
 function Row({ label, value, truncate }: RowProps) {
   return (
     <div className="flex gap-2">
-      <span className="shrink-0 text-[10px] uppercase tracking-wide text-ink-muted">
-        {label}
-      </span>
+      <span className="shrink-0 text-xs font-medium text-ink-muted">{label}</span>
       <span
         className={`text-ink-text ${truncate ? 'line-clamp-2' : 'whitespace-pre-wrap'}`}
       >
