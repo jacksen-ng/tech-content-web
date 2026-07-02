@@ -34,6 +34,20 @@ export type ChatSource = {
 }
 
 export type ChatMode = 'chat' | 'draft' | 'explore' | 'optimize'
+export type WorkflowKind = 'generate_new' | 'improve_existing'
+export type WorkflowStage =
+  | 'intake'
+  | 'brief'
+  | 'brief_suggest'
+  | 'outline'
+  | 'support'
+  | 'propose_draft'
+  | 'draft'
+  | 'ingest'
+  | 'analyze'
+  | 'advice'
+  | 'rewrite'
+  | 'compare'
 
 export type UserLevel = 'beginner' | 'intermediate' | 'advanced'
 export type UserRole = 'student' | 'junior' | 'mid' | 'senior' | 'other'
@@ -47,11 +61,38 @@ export type UserProfile = {
 
 export type LlmProvider = 'gemini' | 'openai' | 'auto'
 
+export type ArticleBrief = {
+  topic?: string | null
+  content_type?: string | null
+  target_readers?: string | null
+  purpose?: string | null
+  reader_outcome?: string | null
+  tools_used?: string[]
+  problem?: string | null
+  solution?: string | null
+  code_strategy?: string | null
+  visual_plan?: string | null
+  outline?: string | null
+}
+
 export type ProposePayload = {
   topic: string
   outline?: string | null
   target_audience?: string | null
   angle?: string | null
+  workflow?: WorkflowKind | null
+  stage?: WorkflowStage | null
+  article_brief?: ArticleBrief | null
+}
+
+export type BriefSuggestions = {
+  topics?: string[]
+  purposes?: string[]
+  problems?: string[]
+  solutions?: string[]
+  target_readers?: string[]
+  tools_used?: string[]
+  article_brief?: ArticleBrief | null
 }
 
 export type ProposeStatus = 'pending' | 'accepted' | 'declined'
@@ -87,6 +128,7 @@ export type SseEvent =
       published_at?: string | null
     }
   | ({ type: 'propose' } & ProposePayload)
+  | { type: 'brief_suggestions'; suggestions: BriefSuggestions }
   | { type: 'provider_switch'; provider: 'gemini' | 'openai' }
   | { type: 'error'; message: string }
   | { type: 'done' }
@@ -100,4 +142,9 @@ export type ChatRequest = {
   web_search?: boolean
   user_profile?: UserProfile | null
   provider?: LlmProvider
+  workflow?: WorkflowKind | null
+  stage?: WorkflowStage | null
+  existing_content?: string | null
+  article_brief?: ArticleBrief | null
+  revision_feedback?: string | null
 }

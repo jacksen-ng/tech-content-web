@@ -54,6 +54,11 @@ async def chat_stream(
                 mode=req.mode,
                 web_search=req.web_search,
                 user_profile=user_profile,
+                workflow=req.workflow,
+                stage=req.stage,
+                existing_content=req.existing_content,
+                article_brief=req.article_brief.model_dump() if req.article_brief else None,
+                revision_feedback=req.revision_feedback,
             ):
                 yield _format_event(kind, payload)
         except Exception as exc:
@@ -85,6 +90,8 @@ def _format_event(kind: str, payload: object) -> str:
         body = {"type": "source", **payload}
     elif kind == "propose" and isinstance(payload, dict):
         body = {"type": "propose", **payload}
+    elif kind == "brief_suggestions" and isinstance(payload, dict):
+        body = {"type": "brief_suggestions", "suggestions": payload}
     elif kind == "provider_switch":
         body = {"type": "provider_switch", "provider": str(payload)}
     elif kind == "error":

@@ -39,8 +39,23 @@ export function PromptProposalCard({
 
       <div className="mt-2.5 space-y-1.5 text-ink-muted">
         <Row label="トピック" value={payload.topic} />
+        {payload.article_brief?.content_type && (
+          <Row label="記事タイプ" value={payload.article_brief.content_type} />
+        )}
         {payload.target_audience && <Row label="対象読者" value={payload.target_audience} />}
         {payload.angle && <Row label="切り口" value={payload.angle} />}
+        {payload.article_brief?.reader_outcome && (
+          <Row label="読後" value={payload.article_brief.reader_outcome} />
+        )}
+        {payload.article_brief?.tools_used?.length ? (
+          <Row label="ツール" value={payload.article_brief.tools_used.join(', ')} />
+        ) : null}
+        {payload.article_brief?.code_strategy && (
+          <Row label="コード" value={payload.article_brief.code_strategy} />
+        )}
+        {payload.article_brief?.visual_plan && (
+          <Row label="図解" value={payload.article_brief.visual_plan} />
+        )}
         {payload.outline && <Row label="構成案" value={payload.outline} truncate />}
       </div>
 

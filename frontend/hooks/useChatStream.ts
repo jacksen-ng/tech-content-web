@@ -4,6 +4,8 @@ import { useCallback, useRef, useState } from 'react'
 import { chat } from '@/lib/api'
 import { parseSseStream } from '@/lib/sse'
 import type {
+  ArticleBrief,
+  BriefSuggestions,
   ChatMessage,
   ChatMode,
   ChatRequest,
@@ -11,13 +13,24 @@ import type {
   LlmProvider,
   ProposePayload,
   UserProfile,
+  WorkflowKind,
+  WorkflowStage,
 } from '@/lib/types'
+
+type ConfirmOptions = {
+  workflow?: WorkflowKind | null
+  stage?: WorkflowStage | null
+  existingContent?: string | null
+  articleBrief?: ArticleBrief | null
+  revisionFeedback?: string | null
+}
 
 export function useChatStream() {
   const [conversation, setConversation] = useState<ChatMessage[]>([])
   const [draftOutput, setDraftOutput] = useState('')
   const [draftSession, setDraftSession] = useState(0)
   const [sources, setSources] = useState<ChatSource[]>([])
+  const [briefSuggestions, setBriefSuggestions] = useState<BriefSuggestions | null>(null)
   const [activeMode, setActiveMode] = useState<ChatMode>('chat')
   const [isStreaming, setIsStreaming] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -121,6 +134,9 @@ export function useChatStream() {
       }
 
       if (mode === 'chat') {
+        if (req.stage === 'brief_suggest') {
+          setBriefSuggestions(null)
+        }
         const assistantId = newMessageId()
         assistantMessageIdRef.current = assistantId
         setConversation((prev) => [
@@ -191,6 +207,9 @@ export function useChatStream() {
                   outline: event.outline,
                   target_audience: event.target_audience,
                   angle: event.angle,
+                  workflow: event.workflow,
+                  stage: event.stage,
+                  article_brief: event.article_brief,
                 }
                 setConversation((prev) =>
                   prev.map((item) =>
@@ -200,6 +219,10 @@ export function useChatStream() {
                   ),
                 )
               }
+              break
+            }
+            case 'brief_suggestions': {
+              setBriefSuggestions(event.suggestions)
               break
             }
             case 'provider_switch': {
@@ -255,9 +278,17 @@ export function useChatStream() {
   )
 
   const confirmPropose = useCallback(
-    async (messageId: string, payload: ProposePayload, userProfile: UserProfile | null = null) => {
+    async (
+      messageId: string,
+      payload: ProposePayload,
+      userProfile: UserProfile | null = null,
+      options: ConfirmOptions = {},
+    ) => {
       setProposeStatus(messageId, 'accepted')
       const message = _composeDraftMessage(payload)
+      const workflow = options.workflow ?? payload.workflow ?? 'generate_new'
+      const stage = options.stage ?? payload.stage ?? (workflow === 'improve_existing' ? 'rewrite' : 'draft')
+      const articleBrief = options.articleBrief ?? payload.article_brief ?? null
       await send({
         message,
         mode: 'draft',
@@ -265,6 +296,11 @@ export function useChatStream() {
         topic: payload.topic,
         user_profile: userProfile,
         provider: lastProviderRef.current,
+        workflow,
+        stage,
+        article_brief: articleBrief,
+        existing_content: options.existingContent ?? null,
+        revision_feedback: options.revisionFeedback ?? null,
       })
     },
     [send, setProposeStatus],
@@ -282,6 +318,7 @@ export function useChatStream() {
     draftOutput,
     draftSession,
     sources,
+    briefSuggestions,
     activeMode,
     isStreaming,
     error,
@@ -296,6 +333,11 @@ function _composeDraftMessage(p: ProposePayload): string {
   const parts: string[] = [`「${p.topic}」で完成記事を生成してください。`]
   if (p.target_audience) parts.push(`対象読者: ${p.target_audience}`)
   if (p.angle) parts.push(`切り口: ${p.angle}`)
+  if (p.article_brief?.content_type) parts.push(`記事タイプ: ${p.article_brief.content_type}`)
+  if (p.article_brief?.reader_outcome) parts.push(`読後にできること: ${p.article_brief.reader_outcome}`)
+  if (p.article_brief?.tools_used?.length) parts.push(`使ったツール: ${p.article_brief.tools_used.join(', ')}`)
+  if (p.article_brief?.problem) parts.push(`問題: ${p.article_brief.problem}`)
+  if (p.article_brief?.solution) parts.push(`解決: ${p.article_brief.solution}`)
   if (p.outline) parts.push(`構成案:\n${p.outline}`)
   return parts.join('\n')
 }

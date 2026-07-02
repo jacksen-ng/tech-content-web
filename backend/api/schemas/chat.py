@@ -17,6 +17,21 @@ ChatMode = Literal["chat", "draft", "explore", "optimize"]
 UserLevel = Literal["beginner", "intermediate", "advanced"]
 UserRole = Literal["student", "junior", "mid", "senior", "other"]
 LlmProvider = Literal["gemini", "openai", "auto"]
+WorkflowKind = Literal["generate_new", "improve_existing"]
+WorkflowStage = Literal[
+    "intake",
+    "brief",
+    "brief_suggest",
+    "outline",
+    "support",
+    "propose_draft",
+    "draft",
+    "ingest",
+    "analyze",
+    "advice",
+    "rewrite",
+    "compare",
+]
 
 
 class UserProfile(BaseModel):
@@ -24,6 +39,20 @@ class UserProfile(BaseModel):
     role: UserRole | None = None
     ai_coding_tools: list[str] = Field(default_factory=list)
     interest_topics: list[str] = Field(default_factory=list)
+
+
+class ArticleBrief(BaseModel):
+    topic: str | None = Field(default=None, max_length=500)
+    content_type: str | None = Field(default=None, max_length=100)
+    target_readers: str | None = Field(default=None, max_length=200)
+    purpose: str | None = Field(default=None, max_length=300)
+    reader_outcome: str | None = Field(default=None, max_length=300)
+    tools_used: list[str] = Field(default_factory=list, max_length=12)
+    problem: str | None = Field(default=None, max_length=1000)
+    solution: str | None = Field(default=None, max_length=1000)
+    code_strategy: str | None = Field(default=None, max_length=200)
+    visual_plan: str | None = Field(default=None, max_length=200)
+    outline: str | None = Field(default=None, max_length=3000)
 
 
 class ChatRequest(BaseModel):
@@ -35,6 +64,11 @@ class ChatRequest(BaseModel):
     web_search: bool = True
     user_profile: UserProfile | None = None
     provider: LlmProvider | None = None
+    workflow: WorkflowKind | None = None
+    stage: WorkflowStage | None = None
+    existing_content: str | None = Field(default=None, max_length=50000)
+    article_brief: ArticleBrief | None = None
+    revision_feedback: str | None = Field(default=None, max_length=2000)
 
 
 class SseSession(BaseModel):
@@ -68,6 +102,24 @@ class SsePropose(BaseModel):
     outline: str | None = None
     target_audience: str | None = None
     angle: str | None = None
+    workflow: WorkflowKind | None = None
+    stage: WorkflowStage | None = None
+    article_brief: ArticleBrief | None = None
+
+
+class BriefSuggestions(BaseModel):
+    topics: list[str] = Field(default_factory=list)
+    purposes: list[str] = Field(default_factory=list)
+    problems: list[str] = Field(default_factory=list)
+    solutions: list[str] = Field(default_factory=list)
+    target_readers: list[str] = Field(default_factory=list)
+    tools_used: list[str] = Field(default_factory=list)
+    article_brief: ArticleBrief | None = None
+
+
+class SseBriefSuggestions(BaseModel):
+    type: Literal["brief_suggestions"] = "brief_suggestions"
+    suggestions: BriefSuggestions
 
 
 class SseError(BaseModel):

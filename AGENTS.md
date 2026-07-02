@@ -1,0 +1,111 @@
+# AGENTS.md
+
+Thin context guide for `tech-content-web`. This file holds only the **always-on hard rules** and a **routing table**. Detailed domain context lives in on-demand skills under `.agents/skills/` (progressive disclosure — loaded only when a task hits that surface, keeping this file small as the project grows).
+
+**Start every development task with the `/harness` command** — it runs the `harness-engineering` docs-driven closed loop (recall → intake → decompose/grill → five-doc spec gate → dispatch → ground → implement → verify → gate → per-action approvals → retrospect) and routes to the right domain skill(s). (The skill also auto-triggers as a backstop if a task starts without `/harness`.)
+
+---
+
+## Routing table — where the detail lives
+
+| Task surface | Load skill |
+|---|---|
+| Any non-trivial feature / change / multi-step task (entry point) | **harness-engineering** |
+| UI, chat workspace, Markdown editor, streaming render, onboarding, `frontend/**` | **tcw-frontend** |
+| FastAPI routes, the 5-agent loop, provider abstraction, tools/gating, grounding gate, `backend/agents`,`backend/api`,`backend/chat` | **tcw-backend** |
+| Cloud Run, deploy workflows, CORS, GCS, Secret Manager, crawler Job, `.github/workflows`, `scripts/` | **tcw-cloud-infra** |
+| Data sources, crawler, GCS raw layout, analyzer / `BlogFeatures`, 3-axis quality construct | **tcw-data-knowledge** |
+| Relational persistence (deferred — load only when DB work is actually requested) | **tcw-db** |
+| Qiita likes-variance research sub-project — **local-only, phase-gated, never deployed**, `qiita-ai-coding-analysis/**` | self-contained — see its `README.md` (no skill) |
+
+Reuse existing skills for the gate phase: `/code-review`, `/security-review`, `/verify`, `/run`, `/git-commit`, `/vibe-coding`.
+
+Reference docs (deeper than the skills): `docs/backend-structure.md`, `docs/api-chat-plan.md`, `docs/deployment-gcp.md`.
+
+`qiita-ai-coding-analysis/` is a **local-only** research sub-project (replicates the advisor's Qiita likes-variance hierarchical regression in the AI-coding niche; runs in Docker, statsmodels-fixed, phase-gated — stop and report after each phase). It is **not a deploy target** — no CI `paths` filter matches it, so keep it that way — and its `data/` (raw Qiita text + derived `features.csv` / `sample_frame.json`) **stays local, never committed**. Its written *findings* (`reports/results.md`) feed the backend content prompts as qualitative, number-free Japanese text only (see §8); **no code or data from the sub-project is imported** (spec 001).
+
+---
+
+## 1. What this repo is (one paragraph)
+
+`tech-content-web` is a web-based chatbot that helps technical writers produce higher-engagement AI-coding articles in a deliberately narrow domain. It runs its own scraping, analysis, and orchestration backend. The sibling repo `tech-content-analysis` is **independent** and out of scope. The immediate goal is a **deployable demo** the author's thesis advisor and seminar juniors can try in a browser — UX polish beats feature breadth. North star: "professor opens the URL and gets it within 30 seconds." (Current shape: backend FastAPI + SSE chat live on Cloud Run; frontend two-column guided-writing workspace with a Markdown editor; details in tcw-frontend / tcw-backend / tcw-cloud-infra.)
+
+Current guided-writing workflow:
+- **Improve existing content**: user pastes an existing draft, the AI analyzes missing brief fields, asks only for necessary information, proposes improvements, generates an improved Markdown version, and leaves the user in the editor for apply / regenerate / manual editing.
+- **Generate new content**: user starts from either a clear idea or fragmented notes. The UI first collects or suggests a structured brief (`content_type`, topic, target readers, purpose, tools, problem, solution; `reader_outcome` is inferred by the backend and hidden from the form), then generates an outline proposal, and only after user confirmation generates the full Markdown article.
+- The first screen for new content must NOT collapse back to a single free-form prompt. It needs guided template questions and GPT-assisted brief suggestions so beginners can move from vague notes to a defensible article structure.
+
+---
+
+## 2. Domain specialization (HARD constraint — always on)
+
+This repo specializes in **one vertical**:
+- **AI coding** — using LLMs as coding assistants (Codex, Cursor, Copilot, Codex, etc.)
+- **Vibe coding** — building software primarily through natural-language interaction with an AI
+- **Harness engineering** — scaffolding, eval frameworks, and agent loops around LLMs
+
+If a request, prompt, or dataset extension drifts outside this vertical, **flag it before implementing**. Specialization is the thesis defense; widening scope undermines it.
+
+---
+
+## 3. Target users (informs every UX decision)
+
+| User | Checking for | Implication |
+|---|---|---|
+| Thesis advisor | A defensible research contribution | Demo must surface the *why* — the multi-dimensional quality construct, not just "AI writes article" |
+| Seminar juniors | Whether it's useful for their own AI-coding writing | Onboarding < 1 minute; output must feel concretely better than plain ChatGPT |
+| The author (dogfood) | Content they'd actually publish | Respect author voice; don't flatten into generic LLM prose |
+
+No signup walls, no API-key prompts, no "configure your data sources" screens in v1. Sane defaults; type a topic, get useful output.
+
+---
+
+## 4. Coding conventions (non-negotiable — always on)
+
+- **No inline comments** in generated code. Module/function docstrings are fine and encouraged. (Exception: long module docstrings recording threshold derivations in quality code are intentional — preserve them.)
+- **Propose options before implementing.** For any decision with more than one defensible answer, list 2–3 options with tradeoffs and wait.
+- **Preserve existing architecture.** Don't refactor adjacent code while implementing a feature — propose refactors separately.
+- **Style**: snake_case (Python) / camelCase (TS), f-strings only (no `.format()`/`%`), 4-space Python / 2-space TS indent.
+- **Prompts**: user-facing system prompts stay **Japanese**; code identifiers and docstrings stay English. No emoji anywhere — use lucide-react for UI icons.
+- **Demo-readiness is the v1 north star** — when trading elegance vs ships-sooner-and-feels-good, pick the latter.
+
+---
+
+## 5. Approval gates (always on)
+
+- **Any git operation** (commit, push, merge, rebase, reset, branch switch) requires **explicit per-action approval**. Never act on git autonomously.
+- **Any delete / overwrite** (`rm`, removing files/dirs, `git branch -D`, discarding changes) requires explicit approval first.
+- Approval is per-action — a prior approval never carries to the next action.
+- Run analyzers / one-shot scripts / **lint and build** tooling inside containers (`docker run --rm` / `docker compose`), never on the host. This covers **frontend `npm run build` / `npm run lint`** too — the host `node_modules` is the wrong arch vs the linux deploy image, so a host build proves nothing about deploy — as well as Python tooling (never host pip / global installs).
+- **`build` ≠ `run`.** `docker compose build` only produces a new image; it does NOT restart an already-running container. To actually SEE a code change in the running app, recreate the container: `docker compose up -d --build <service>`, then hard-refresh the browser. A passing build is not a running app.
+- **Docs-driven spec gate.** No development work starts before its `docs/specs/<NNN>-<slug>/` doc set exists and is approved (harness-engineering Phase 2). Five docs, mandatory; `design.md` only when UI/UX is touched. Docs are written in English.
+- **Dependency provenance.** Never add or install a package without grounding it against the live registry first (exists · official, not a look-alike · sane legitimacy signals) — see `/coding-standards` §4. Installing is an explicit-approval action.
+
+---
+
+## 6. Never invent quality numbers (always on)
+
+Every numerical claim rendered in any quality/critique surface MUST trace to a computed dataclass from this repo's `analyzer/` (e.g. `BlogFeatures`). If a needed metric doesn't exist yet, **raise it as a gap — do not fabricate**. Sole carve-out: `FactItem.availability` is LLM-judged and must always render with its `availability_confidence` + `source_url`. Detail in tcw-data-knowledge.
+
+---
+
+## 7. Sibling repo boundary (always on)
+
+`tech-content-analysis` is independent. Do not import from it, call into it, or assume it exposes anything. Build whatever this repo needs **here**, even if it overlaps. Convergence is a future decision, not a current assumption.
+
+---
+
+## 8. Open decisions — do NOT decide unilaterally
+
+For these, propose 2–3 options with tradeoffs and wait for direction:
+
+1. **Performance-Prediction thesis position** — case A (drop Performance from the quality definition, keep as post-hoc validation only) vs case B (keep as a third axis with explicit "prediction not measurement" framing). UI implications differ — don't render assuming either is settled.
+2. **Audience-Fit target** — currently self-declared `UserProfile.level` from onboarding. The thesis acknowledges it should eventually be "implied audience extracted from the article's opening." Self-declared is fine for v1; flag if implementing the extracted version.
+
+Settled decisions (6 locked data sources, daily 23:00 UTC crawl, GitHub Actions + SA-key CI, FastAPI + SSE + in-memory sessions, CriticalAgent deferred, KnowledgeAgent + Grounding Gate, StyleAgent sidecars, multi-provider abstraction, AI-proposed guided writing flow with brief suggestions and outline confirmation, Qiita-study engagement levers wired into the content prompts as prompt-only, number-free, associational Japanese editorial heuristics with **no visible engagement-scoring surface** — rendering one reopens §8.1, Cloud Run deploy, per-target workflow split, CORS lockdown) are documented in their respective skills and in git history — don't reopen them without cause.
+
+---
+
+## 9. When in doubt
+
+Ask. The thesis decisions (§8) and the sibling-repo boundary (§7) are where wrong calls compound fastest. Treat the domain specialization (§2) and the locked data sources (tcw-data-knowledge) as hard constraints.

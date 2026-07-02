@@ -1,25 +1,33 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { IntentColumn } from '@/components/intent/IntentColumn'
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal'
 import { OutputColumn } from '@/components/output/OutputColumn'
 import { OverwriteConfirm } from '@/components/output/OverwriteConfirm'
+import { WorkflowPanel } from '@/components/workflow/WorkflowPanel'
 import { useChatStream } from '@/hooks/useChatStream'
-import { useStageMachine } from '@/hooks/useStageMachine'
 import { useUserProfile } from '@/hooks/useUserProfile'
-import type { LlmProvider, ProposePayload, UserProfile } from '@/lib/types'
+import type {
+  ArticleBrief,
+  BriefSuggestions,
+  LlmProvider,
+  ProposePayload,
+  UserProfile,
+  WorkflowKind,
+} from '@/lib/types'
 
 type PendingPropose = { messageId: string; payload: ProposePayload } | null
+type BriefInputMode = 'idea' | 'fragments'
+const DRAFT_STORAGE_KEY = 'tech_content_drafts_v1'
 
 export default function Page() {
-  const { stage, advance } = useStageMachine()
   const { profile, setProfile, isLoaded } = useUserProfile()
   const {
     conversation,
     draftOutput,
     draftSession,
     sources,
+    briefSuggestions,
     activeMode,
     isStreaming,
     error,
@@ -33,6 +41,12 @@ export default function Page() {
   const [rightDirtyByUser, setRightDirtyByUser] = useState(false)
   const [pendingPropose, setPendingPropose] = useState<PendingPropose>(null)
   const [provider, setProvider] = useState<LlmProvider>('openai')
+  const [workflow, setWorkflow] = useState<WorkflowKind | null>(null)
+  const [briefInputMode, setBriefInputMode] = useState<BriefInputMode>('idea')
+  const [articleBrief, setArticleBrief] = useState<ArticleBrief>({})
+  const [topicNotes, setTopicNotes] = useState('')
+  const [existingContent, setExistingContent] = useState('')
+  const [saveStatus, setSaveStatus] = useState<string | null>(null)
   const lastSeenDraftSessionRef = useRef(0)
 
   useEffect(() => {
@@ -67,28 +81,80 @@ export default function Page() {
     [isStreaming],
   )
 
-  const handleSubmit = async (prompt: string) => {
-    await send({ message: prompt, mode: 'chat', user_profile: profile, provider })
-    advance()
+  const updateBrief = useCallback((next: ArticleBrief) => {
+    setArticleBrief(next)
+  }, [])
+
+  const handleSelectWorkflow = (next: WorkflowKind) => {
+    setWorkflow(next)
+    setSaveStatus(null)
   }
 
-  const handleAcceptPropose = (messageId: string, payload: ProposePayload) => {
+  const handleGenerateOutline = async () => {
+    const nextBrief = {
+      ...withSuggestedDefaults(articleBrief, briefSuggestions),
+      topic: articleBrief.topic || briefSuggestions?.article_brief?.topic || firstLine(topicNotes),
+    }
+    setArticleBrief(nextBrief)
+    await send({
+      message: topicNotes || nextBrief.topic || '記事の構成案を作ってください。',
+      mode: 'chat',
+      workflow: 'generate_new',
+      stage: 'outline',
+      topic: nextBrief.topic,
+      article_brief: nextBrief,
+      user_profile: profile,
+      provider,
+    })
+  }
+
+  const handleSuggestBrief = async () => {
+    const nextBrief = withSuggestedDefaults(articleBrief, briefSuggestions)
+    await send({
+      message: [
+        'ブリーフ候補を作ってください。',
+        topicNotes || articleBrief.topic || 'ブリーフ候補を作ってください。',
+      ].join('\n'),
+      mode: 'chat',
+      workflow: 'generate_new',
+      stage: 'brief_suggest',
+      topic: articleBrief.topic || null,
+      article_brief: nextBrief,
+      user_profile: profile,
+      provider,
+    })
+  }
+
+  const handleAnalyzeExisting = async () => {
+    await send({
+      message: '貼り付けた内容を分析して、改善方針を提案してください。',
+      mode: 'chat',
+      workflow: 'improve_existing',
+      stage: 'analyze',
+      existing_content: existingContent,
+      article_brief: articleBrief,
+      user_profile: profile,
+      provider,
+    })
+  }
+
+  const handleAcceptPropose = async (messageId: string, payload: ProposePayload) => {
     if (rightDirtyByUser && editorContent.trim().length > 0) {
       setPendingPropose({ messageId, payload })
       return
     }
-    confirmPropose(messageId, payload, profile)
+    await runPropose(messageId, payload)
   }
 
   const handleDeclinePropose = (messageId: string) => {
     declinePropose(messageId)
   }
 
-  const handleConfirmOverwrite = () => {
+  const handleConfirmOverwrite = async () => {
     if (!pendingPropose) return
     setEditorContent('')
     setRightDirtyByUser(false)
-    confirmPropose(pendingPropose.messageId, pendingPropose.payload, profile)
+    await runPropose(pendingPropose.messageId, pendingPropose.payload)
     setPendingPropose(null)
   }
 
@@ -101,15 +167,79 @@ export default function Page() {
     setModalOpen(false)
   }
 
+  const runPropose = async (messageId: string, payload: ProposePayload) => {
+    const nextBrief = payload.article_brief ?? articleBrief
+    setArticleBrief(nextBrief)
+    await confirmPropose(messageId, payload, profile, {
+      workflow: payload.workflow ?? workflow ?? 'generate_new',
+      stage: payload.stage ?? (payload.workflow === 'improve_existing' ? 'rewrite' : 'draft'),
+      existingContent: payload.workflow === 'improve_existing' || workflow === 'improve_existing'
+        ? existingContent
+        : null,
+      articleBrief: nextBrief,
+    })
+  }
+
+  const handleCopy = async () => {
+    if (!editorContent.trim()) return
+    await navigator.clipboard.writeText(editorContent)
+    setSaveStatus('コピーしました')
+  }
+
+  const handleSaveDraft = () => {
+    if (!editorContent.trim()) return
+    const stored = window.localStorage.getItem(DRAFT_STORAGE_KEY)
+    const drafts = stored ? JSON.parse(stored) as unknown[] : []
+    const next = [
+      {
+        saved_at: new Date().toISOString(),
+        workflow,
+        article_brief: articleBrief,
+        content: editorContent,
+      },
+      ...drafts,
+    ].slice(0, 20)
+    window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(next))
+    setSaveStatus('このブラウザに保存しました')
+  }
+
+  const handleRegenerate = async (feedback: string) => {
+    const activeWorkflow = workflow ?? 'generate_new'
+    await send({
+      message: `次の指示で再生成してください。\n${feedback}`,
+      mode: 'draft',
+      workflow: activeWorkflow,
+      stage: activeWorkflow === 'improve_existing' ? 'rewrite' : 'draft',
+      existing_content: activeWorkflow === 'improve_existing' ? existingContent : null,
+      article_brief: articleBrief,
+      revision_feedback: feedback,
+      topic: articleBrief.topic,
+      user_profile: profile,
+      provider,
+    })
+  }
+
   return (
     <>
-      <IntentColumn
-        stage={stage}
+      <WorkflowPanel
+        workflow={workflow}
+        articleBrief={articleBrief}
+        briefSuggestions={briefSuggestions}
+        briefInputMode={briefInputMode}
+        topicNotes={topicNotes}
+        existingContent={existingContent}
         conversation={conversation}
         isStreaming={isStreaming}
         provider={provider}
+        onSelectWorkflow={handleSelectWorkflow}
         onProviderChange={setProvider}
-        onSubmit={handleSubmit}
+        onBriefInputModeChange={setBriefInputMode}
+        onBriefChange={updateBrief}
+        onTopicNotesChange={setTopicNotes}
+        onExistingContentChange={setExistingContent}
+        onSuggestBrief={handleSuggestBrief}
+        onGenerateOutline={handleGenerateOutline}
+        onAnalyzeExisting={handleAnalyzeExisting}
         onAcceptPropose={handleAcceptPropose}
         onDeclinePropose={handleDeclinePropose}
       />
@@ -118,6 +248,11 @@ export default function Page() {
         onChange={handleEditorChange}
         isStreaming={isStreaming && activeMode === 'draft'}
         sources={sources}
+        onCopy={handleCopy}
+        onSave={handleSaveDraft}
+        onRegenerate={handleRegenerate}
+        saveStatus={saveStatus}
+        compareOriginal={workflow === 'improve_existing' ? existingContent : null}
       />
       <OnboardingModal
         open={modalOpen}
@@ -137,4 +272,29 @@ export default function Page() {
       )}
     </>
   )
+}
+
+function firstLine(value: string): string {
+  return value
+    .split('\n')
+    .map((line) => line.trim())
+    .find(Boolean) ?? ''
+}
+
+function withSuggestedDefaults(
+  current: ArticleBrief,
+  suggestions: BriefSuggestions | null,
+): ArticleBrief {
+  const suggested = suggestions?.article_brief ?? {}
+  const next: ArticleBrief = { ...suggested }
+  for (const [key, value] of Object.entries(current) as [keyof ArticleBrief, ArticleBrief[keyof ArticleBrief]][]) {
+    if (Array.isArray(value)) {
+      if (value.length > 0) next[key] = value as never
+      continue
+    }
+    if (typeof value === 'string' && value.trim()) {
+      next[key] = value as never
+    }
+  }
+  return next
 }

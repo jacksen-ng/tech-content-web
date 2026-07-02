@@ -1,0 +1,605 @@
+'use client'
+
+import { Bot, Code2, FileText, Image as ImageIcon, ListChecks, PenLine, Sparkles } from 'lucide-react'
+import type { ReactNode } from 'react'
+import type { ArticleBrief, BriefSuggestions, ChatMessage, LlmProvider, ProposePayload, WorkflowKind } from '@/lib/types'
+import { ConversationList } from '@/components/intent/ConversationList'
+
+type BriefInputMode = 'idea' | 'fragments'
+
+interface WorkflowPanelProps {
+  workflow: WorkflowKind | null
+  articleBrief: ArticleBrief
+  briefSuggestions: BriefSuggestions | null
+  briefInputMode: BriefInputMode
+  topicNotes: string
+  existingContent: string
+  conversation: ChatMessage[]
+  isStreaming: boolean
+  provider: LlmProvider
+  onSelectWorkflow: (workflow: WorkflowKind) => void
+  onProviderChange: (provider: LlmProvider) => void
+  onBriefInputModeChange: (mode: BriefInputMode) => void
+  onBriefChange: (next: ArticleBrief) => void
+  onTopicNotesChange: (next: string) => void
+  onExistingContentChange: (next: string) => void
+  onSuggestBrief: () => void
+  onGenerateOutline: () => void
+  onAnalyzeExisting: () => void
+  onAcceptPropose: (messageId: string, payload: ProposePayload) => void
+  onDeclinePropose: (messageId: string) => void
+}
+
+const CONTENT_TYPES = [
+  'チュートリアル',
+  '技術ブログ',
+  'トラブルシュート',
+  '学習メモ',
+  'プロジェクト紹介',
+  '比較記事',
+]
+
+const AUDIENCE_OPTIONS = [
+  'AI 開発を始めたエンジニア',
+  'フロントエンド開発者',
+  '学生',
+  '個人開発者',
+  'チームの開発者',
+  '初心者',
+]
+
+const TOOL_OPTIONS = [
+  'Claude Code',
+  'Cursor',
+  'GitHub Copilot',
+  'Codex',
+  'ChatGPT',
+  'Gemini CLI',
+  'Cline',
+  'Windsurf',
+  'Devin',
+]
+
+const CODE_STRATEGIES = [
+  'コードなし',
+  '短いコード例',
+  '実行できるサンプル',
+  'Before / After の差分',
+]
+
+const VISUAL_PLANS = [
+  '図解なし',
+  'スクリーンショット',
+  '概念図',
+  'ワークフロー図',
+]
+
+const MODEL_LABELS: Record<LlmProvider, string> = {
+  openai: 'OpenAI GPT-4o',
+  gemini: 'Gemini 2.5 Flash',
+  auto: '自動',
+}
+
+export function WorkflowPanel({
+  workflow,
+  articleBrief,
+  briefSuggestions,
+  briefInputMode,
+  topicNotes,
+  existingContent,
+  conversation,
+  isStreaming,
+  provider,
+  onSelectWorkflow,
+  onProviderChange,
+  onBriefInputModeChange,
+  onBriefChange,
+  onTopicNotesChange,
+  onExistingContentChange,
+  onSuggestBrief,
+  onGenerateOutline,
+  onAnalyzeExisting,
+  onAcceptPropose,
+  onDeclinePropose,
+}: WorkflowPanelProps) {
+  return (
+    <div className="flex h-full w-[400px] flex-shrink-0 flex-col border-r border-ink-border bg-white">
+      <div className="flex-1 overflow-y-auto px-8 py-6">
+        {!workflow ? (
+          <WorkflowSelector onSelectWorkflow={onSelectWorkflow} disabled={isStreaming} />
+        ) : (
+          <div className="space-y-6">
+            <WorkflowHeader workflow={workflow} onSwitch={() => onSelectWorkflow(workflow === 'generate_new' ? 'improve_existing' : 'generate_new')} />
+            {workflow === 'generate_new' ? (
+              <GeneratePanel
+                articleBrief={articleBrief}
+                briefSuggestions={briefSuggestions}
+                briefInputMode={briefInputMode}
+                topicNotes={topicNotes}
+                isStreaming={isStreaming}
+                onBriefInputModeChange={onBriefInputModeChange}
+                onBriefChange={onBriefChange}
+                onTopicNotesChange={onTopicNotesChange}
+                onSuggestBrief={onSuggestBrief}
+                onGenerateOutline={onGenerateOutline}
+              />
+            ) : (
+              <ImprovePanel
+                articleBrief={articleBrief}
+                existingContent={existingContent}
+                isStreaming={isStreaming}
+                onBriefChange={onBriefChange}
+                onExistingContentChange={onExistingContentChange}
+                onAnalyzeExisting={onAnalyzeExisting}
+              />
+            )}
+            {conversation.length > 0 && (
+              <ConversationList
+                messages={conversation}
+                onAcceptPropose={onAcceptPropose}
+                onDeclinePropose={onDeclinePropose}
+              />
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-ink-border px-8 py-4">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-ink-muted">モデル</span>
+          <button
+            type="button"
+            onClick={() => onProviderChange('openai')}
+            disabled={isStreaming}
+            className="inline-flex items-center gap-1.5 rounded-md border border-ink-text bg-ink-text px-2.5 py-1 text-xs text-white disabled:opacity-50"
+          >
+            <Bot size={13} />
+            {MODEL_LABELS[provider]}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function WorkflowSelector({
+  onSelectWorkflow,
+  disabled,
+}: {
+  onSelectWorkflow: (workflow: WorkflowKind) => void
+  disabled: boolean
+}) {
+  return (
+    <div className="space-y-4">
+      <button
+        type="button"
+        onClick={() => onSelectWorkflow('improve_existing')}
+        disabled={disabled}
+        className="w-full rounded-lg border border-ink-border bg-ink-surface p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft disabled:opacity-50"
+      >
+        <div className="flex items-center gap-2 text-sm font-semibold text-ink-text">
+          <FileText size={16} />
+          <span>既存の記事を改善</span>
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+          下書きやメモを貼り付けて、構成・説明・Markdown を整えます。
+        </p>
+      </button>
+      <button
+        type="button"
+        onClick={() => onSelectWorkflow('generate_new')}
+        disabled={disabled}
+        className="w-full rounded-lg border border-ink-border bg-ink-surface p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft disabled:opacity-50"
+      >
+        <div className="flex items-center gap-2 text-sm font-semibold text-ink-text">
+          <PenLine size={16} />
+          <span>新しく記事を作る</span>
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+          テーマやラフなメモから、質問・構成案・Markdown 下書きまで進めます。
+        </p>
+      </button>
+    </div>
+  )
+}
+
+function WorkflowHeader({
+  workflow,
+  onSwitch,
+}: {
+  workflow: WorkflowKind
+  onSwitch: () => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <h3 className="text-sm font-semibold text-ink-text">
+          {workflow === 'generate_new' ? '新しく記事を作る' : '既存の記事を改善'}
+        </h3>
+      </div>
+      <button
+        type="button"
+        onClick={onSwitch}
+        className="shrink-0 rounded-md border border-ink-border px-2.5 py-1 text-xs text-ink-text hover:bg-ink-surface"
+      >
+        切替
+      </button>
+    </div>
+  )
+}
+
+function GeneratePanel({
+  articleBrief,
+  briefSuggestions,
+  briefInputMode,
+  topicNotes,
+  isStreaming,
+  onBriefInputModeChange,
+  onBriefChange,
+  onTopicNotesChange,
+  onSuggestBrief,
+  onGenerateOutline,
+}: {
+  articleBrief: ArticleBrief
+  briefSuggestions: BriefSuggestions | null
+  briefInputMode: BriefInputMode
+  topicNotes: string
+  isStreaming: boolean
+  onBriefInputModeChange: (mode: BriefInputMode) => void
+  onBriefChange: (next: ArticleBrief) => void
+  onTopicNotesChange: (next: string) => void
+  onSuggestBrief: () => void
+  onGenerateOutline: () => void
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 rounded-lg bg-ink-surface p-1">
+        <ModeButton
+          active={briefInputMode === 'idea'}
+          disabled={isStreaming}
+          onClick={() => onBriefInputModeChange('idea')}
+        >
+          アイデアがある
+        </ModeButton>
+        <ModeButton
+          active={briefInputMode === 'fragments'}
+          disabled={isStreaming}
+          onClick={() => onBriefInputModeChange('fragments')}
+        >
+          断片メモから作る
+        </ModeButton>
+      </div>
+      <textarea
+        value={topicNotes}
+        onChange={(e) => onTopicNotesChange(e.target.value)}
+        disabled={isStreaming}
+        placeholder={briefInputMode === 'idea'
+          ? '記事にしたいアイデアや仮タイトルを書いてください。'
+          : '試したこと、エラー、使ったツール、メモを断片のまま貼ってください。'}
+        className="h-32 w-full resize-none rounded-lg border border-ink-border bg-white p-3 text-sm leading-relaxed text-ink-text focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
+      />
+      <button
+        type="button"
+        onClick={onSuggestBrief}
+        disabled={isStreaming || (!topicNotes.trim() && !articleBrief.topic?.trim())}
+        className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-ink-border bg-white px-4 py-2 text-xs font-medium text-ink-text transition-colors hover:bg-ink-surface disabled:opacity-50"
+      >
+        <Sparkles size={13} />
+        <span>{isStreaming ? '候補を作成中…' : 'ブリーフ候補を作る'}</span>
+      </button>
+      <BriefFields
+        articleBrief={articleBrief}
+        briefSuggestions={briefSuggestions}
+        onBriefChange={onBriefChange}
+        disabled={isStreaming}
+      />
+      <button
+        type="button"
+        onClick={onGenerateOutline}
+        disabled={isStreaming || (!topicNotes.trim() && !articleBrief.topic?.trim())}
+        className="w-full rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
+      >
+        構成案を作る
+      </button>
+    </div>
+  )
+}
+
+function ImprovePanel({
+  articleBrief,
+  existingContent,
+  isStreaming,
+  onBriefChange,
+  onExistingContentChange,
+  onAnalyzeExisting,
+}: {
+  articleBrief: ArticleBrief
+  existingContent: string
+  isStreaming: boolean
+  onBriefChange: (next: ArticleBrief) => void
+  onExistingContentChange: (next: string) => void
+  onAnalyzeExisting: () => void
+}) {
+  return (
+    <div className="space-y-4">
+      <textarea
+        value={existingContent}
+        onChange={(e) => onExistingContentChange(e.target.value)}
+        disabled={isStreaming}
+        placeholder="改善したい Markdown または本文を貼り付けてください。"
+        className="h-44 w-full resize-none rounded-lg border border-ink-border bg-white p-3 text-sm leading-relaxed text-ink-text focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
+      />
+      <BriefFields articleBrief={articleBrief} onBriefChange={onBriefChange} disabled={isStreaming} compact />
+      <button
+        type="button"
+        onClick={onAnalyzeExisting}
+        disabled={isStreaming || !existingContent.trim()}
+        className="w-full rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
+      >
+        分析する
+      </button>
+    </div>
+  )
+}
+
+function BriefFields({
+  articleBrief,
+  briefSuggestions,
+  onBriefChange,
+  disabled,
+  compact = false,
+}: {
+  articleBrief: ArticleBrief
+  briefSuggestions?: BriefSuggestions | null
+  onBriefChange: (next: ArticleBrief) => void
+  disabled: boolean
+  compact?: boolean
+}) {
+  const update = (key: keyof ArticleBrief, value: string | string[]) => {
+    onBriefChange({ ...articleBrief, [key]: value })
+  }
+
+  return (
+    <div className="space-y-3">
+      {!compact && (
+        <CandidateField
+          label="トピック"
+          value={articleBrief.topic ?? ''}
+          suggestions={briefSuggestions?.topics}
+          disabled={disabled}
+          onChange={(value) => update('topic', value)}
+        />
+      )}
+      <Field label="記事タイプ" icon={<ListChecks size={13} />}>
+        <select
+          value={articleBrief.content_type ?? ''}
+          onChange={(e) => update('content_type', e.target.value)}
+          disabled={disabled}
+          className="field-input"
+        >
+          <option value="">選択しない</option>
+          {CONTENT_TYPES.map((type) => (
+            <option key={type} value={type}>{type}</option>
+          ))}
+        </select>
+      </Field>
+      <CandidateField
+        label="想定読者"
+        value={articleBrief.target_readers ?? ''}
+        suggestions={[...AUDIENCE_OPTIONS, ...(briefSuggestions?.target_readers ?? [])]}
+        disabled={disabled}
+        placeholder="例: AI 開発を始めた中級エンジニア"
+        onChange={(value) => update('target_readers', value)}
+      />
+      <CandidateField
+        label="目的"
+        value={articleBrief.purpose ?? ''}
+        suggestions={briefSuggestions?.purposes}
+        disabled={disabled}
+        placeholder="例: エラー解決手順を共有する"
+        onChange={(value) => update('purpose', value)}
+      />
+      {!compact && (
+        <>
+          <Field label="使ったツール">
+            <ChipGroup
+              values={[...TOOL_OPTIONS, ...(briefSuggestions?.tools_used ?? [])]}
+              selected={articleBrief.tools_used ?? []}
+              disabled={disabled}
+              onToggle={(tool) => {
+                const current = articleBrief.tools_used ?? []
+                update('tools_used', current.includes(tool)
+                  ? current.filter((item) => item !== tool)
+                  : [...current, tool])
+              }}
+            />
+            <input
+              value={(articleBrief.tools_used ?? []).join(', ')}
+              onChange={(e) => update('tools_used', e.target.value.split(',').map((item) => item.trim()).filter(Boolean))}
+              disabled={disabled}
+              placeholder="Claude Code, Cursor"
+              className="field-input"
+            />
+          </Field>
+          <CandidateField
+            label="問題"
+            value={articleBrief.problem ?? ''}
+            suggestions={briefSuggestions?.problems}
+            disabled={disabled}
+            multiline
+            onChange={(value) => update('problem', value)}
+          />
+          <CandidateField
+            label="解決"
+            value={articleBrief.solution ?? ''}
+            suggestions={briefSuggestions?.solutions}
+            disabled={disabled}
+            multiline
+            onChange={(value) => update('solution', value)}
+          />
+          <Field label="コード方針" icon={<Code2 size={13} />}>
+            <select
+              value={articleBrief.code_strategy ?? ''}
+              onChange={(e) => update('code_strategy', e.target.value)}
+              disabled={disabled}
+              className="field-input"
+            >
+              <option value="">選択しない</option>
+              {CODE_STRATEGIES.map((strategy) => (
+                <option key={strategy} value={strategy}>{strategy}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="図解方針" icon={<ImageIcon size={13} />}>
+            <select
+              value={articleBrief.visual_plan ?? ''}
+              onChange={(e) => update('visual_plan', e.target.value)}
+              disabled={disabled}
+              className="field-input"
+            >
+              <option value="">選択しない</option>
+              {VISUAL_PLANS.map((plan) => (
+                <option key={plan} value={plan}>{plan}</option>
+              ))}
+            </select>
+          </Field>
+        </>
+      )}
+    </div>
+  )
+}
+
+function ModeButton({
+  active,
+  disabled,
+  onClick,
+  children,
+}: {
+  active: boolean
+  disabled: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+        active
+          ? 'bg-white text-ink-text shadow-sm'
+          : 'text-ink-muted hover:text-ink-text'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function CandidateField({
+  label,
+  value,
+  suggestions,
+  disabled,
+  placeholder = '候補を作るか、自分で書いてください。',
+  multiline = false,
+  onChange,
+}: {
+  label: string
+  value: string
+  suggestions?: string[]
+  disabled: boolean
+  placeholder?: string
+  multiline?: boolean
+  onChange: (value: string) => void
+}) {
+  const options = uniqueValues(suggestions ?? [])
+  return (
+    <Field label={label}>
+      {options.length > 0 && (
+        <ChipGroup
+          values={options}
+          selected={value ? [value] : []}
+          disabled={disabled}
+          onToggle={(next) => onChange(next)}
+        />
+      )}
+      {multiline ? (
+        <textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={disabled}
+          placeholder={placeholder}
+          className="field-input min-h-20 resize-none leading-relaxed"
+        />
+      ) : (
+        <input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={disabled}
+          placeholder={placeholder}
+          className="field-input"
+        />
+      )}
+    </Field>
+  )
+}
+
+function ChipGroup({
+  values,
+  selected,
+  disabled,
+  onToggle,
+}: {
+  values: string[]
+  selected: string[]
+  disabled: boolean
+  onToggle: (value: string) => void
+}) {
+  const options = uniqueValues(values)
+  if (options.length === 0) return null
+  return (
+    <div className="mb-2 flex flex-wrap gap-1.5">
+      {options.map((value) => {
+        const active = selected.includes(value)
+        return (
+          <button
+            type="button"
+            key={value}
+            onClick={() => onToggle(value)}
+            disabled={disabled}
+            className={`rounded-full border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${
+              active
+                ? 'border-ink-text bg-ink-text text-white'
+                : 'border-ink-border bg-white text-ink-text hover:bg-ink-surface'
+            }`}
+          >
+            {value}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function Field({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {
+  return (
+    <label className="block space-y-1">
+      <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-text">
+        {icon}
+        {label}
+      </span>
+      {children}
+    </label>
+  )
+}
+
+function uniqueValues(values: string[]): string[] {
+  const seen = new Set<string>()
+  return values.filter((value) => {
+    const trimmed = value.trim()
+    if (!trimmed || seen.has(trimmed)) return false
+    seen.add(trimmed)
+    return true
+  })
+}

@@ -70,6 +70,9 @@ class ContentAgent:
         evidence: EvidencePack | None = None,
         style: StyleProfile | None = None,
         user_profile: dict | None = None,
+        article_brief: dict | None = None,
+        source_content: str | None = None,
+        revision_feedback: str | None = None,
     ) -> str:
         stats = self._analysis.get_publisher_stats(publisher) if publisher else None
         publisher_display = display_name_for(publisher) if publisher else "業界横断"
@@ -98,6 +101,9 @@ class ContentAgent:
             topic=topic,
             audience_info=f"\n対象読者: {target_audience}" if target_audience else "",
             angle_info=f"\n記事の切り口: {angle}" if angle else "",
+            brief_info=_brief_block(article_brief),
+            source_content=_source_content_block(source_content),
+            revision_feedback=_revision_feedback_block(revision_feedback),
             outline_info=f"\n構成案:\n{outline}" if outline else "",
         )
 
@@ -307,3 +313,44 @@ def _format_outlines(outlines: list[list[str]]) -> str:
         for h2 in h2s:
             lines.append(f"  - {h2}")
     return "\n".join(lines)
+
+
+def _brief_block(brief: dict | None) -> str:
+    if not brief:
+        return ""
+    labels = {
+        "content_type": "記事タイプ",
+        "target_readers": "想定読者",
+        "purpose": "目的",
+        "reader_outcome": "読後にできること",
+        "tools_used": "使ったツール",
+        "problem": "問題",
+        "solution": "解決",
+        "code_strategy": "コード方針",
+        "visual_plan": "図解方針",
+    }
+    lines: list[str] = []
+    for key, label in labels.items():
+        value = brief.get(key)
+        if isinstance(value, list):
+            value = ", ".join(str(v) for v in value if str(v).strip())
+        if value:
+            lines.append(f"- {label}: {value}")
+    if not lines:
+        return ""
+    return "\n\n記事ブリーフ:\n" + "\n".join(lines)
+
+
+def _source_content_block(source_content: str | None) -> str:
+    if not source_content:
+        return ""
+    trimmed = source_content.strip()
+    if len(trimmed) > 12000:
+        trimmed = trimmed[:12000] + "\n\n（以降は長いため省略）"
+    return "\n\n改善対象の既存本文:\n" + trimmed
+
+
+def _revision_feedback_block(revision_feedback: str | None) -> str:
+    if not revision_feedback:
+        return ""
+    return "\n\n今回反映するフィードバック:\n" + revision_feedback.strip()

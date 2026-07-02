@@ -231,7 +231,7 @@ CONTENT_ADVICE_USER_TEMPLATE = """ユーザーは「{topic}」について {publ
 
 CONTENT_GENERATION_USER_TEMPLATE = """以下の条件で、{publisher_display} の文体を参考にした完全な技術記事を Markdown 形式で生成してください。
 
-トピック: {topic}{audience_info}{angle_info}{outline_info}
+トピック: {topic}{audience_info}{angle_info}{brief_info}{source_content}{revision_feedback}{outline_info}
 
 要件：
 1. 出版元の人気記事の傾向に合わせた魅力的なタイトル（H1 = # で 1 行）

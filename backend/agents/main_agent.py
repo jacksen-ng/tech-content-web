@@ -53,6 +53,22 @@ from agents.prompts import (
     PUBLISHER_BLOCK_TEMPLATE,
 )
 from agents.tools import ToolExecutor, declarations
+from agents.workflow import (
+    BRIEF_SUGGESTION_SCHEMA,
+    BRIEF_SUGGESTION_SYSTEM,
+    analysis_for_existing_content,
+    brief_suggestion_prompt,
+    fallback_brief_suggestions,
+    infer_reader_outcome,
+    missing_minimum_fields,
+    next_question,
+    normalize_brief,
+    outline_from_brief,
+    parse_brief_suggestions,
+    proposal_payload,
+    support_suggestions,
+    topic_for_generation,
+)
 from chat.session_store import Session
 from library.index import LibraryIndex
 from library.publishers import display_name_for, is_valid_publisher
@@ -105,11 +121,34 @@ class MainAgent:
         mode: str,
         web_search: bool,
         user_profile: dict | None = None,
+        workflow: str | None = None,
+        stage: str | None = None,
+        existing_content: str | None = None,
+        article_brief: dict | None = None,
+        revision_feedback: str | None = None,
     ) -> Iterator[tuple[str, object]]:
         yield ("session", session.session_id)
 
         if publisher and not is_valid_publisher(publisher):
             publisher = None
+
+        if workflow in {"generate_new", "improve_existing"}:
+            yield from self._stream_workflow(
+                session=session,
+                provider=provider,
+                message=message,
+                publisher=publisher,
+                topic=topic,
+                mode=mode,
+                web_search=web_search,
+                user_profile=user_profile,
+                workflow=workflow,
+                stage=stage,
+                existing_content=existing_content,
+                article_brief=article_brief,
+                revision_feedback=revision_feedback,
+            )
+            return
 
         effective_mode = _detect_conversation_mode(
             message=message,
@@ -284,6 +323,181 @@ class MainAgent:
             session.append("assistant", final_text)
 
         yield ("done", None)
+
+    def _stream_workflow(
+        self,
+        session: Session,
+        provider: LLMProvider,
+        message: str,
+        publisher: str | None,
+        topic: str | None,
+        mode: str,
+        web_search: bool,
+        user_profile: dict | None,
+        workflow: str,
+        stage: str | None,
+        existing_content: str | None,
+        article_brief: dict | None,
+        revision_feedback: str | None,
+    ) -> Iterator[tuple[str, object]]:
+        brief = normalize_brief(
+            article_brief,
+            message="" if stage == "brief_suggest" else message,
+            topic=topic,
+        )
+        missing = missing_minimum_fields(workflow, brief, existing_content)
+        sources: list[dict] = []
+        proposes: list[dict] = []
+        evidence: EvidencePack | None = None
+        style_profile: StyleProfile | None = self._style.load(publisher) if publisher else None
+        final_text = ""
+
+        if workflow == "generate_new" and stage == "brief_suggest":
+            suggestions = self._suggest_workflow_brief(
+                provider=provider,
+                source_text=message,
+                brief=brief,
+            )
+            final_text = "ブリーフ候補を作成しました。使いたい候補を選ぶか、自分で編集してください。"
+            yield ("brief_suggestions", suggestions)
+        elif missing and stage not in {"draft", "rewrite"}:
+            final_text = next_question(missing[0], workflow)
+        elif workflow == "improve_existing" and stage in {None, "ingest", "analyze", "brief", "advice"}:
+            final_text = analysis_for_existing_content(existing_content or message, brief)
+            final_text += "\n\nこの方針で改善版を生成できます。必要なら、想定読者・目的・読後にできることを調整してください。"
+            proposes.append(proposal_payload("improve_existing", brief))
+        elif workflow == "generate_new" and stage in {None, "intake", "brief", "outline", "support", "propose_draft"}:
+            if not brief.get("reader_outcome"):
+                brief["reader_outcome"] = infer_reader_outcome(brief)
+            outline = brief.get("outline") or outline_from_brief(brief)
+            brief["outline"] = outline
+            final_text = support_suggestions(brief)
+            final_text += "\n\n構成案:\n" + outline
+            final_text += "\n\nこの内容で Markdown 記事を生成できます。"
+            proposes.append(proposal_payload("generate_new", brief, outline=outline))
+        elif stage in {"draft", "rewrite"} or mode == "draft":
+            if web_search:
+                evidence = self._workflow_evidence(
+                    message=message,
+                    brief=brief,
+                    publisher=publisher,
+                    workflow=workflow,
+                    sources=sources,
+                )
+            final_text = self._generate_workflow_article(
+                provider=provider,
+                publisher=publisher,
+                workflow=workflow,
+                brief=brief,
+                message=message,
+                existing_content=existing_content,
+                revision_feedback=revision_feedback,
+                evidence=evidence,
+                style=style_profile,
+                user_profile=user_profile,
+            )
+        else:
+            final_text = "次に進めるため、記事の目的か想定読者を一つだけ教えてください。スキップして標準設定で進めても構いません。"
+
+        for piece in _chunk_for_stream(final_text):
+            yield ("token", piece)
+
+        for p in proposes:
+            yield ("propose", p)
+
+        for s in _dedupe_sources(sources):
+            yield ("source", s)
+
+        session.conversation_mode = workflow
+        session.append("user", message)
+        if final_text:
+            session.append("assistant", final_text)
+
+        yield ("done", None)
+
+    def _workflow_evidence(
+        self,
+        message: str,
+        brief: dict,
+        publisher: str | None,
+        workflow: str,
+        sources: list[dict],
+    ) -> EvidencePack | None:
+        query = topic_for_generation(brief, message)
+        if workflow == "improve_existing":
+            query = f"{query} AI coding article improvement"
+        try:
+            evidence = self._knowledge.gather(query=query, publisher_hint=publisher)
+            for fact in evidence.facts:
+                sources.append({
+                    "title": fact.source_title,
+                    "url": fact.source_url,
+                    "publisher": fact.publisher,
+                    "availability": fact.availability,
+                    "published_at": fact.published_at,
+                })
+            return evidence
+        except Exception as exc:
+            log.warning(f"workflow grounding failed; continuing without evidence: {exc}")
+            return None
+
+    def _suggest_workflow_brief(
+        self,
+        provider: LLMProvider,
+        source_text: str,
+        brief: dict,
+    ) -> dict:
+        prompt = brief_suggestion_prompt(
+            source_text=source_text,
+            input_mode=None,
+            brief=brief,
+        )
+        try:
+            raw = provider.generate_json(
+                messages=[Message(role="user", parts=[TextPart(text=prompt)])],
+                system=BRIEF_SUGGESTION_SYSTEM,
+                schema=BRIEF_SUGGESTION_SCHEMA,
+                temperature=0.2,
+            )
+            return parse_brief_suggestions(raw, brief, source_text)
+        except Exception as exc:
+            if provider.is_quota_error(exc):
+                raise
+            log.warning(f"brief suggestion failed; using fallback: {exc}")
+            return fallback_brief_suggestions(brief, source_text)
+
+    def _generate_workflow_article(
+        self,
+        provider: LLMProvider,
+        publisher: str | None,
+        workflow: str,
+        brief: dict,
+        message: str,
+        existing_content: str | None,
+        revision_feedback: str | None,
+        evidence: EvidencePack | None,
+        style: StyleProfile | None,
+        user_profile: dict | None,
+    ) -> str:
+        outline = brief.get("outline") or outline_from_brief(brief)
+        topic_text = topic_for_generation(brief, message)
+        if workflow == "improve_existing" and not brief.get("topic"):
+            topic_text = topic_for_generation(brief, existing_content or message)
+        source_content = existing_content if workflow == "improve_existing" else None
+        return self._content.generate_article(
+            provider=provider,
+            topic=topic_text,
+            publisher=publisher,
+            outline=outline,
+            target_audience=brief.get("target_readers"),
+            angle=brief.get("purpose") or brief.get("reader_outcome"),
+            evidence=evidence,
+            style=style,
+            user_profile=user_profile,
+            article_brief=brief,
+            source_content=source_content,
+            revision_feedback=revision_feedback,
+        )
 
 
 def _build_system_prompt(

@@ -1,7 +1,7 @@
 """FastAPI app factory for the tech-content-web HTTP surface.
 
-Mounts route modules and configures CORS for local dev (frontend at
-:3000). Resource clients (GCS, library index, future LLM) are constructed
+Mounts route modules and configures CORS for local dev frontends.
+Resource clients (GCS, library index, future LLM) are constructed
 lazily inside routes via Depends(), so cold-start cost is paid only when
 a request needs them — consistent with the Cloud Run posture in
 CLAUDE.md §9.
@@ -33,6 +33,7 @@ def create_app() -> FastAPI:
             "https://tech-content-frontend-dehga6lnuq-an.a.run.app",
             "https://tech-content-frontend-853267676956.asia-northeast1.run.app",
             "http://localhost:3000",
+            "http://localhost:3107",
         ],
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],

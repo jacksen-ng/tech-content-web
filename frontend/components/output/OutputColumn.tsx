@@ -8,9 +8,24 @@ interface OutputColumnProps {
   onChange: (next: string) => void
   isStreaming: boolean
   sources?: ChatSource[]
+  onCopy?: () => void
+  onSave?: () => void
+  onRegenerate?: (feedback: string) => void
+  saveStatus?: string | null
+  compareOriginal?: string | null
 }
 
-export function OutputColumn({ value, onChange, isStreaming, sources = [] }: OutputColumnProps) {
+export function OutputColumn({
+  value,
+  onChange,
+  isStreaming,
+  sources = [],
+  onCopy,
+  onSave,
+  onRegenerate,
+  saveStatus,
+  compareOriginal,
+}: OutputColumnProps) {
   return (
     <div className="flex flex-1 flex-col bg-white">
       <OutputEditor
@@ -18,6 +33,11 @@ export function OutputColumn({ value, onChange, isStreaming, sources = [] }: Out
         onChange={onChange}
         isStreaming={isStreaming}
         sources={sources}
+        onCopy={onCopy}
+        onSave={onSave}
+        onRegenerate={onRegenerate}
+        saveStatus={saveStatus}
+        compareOriginal={compareOriginal}
       />
     </div>
   )

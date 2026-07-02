@@ -1,0 +1,42 @@
+# LESSONS — tech-content-web
+
+Self-maintained by the harness (Phase 0 reads, Phase 9 writes). Keep entries terse; the
+`rule:` line is what Phase 0 applies — imperative and checkable.
+
+**Hygiene (applied at every Phase 9):**
+- Same root cause → bump `hits` on the existing entry; never duplicate.
+- `hits ≥ 2` → propose promotion (Tier 1) to a CLAUDE.md red line or a hook → `status: promoted`.
+- Cap: 30 `active` entries. At the cap, mark the oldest non-recurring entry `status: expired`
+  (kept in the file; physically deleting lines is a delete → user approval).
+- `status: stale` = contradicted by live code (set during Phase 0/4); verify, then fix or expire.
+
+Format per entry: status / hits / dates / surface / symptom / root cause / rule.
+
+---
+
+## L-001 — Run frontend build/lint in the container, not the host
+- status: promoted           <!-- now a CLAUDE.md §5 rule -->
+- hits: 1
+- dates: 2026-06-22
+- surface: tcw-frontend / tcw-cloud-infra
+- symptom: ran `npm run build` / `npm run lint` on the host; user flagged "你有在 docker 里 build 吗".
+- root cause: treated the "tooling in Docker" rule as Python-only; host `node_modules` is the wrong arch vs the linux deploy image, so a host build proves nothing about deploy.
+- rule: run frontend build/lint inside the container (`docker compose build` / the Dockerfile `builder` stage), never on the host.
+
+## L-002 — `build` ≠ `run`: recreate the container to see a code change
+- status: promoted           <!-- now a CLAUDE.md §5 rule -->
+- hits: 1
+- dates: 2026-06-22
+- surface: tcw-cloud-infra / tcw-frontend
+- symptom: rebuilt the image but `localhost:3000` still showed the OLD UI; wasted time doubting the edits and grepping image internals.
+- root cause: `docker compose build` only produces a new image; the already-running container kept serving the old one.
+- rule: to verify a code change in the running app, recreate the container — `docker compose up -d --build <service>` — then hard-refresh. A passing build is not a running app.
+
+## L-003 — `docker run` needs `-i` to consume a heredoc script
+- status: active
+- hits: 1
+- dates: 2026-06-22
+- surface: tcw-backend (verification tooling)
+- symptom: `docker run … python - <<'PY'` exited 0 with NO output; looked like a pass but the script never ran.
+- root cause: without `-i`, docker does not forward stdin into the container, so `python -` read an empty program.
+- rule: when piping a heredoc/stdin script into `docker run`, always pass `-i` (`docker run --rm -i …`); confirm real output before trusting the exit code.
