@@ -7,6 +7,7 @@ interface OutputColumnProps {
   value: string
   onChange: (next: string) => void
   isStreaming: boolean
+  actionLabel?: string | null
   sources?: ChatSource[]
   onCopy?: () => void
   onSave?: () => void
@@ -19,6 +20,7 @@ export function OutputColumn({
   value,
   onChange,
   isStreaming,
+  actionLabel,
   sources = [],
   onCopy,
   onSave,
@@ -32,6 +34,7 @@ export function OutputColumn({
         value={value}
         onChange={onChange}
         isStreaming={isStreaming}
+        actionLabel={actionLabel}
         sources={sources}
         onCopy={onCopy}
         onSave={onSave}

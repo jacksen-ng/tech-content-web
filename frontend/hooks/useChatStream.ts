@@ -23,6 +23,13 @@ type ConfirmOptions = {
   existingContent?: string | null
   articleBrief?: ArticleBrief | null
   revisionFeedback?: string | null
+  actionLabel?: string | null
+}
+
+type SendOptions = {
+  showUserMessage?: boolean
+  actionLabel?: string | null
+  assistantPresentation?: ChatMessage['presentation']
 }
 
 export function useChatStream() {
@@ -31,6 +38,7 @@ export function useChatStream() {
   const [draftSession, setDraftSession] = useState(0)
   const [sources, setSources] = useState<ChatSource[]>([])
   const [briefSuggestions, setBriefSuggestions] = useState<BriefSuggestions | null>(null)
+  const [actionLabel, setActionLabel] = useState<string | null>(null)
   const [activeMode, setActiveMode] = useState<ChatMode>('chat')
   const [isStreaming, setIsStreaming] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -89,6 +97,7 @@ export function useChatStream() {
           }
           stopFlushing()
           setIsStreaming(false)
+          setActionLabel(null)
         }
         return
       }
@@ -108,23 +117,27 @@ export function useChatStream() {
   )
 
   const send = useCallback(
-    async (req: ChatRequest) => {
+    async (req: ChatRequest, options: SendOptions = {}) => {
       if (isStreaming) return
 
       const mode = req.mode ?? 'chat'
+      const showUserMessage = options.showUserMessage ?? true
+      const assistantPresentation = options.assistantPresentation ?? 'chat'
       activeModeRef.current = mode
       setActiveMode(mode)
       assistantMessageIdRef.current = null
 
-      const userMessageId = newMessageId()
-      setConversation((prev) => [
-        ...prev,
-        {
-          id: userMessageId,
-          role: 'user',
-          content: req.message,
-        },
-      ])
+      if (showUserMessage) {
+        const userMessageId = newMessageId()
+        setConversation((prev) => [
+          ...prev,
+          {
+            id: userMessageId,
+            role: 'user',
+            content: req.message,
+          },
+        ])
+      }
 
       if (req.publisher !== undefined) {
         lastPublisherRef.current = req.publisher ?? null
@@ -145,6 +158,8 @@ export function useChatStream() {
             id: assistantId,
             role: 'assistant',
             content: '',
+            presentation: assistantPresentation,
+            workflowStage: req.stage ?? null,
           },
         ])
       } else {
@@ -156,6 +171,7 @@ export function useChatStream() {
       setError(null)
       tokenQueue.current = []
       doneRef.current = false
+      setActionLabel(options.actionLabel ?? null)
       setIsStreaming(true)
 
       try {
@@ -254,6 +270,7 @@ export function useChatStream() {
           removeEmptyAssistantPlaceholder()
         }
         setError(e instanceof Error ? e.message : 'エラーが発生しました')
+        setActionLabel(null)
         setIsStreaming(false)
       }
     },
@@ -301,6 +318,9 @@ export function useChatStream() {
         article_brief: articleBrief,
         existing_content: options.existingContent ?? null,
         revision_feedback: options.revisionFeedback ?? null,
+      }, {
+        showUserMessage: false,
+        actionLabel: options.actionLabel ?? '記事を生成中…',
       })
     },
     [send, setProposeStatus],
@@ -319,6 +339,7 @@ export function useChatStream() {
     draftSession,
     sources,
     briefSuggestions,
+    actionLabel,
     activeMode,
     isStreaming,
     error,

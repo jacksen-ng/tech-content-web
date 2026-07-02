@@ -30,7 +30,7 @@ export function PromptProposalCard({
         <Sparkles size={13} className={pending ? 'text-accent' : 'text-ink-muted'} />
         <span className="font-medium text-ink-text">
           {status === 'accepted'
-            ? '記事を生成中…'
+            ? '記事生成を開始しました'
             : status === 'declined'
               ? '提案を見送りました'
               : '完成記事を生成しますか？'}

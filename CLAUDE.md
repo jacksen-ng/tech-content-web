@@ -28,7 +28,12 @@ Reference docs (deeper than the skills): `docs/backend-structure.md`, `docs/api-
 
 ## 1. What this repo is (one paragraph)
 
-`tech-content-web` is a web-based chatbot that helps technical writers produce higher-engagement articles in a deliberately narrow domain. It runs its own scraping, analysis, and orchestration backend. The sibling repo `tech-content-analysis` is **independent** and out of scope. The immediate goal is a **deployable demo** the author's thesis advisor and seminar juniors can try in a browser — UX polish beats feature breadth. North star: "professor opens the URL and gets it within 30 seconds." (Current shape: backend FastAPI + SSE chat live on Cloud Run; frontend two-column chat workspace with an editable Markdown editor; details in tcw-frontend / tcw-backend / tcw-cloud-infra.)
+`tech-content-web` is a web-based chatbot that helps technical writers produce higher-engagement AI-coding articles in a deliberately narrow domain. It runs its own scraping, analysis, and orchestration backend. The sibling repo `tech-content-analysis` is **independent** and out of scope. The immediate goal is a **deployable demo** the author's thesis advisor and seminar juniors can try in a browser — UX polish beats feature breadth. North star: "professor opens the URL and gets it within 30 seconds." (Current shape: backend FastAPI + SSE chat live on Cloud Run; frontend two-column guided-writing workspace with a Markdown editor; details in tcw-frontend / tcw-backend / tcw-cloud-infra.)
+
+Current guided-writing workflow:
+- **Improve existing content**: user pastes an existing draft, the AI analyzes missing brief fields, asks only for necessary information, proposes improvements, generates an improved Markdown version, and leaves the user in the editor for apply / regenerate / manual editing.
+- **Generate new content**: user starts from either a clear idea or fragmented notes. The UI first collects or suggests a structured brief (`content_type`, topic, target readers, purpose, tools, problem, solution; `reader_outcome` is inferred by the backend and hidden from the form), then generates an outline proposal, and only after user confirmation generates the full Markdown article.
+- The first screen for new content must NOT collapse back to a single free-form prompt. It needs guided template questions and GPT-assisted brief suggestions so beginners can move from vague notes to a defensible article structure.
 
 ---
 
@@ -97,7 +102,7 @@ For these, propose 2–3 options with tradeoffs and wait for direction:
 1. **Performance-Prediction thesis position** — case A (drop Performance from the quality definition, keep as post-hoc validation only) vs case B (keep as a third axis with explicit "prediction not measurement" framing). UI implications differ — don't render assuming either is settled.
 2. **Audience-Fit target** — currently self-declared `UserProfile.level` from onboarding. The thesis acknowledges it should eventually be "implied audience extracted from the article's opening." Self-declared is fine for v1; flag if implementing the extracted version.
 
-Settled decisions (6 locked data sources, daily 23:00 UTC crawl, GitHub Actions + SA-key CI, FastAPI + SSE + in-memory sessions, CriticalAgent deferred, KnowledgeAgent + Grounding Gate, StyleAgent sidecars, multi-provider abstraction, AI-proposed generation flow, Qiita-study engagement levers wired into the content prompts as prompt-only, number-free, associational Japanese editorial heuristics with **no visible engagement-scoring surface** — rendering one reopens §8.1, Cloud Run deploy, per-target workflow split, CORS lockdown) are documented in their respective skills and in git history — don't reopen them without cause.
+Settled decisions (6 locked data sources, daily 23:00 UTC crawl, GitHub Actions + SA-key CI, FastAPI + SSE + in-memory sessions, CriticalAgent deferred, KnowledgeAgent + Grounding Gate, StyleAgent sidecars, multi-provider abstraction, AI-proposed guided writing flow with brief suggestions and outline confirmation, Qiita-study engagement levers wired into the content prompts as prompt-only, number-free, associational Japanese editorial heuristics with **no visible engagement-scoring surface** — rendering one reopens §8.1, Cloud Run deploy, per-target workflow split, CORS lockdown) are documented in their respective skills and in git history — don't reopen them without cause.
 
 ---
 

@@ -19,6 +19,11 @@ import type {
 type PendingPropose = { messageId: string; payload: ProposePayload } | null
 type BriefInputMode = 'idea' | 'fragments'
 const DRAFT_STORAGE_KEY = 'tech_content_drafts_v1'
+const LOADING_BRIEF = 'AI がブリーフ候補を作成中…'
+const LOADING_OUTLINE = 'AI が構成案を作成中…'
+const LOADING_ANALYZE = 'AI が内容を分析中…'
+const LOADING_DRAFT = '記事を生成中…'
+const LOADING_REGENERATE = '指示を反映して再生成中…'
 
 export default function Page() {
   const { profile, setProfile, isLoaded } = useUserProfile()
@@ -28,6 +33,7 @@ export default function Page() {
     draftSession,
     sources,
     briefSuggestions,
+    actionLabel,
     activeMode,
     isStreaming,
     error,
@@ -105,6 +111,10 @@ export default function Page() {
       article_brief: nextBrief,
       user_profile: profile,
       provider,
+    }, {
+      showUserMessage: false,
+      actionLabel: LOADING_OUTLINE,
+      assistantPresentation: 'workflow',
     })
   }
 
@@ -122,6 +132,10 @@ export default function Page() {
       article_brief: nextBrief,
       user_profile: profile,
       provider,
+    }, {
+      showUserMessage: false,
+      actionLabel: LOADING_BRIEF,
+      assistantPresentation: 'workflow',
     })
   }
 
@@ -135,6 +149,10 @@ export default function Page() {
       article_brief: articleBrief,
       user_profile: profile,
       provider,
+    }, {
+      showUserMessage: false,
+      actionLabel: LOADING_ANALYZE,
+      assistantPresentation: 'workflow',
     })
   }
 
@@ -177,6 +195,7 @@ export default function Page() {
         ? existingContent
         : null,
       articleBrief: nextBrief,
+      actionLabel: LOADING_DRAFT,
     })
   }
 
@@ -216,6 +235,9 @@ export default function Page() {
       topic: articleBrief.topic,
       user_profile: profile,
       provider,
+    }, {
+      showUserMessage: false,
+      actionLabel: LOADING_REGENERATE,
     })
   }
 
@@ -229,6 +251,7 @@ export default function Page() {
         topicNotes={topicNotes}
         existingContent={existingContent}
         conversation={conversation}
+        actionLabel={actionLabel}
         isStreaming={isStreaming}
         provider={provider}
         onSelectWorkflow={handleSelectWorkflow}
@@ -247,6 +270,7 @@ export default function Page() {
         value={editorContent}
         onChange={handleEditorChange}
         isStreaming={isStreaming && activeMode === 'draft'}
+        actionLabel={actionLabel}
         sources={sources}
         onCopy={handleCopy}
         onSave={handleSaveDraft}

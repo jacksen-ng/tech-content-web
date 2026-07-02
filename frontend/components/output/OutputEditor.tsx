@@ -12,6 +12,7 @@ interface OutputEditorProps {
   value: string
   onChange: (next: string) => void
   isStreaming: boolean
+  actionLabel?: string | null
   sources: ChatSource[]
   onCopy?: () => void
   onSave?: () => void
@@ -24,6 +25,7 @@ export function OutputEditor({
   value,
   onChange,
   isStreaming,
+  actionLabel,
   sources,
   onCopy,
   onSave,
@@ -88,7 +90,7 @@ export function OutputEditor({
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
               </span>
-              生成中
+              {actionLabel ?? '生成中'}
             </span>
           )}
         </div>

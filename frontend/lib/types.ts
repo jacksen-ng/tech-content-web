@@ -101,6 +101,8 @@ export type ChatMessage = {
   id: string
   role: 'user' | 'assistant'
   content: string
+  presentation?: 'chat' | 'workflow'
+  workflowStage?: WorkflowStage | null
   sources?: ChatSource[]
   propose?: ProposePayload
   proposeStatus?: ProposeStatus

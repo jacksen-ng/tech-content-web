@@ -1,9 +1,11 @@
 'use client'
 
-import { Bot, Code2, FileText, Image as ImageIcon, ListChecks, PenLine, Sparkles } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Bot, Code2, FileText, Image as ImageIcon, ListChecks, LoaderCircle, PenLine, Sparkles } from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { ArticleBrief, BriefSuggestions, ChatMessage, LlmProvider, ProposePayload, WorkflowKind } from '@/lib/types'
 import { ConversationList } from '@/components/intent/ConversationList'
+import { MessageSources } from '@/components/output/MessageSources'
+import { PromptProposalCard } from '@/components/intent/PromptProposalCard'
 
 type BriefInputMode = 'idea' | 'fragments'
 
@@ -15,6 +17,7 @@ interface WorkflowPanelProps {
   topicNotes: string
   existingContent: string
   conversation: ChatMessage[]
+  actionLabel: string | null
   isStreaming: boolean
   provider: LlmProvider
   onSelectWorkflow: (workflow: WorkflowKind) => void
@@ -80,6 +83,10 @@ const MODEL_LABELS: Record<LlmProvider, string> = {
   auto: '自動',
 }
 
+const LOADING_BRIEF = 'AI がブリーフ候補を作成中…'
+const LOADING_OUTLINE = 'AI が構成案を作成中…'
+const LOADING_ANALYZE = 'AI が内容を分析中…'
+
 export function WorkflowPanel({
   workflow,
   articleBrief,
@@ -88,6 +95,7 @@ export function WorkflowPanel({
   topicNotes,
   existingContent,
   conversation,
+  actionLabel,
   isStreaming,
   provider,
   onSelectWorkflow,
@@ -102,9 +110,30 @@ export function WorkflowPanel({
   onAcceptPropose,
   onDeclinePropose,
 }: WorkflowPanelProps) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const workflowMessages = conversation.filter(isVisibleWorkflowMessage)
+  const chatMessages = conversation.filter((message) => message.presentation !== 'workflow')
+  const latestWorkflowMessage = workflowMessages[workflowMessages.length - 1]
+  const workflowScrollTrigger = actionLabel || workflowMessages.length > 0
+    ? [
+        actionLabel ?? '',
+        workflowMessages.length,
+        latestWorkflowMessage?.id ?? '',
+        latestWorkflowMessage?.content.length ?? 0,
+        latestWorkflowMessage?.propose ? 'propose' : '',
+      ].join(':')
+    : ''
+
+  useEffect(() => {
+    if (!workflowScrollTrigger) return
+    const container = scrollContainerRef.current
+    if (!container) return
+    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' })
+  }, [workflowScrollTrigger])
+
   return (
     <div className="flex h-full w-[400px] flex-shrink-0 flex-col border-r border-ink-border bg-white">
-      <div className="flex-1 overflow-y-auto px-8 py-6">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-8 py-6">
         {!workflow ? (
           <WorkflowSelector onSelectWorkflow={onSelectWorkflow} disabled={isStreaming} />
         ) : (
@@ -117,6 +146,7 @@ export function WorkflowPanel({
                 briefInputMode={briefInputMode}
                 topicNotes={topicNotes}
                 isStreaming={isStreaming}
+                actionLabel={actionLabel}
                 onBriefInputModeChange={onBriefInputModeChange}
                 onBriefChange={onBriefChange}
                 onTopicNotesChange={onTopicNotesChange}
@@ -128,14 +158,23 @@ export function WorkflowPanel({
                 articleBrief={articleBrief}
                 existingContent={existingContent}
                 isStreaming={isStreaming}
+                actionLabel={actionLabel}
                 onBriefChange={onBriefChange}
                 onExistingContentChange={onExistingContentChange}
                 onAnalyzeExisting={onAnalyzeExisting}
               />
             )}
-            {conversation.length > 0 && (
+            {actionLabel && <ActionStatus label={actionLabel} />}
+            {workflowMessages.length > 0 && (
+              <WorkflowResults
+                messages={workflowMessages}
+                onAcceptPropose={onAcceptPropose}
+                onDeclinePropose={onDeclinePropose}
+              />
+            )}
+            {chatMessages.length > 0 && (
               <ConversationList
-                messages={conversation}
+                messages={chatMessages}
                 onAcceptPropose={onAcceptPropose}
                 onDeclinePropose={onDeclinePropose}
               />
@@ -160,6 +199,108 @@ export function WorkflowPanel({
       </div>
     </div>
   )
+}
+
+function WorkflowResults({
+  messages,
+  onAcceptPropose,
+  onDeclinePropose,
+}: {
+  messages: ChatMessage[]
+  onAcceptPropose: (messageId: string, payload: ProposePayload) => void
+  onDeclinePropose: (messageId: string) => void
+}) {
+  return (
+    <div className="space-y-4 border-t border-ink-border pt-4">
+      {messages.map((message) => (
+        <WorkflowResult
+          key={message.id}
+          message={message}
+          onAcceptPropose={onAcceptPropose}
+          onDeclinePropose={onDeclinePropose}
+        />
+      ))}
+    </div>
+  )
+}
+
+function WorkflowResult({
+  message,
+  onAcceptPropose,
+  onDeclinePropose,
+}: {
+  message: ChatMessage
+  onAcceptPropose: (messageId: string, payload: ProposePayload) => void
+  onDeclinePropose: (messageId: string) => void
+}) {
+  const content = message.content.trim()
+  const sources = message.sources ?? []
+  const switchedTo = message.providerSwitchedTo
+  const propose = message.propose
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-text">
+        <Sparkles size={13} className="text-accent" />
+        <span>{workflowResultTitle(message.workflowStage)}</span>
+      </div>
+      {content && (
+        <div className="whitespace-pre-wrap rounded-md bg-ink-surface px-3 py-2.5 text-xs leading-relaxed text-ink-text">
+          {content}
+        </div>
+      )}
+      {switchedTo && (
+        <div className="text-xs text-ink-muted">
+          {switchedTo === 'openai'
+            ? 'Gemini 上限により OpenAI に切替'
+            : `${switchedTo} に切替`}
+        </div>
+      )}
+      {propose && (
+        <PromptProposalCard
+          payload={propose}
+          status={message.proposeStatus ?? 'pending'}
+          onAccept={() => onAcceptPropose(message.id, propose)}
+          onDecline={() => onDeclinePropose(message.id)}
+        />
+      )}
+      {sources.length > 0 && <MessageSources sources={sources} />}
+    </div>
+  )
+}
+
+function isVisibleWorkflowMessage(message: ChatMessage): boolean {
+  if (message.role !== 'assistant' || message.presentation !== 'workflow') return false
+  if (
+    message.workflowStage === 'brief_suggest'
+    && !message.propose
+    && !message.providerSwitchedTo
+    && (message.sources ?? []).length === 0
+  ) {
+    return false
+  }
+  return Boolean(
+    message.content.trim()
+    || message.propose
+    || message.providerSwitchedTo
+    || (message.sources ?? []).length > 0,
+  )
+}
+
+function workflowResultTitle(stage: ChatMessage['workflowStage']): string {
+  switch (stage) {
+    case 'outline':
+      return '構成案'
+    case 'analyze':
+    case 'advice':
+      return '改善方針'
+    case 'propose_draft':
+      return '記事生成の提案'
+    case 'brief_suggest':
+      return 'ブリーフ候補'
+    default:
+      return 'AI の提案'
+  }
 }
 
 function WorkflowSelector({
@@ -234,6 +375,7 @@ function GeneratePanel({
   briefInputMode,
   topicNotes,
   isStreaming,
+  actionLabel,
   onBriefInputModeChange,
   onBriefChange,
   onTopicNotesChange,
@@ -245,6 +387,7 @@ function GeneratePanel({
   briefInputMode: BriefInputMode
   topicNotes: string
   isStreaming: boolean
+  actionLabel: string | null
   onBriefInputModeChange: (mode: BriefInputMode) => void
   onBriefChange: (next: ArticleBrief) => void
   onTopicNotesChange: (next: string) => void
@@ -285,7 +428,7 @@ function GeneratePanel({
         className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-ink-border bg-white px-4 py-2 text-xs font-medium text-ink-text transition-colors hover:bg-ink-surface disabled:opacity-50"
       >
         <Sparkles size={13} />
-        <span>{isStreaming ? '候補を作成中…' : 'ブリーフ候補を作る'}</span>
+        <span>{actionLabel === LOADING_BRIEF ? LOADING_BRIEF : 'ブリーフ候補を作る'}</span>
       </button>
       <BriefFields
         articleBrief={articleBrief}
@@ -299,7 +442,7 @@ function GeneratePanel({
         disabled={isStreaming || (!topicNotes.trim() && !articleBrief.topic?.trim())}
         className="w-full rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
       >
-        構成案を作る
+        {actionLabel === LOADING_OUTLINE ? LOADING_OUTLINE : '構成案を作る'}
       </button>
     </div>
   )
@@ -309,6 +452,7 @@ function ImprovePanel({
   articleBrief,
   existingContent,
   isStreaming,
+  actionLabel,
   onBriefChange,
   onExistingContentChange,
   onAnalyzeExisting,
@@ -316,6 +460,7 @@ function ImprovePanel({
   articleBrief: ArticleBrief
   existingContent: string
   isStreaming: boolean
+  actionLabel: string | null
   onBriefChange: (next: ArticleBrief) => void
   onExistingContentChange: (next: string) => void
   onAnalyzeExisting: () => void
@@ -336,8 +481,17 @@ function ImprovePanel({
         disabled={isStreaming || !existingContent.trim()}
         className="w-full rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
       >
-        分析する
+        {actionLabel === LOADING_ANALYZE ? LOADING_ANALYZE : '分析する'}
       </button>
+    </div>
+  )
+}
+
+function ActionStatus({ label }: { label: string }) {
+  return (
+    <div className="flex items-center gap-2 rounded-md border border-accent/20 bg-accent-soft px-3 py-2 text-xs font-medium text-ink-text">
+      <LoaderCircle size={14} className="animate-spin text-accent" />
+      <span>{label}</span>
     </div>
   )
 }
