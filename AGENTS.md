@@ -41,7 +41,7 @@ Current guided-writing workflow:
 ## 2. Domain specialization (HARD constraint — always on)
 
 This repo specializes in **one vertical**:
-- **AI coding** — using LLMs as coding assistants (Codex, Cursor, Copilot, Codex, etc.)
+- **AI coding** — using LLMs as coding assistants (Claude Code, Cursor, Copilot, Codex, etc.)
 - **Vibe coding** — building software primarily through natural-language interaction with an AI
 - **Harness engineering** — scaffolding, eval frameworks, and agent loops around LLMs
 
@@ -67,7 +67,7 @@ No signup walls, no API-key prompts, no "configure your data sources" screens in
 - **Propose options before implementing.** For any decision with more than one defensible answer, list 2–3 options with tradeoffs and wait.
 - **Preserve existing architecture.** Don't refactor adjacent code while implementing a feature — propose refactors separately.
 - **Style**: snake_case (Python) / camelCase (TS), f-strings only (no `.format()`/`%`), 4-space Python / 2-space TS indent.
-- **Prompts**: user-facing system prompts stay **Japanese**; code identifiers and docstrings stay English. No emoji anywhere — use lucide-react for UI icons.
+- **Prompts**: user-facing system prompts stay **Japanese**; code identifiers and docstrings stay English. No emoji anywhere — use lucide-react for generic UI icons. Brand / provider icons are allowed only when they identify that provider directly, stay visually subordinate to this app's own UI, and pass dependency provenance + brand-usage checks first.
 - **Demo-readiness is the v1 north star** — when trading elegance vs ships-sooner-and-feels-good, pick the latter.
 
 ---
@@ -81,6 +81,8 @@ No signup walls, no API-key prompts, no "configure your data sources" screens in
 - **`build` ≠ `run`.** `docker compose build` only produces a new image; it does NOT restart an already-running container. To actually SEE a code change in the running app, recreate the container: `docker compose up -d --build <service>`, then hard-refresh the browser. A passing build is not a running app.
 - **Docs-driven spec gate.** No development work starts before its `docs/specs/<NNN>-<slug>/` doc set exists and is approved (harness-engineering Phase 2). Five docs, mandatory; `design.md` only when UI/UX is touched. Docs are written in English.
 - **Dependency provenance.** Never add or install a package without grounding it against the live registry first (exists · official, not a look-alike · sane legitimacy signals) — see `/coding-standards` §4. Installing is an explicit-approval action.
+- **Gate availability is not a pass.** Before claiming `/code-review` or `/security-review` passed, verify the gate is actually callable in the current tool surface. If unavailable, record the gap, run focused local checks, and report the gate as unavailable rather than passed.
+- **Audit findings must be scoped.** When adding or changing a dependency, run the available scanner/audit and distinguish vulnerabilities introduced by the new dependency from pre-existing advisories. Do not silently bury existing high/moderate findings; record them as residual risk or open a separate fix task.
 
 ---
 

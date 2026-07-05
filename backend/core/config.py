@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     SERPER_API_KEY: str = ""
 
     OPENAI_API_KEY: str = ""
-    OPENAI_MODEL: str = "gpt-4o"
+    OPENAI_MODEL: str = "gpt-5.4-nano"
 
     LLM_PROVIDER_DEFAULT: Literal["gemini", "openai", "auto"] = "openai"
     LLM_FALLBACK_ENABLED: bool = True

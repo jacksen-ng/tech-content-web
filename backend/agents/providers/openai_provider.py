@@ -33,7 +33,7 @@ from .schema import to_openai
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gpt-4o"
+DEFAULT_MODEL = "gpt-5.4-nano"
 
 
 class OpenAIProvider(LLMProvider):

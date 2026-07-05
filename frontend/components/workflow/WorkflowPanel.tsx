@@ -1,7 +1,8 @@
 'use client'
 
-import { Bot, Code2, FileText, Image as ImageIcon, ListChecks, LoaderCircle, PenLine, Sparkles } from 'lucide-react'
+import { Code2, FileText, Image as ImageIcon, ListChecks, LoaderCircle, PenLine, Sparkles } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { BsOpenai } from 'react-icons/bs'
 import type { ArticleBrief, BriefSuggestions, ChatMessage, LlmProvider, ProposePayload, WorkflowKind } from '@/lib/types'
 import { ConversationList } from '@/components/intent/ConversationList'
 import { MessageSources } from '@/components/output/MessageSources'
@@ -78,7 +79,7 @@ const VISUAL_PLANS = [
 ]
 
 const MODEL_LABELS: Record<LlmProvider, string> = {
-  openai: 'OpenAI GPT-4o',
+  openai: 'OpenAI GPT-5.4 nano',
   gemini: 'Gemini 2.5 Flash',
   auto: '自動',
 }
@@ -192,7 +193,7 @@ export function WorkflowPanel({
             disabled={isStreaming}
             className="inline-flex items-center gap-1.5 rounded-md border border-ink-text bg-ink-text px-2.5 py-1 text-xs text-white disabled:opacity-50"
           >
-            <Bot size={13} />
+            <BsOpenai size={13} />
             {MODEL_LABELS[provider]}
           </button>
         </div>

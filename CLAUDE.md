@@ -34,6 +34,7 @@ Current guided-writing workflow:
 - **Improve existing content**: user pastes an existing draft, the AI analyzes missing brief fields, asks only for necessary information, proposes improvements, generates an improved Markdown version, and leaves the user in the editor for apply / regenerate / manual editing.
 - **Generate new content**: user starts from either a clear idea or fragmented notes. The UI first collects or suggests a structured brief (`content_type`, topic, target readers, purpose, tools, problem, solution; `reader_outcome` is inferred by the backend and hidden from the form), then generates an outline proposal, and only after user confirmation generates the full Markdown article.
 - The first screen for new content must NOT collapse back to a single free-form prompt. It needs guided template questions and GPT-assisted brief suggestions so beginners can move from vague notes to a defensible article structure.
+- **Internal prompts stay hidden**: button-driven workflow actions may send structured prompt text to the backend, but that text must not render as a user chat bubble. Show only user-facing Japanese action states such as `AI がブリーフ候補を作成中…`, `AI が構成案を作成中…`, `AI が内容を分析中…`, `記事を生成中…`, or `指示を反映して再生成中…`. Do not use implementation wording such as "feed", "prompt", or "GPT に送信" in the UI.
 
 ---
 
@@ -66,7 +67,7 @@ No signup walls, no API-key prompts, no "configure your data sources" screens in
 - **Propose options before implementing.** For any decision with more than one defensible answer, list 2–3 options with tradeoffs and wait.
 - **Preserve existing architecture.** Don't refactor adjacent code while implementing a feature — propose refactors separately.
 - **Style**: snake_case (Python) / camelCase (TS), f-strings only (no `.format()`/`%`), 4-space Python / 2-space TS indent.
-- **Prompts**: user-facing system prompts stay **Japanese**; code identifiers and docstrings stay English. No emoji anywhere — use lucide-react for UI icons.
+- **Prompts**: user-facing system prompts stay **Japanese**; code identifiers and docstrings stay English. No emoji anywhere — use lucide-react for generic UI icons. Brand / provider icons are allowed only when they identify that provider directly, stay visually subordinate to this app's own UI, and pass dependency provenance + brand-usage checks first.
 - **Demo-readiness is the v1 north star** — when trading elegance vs ships-sooner-and-feels-good, pick the latter.
 
 ---
@@ -80,6 +81,8 @@ No signup walls, no API-key prompts, no "configure your data sources" screens in
 - **`build` ≠ `run`.** `docker compose build` only produces a new image; it does NOT restart an already-running container. To actually SEE a code change in the running app, recreate the container: `docker compose up -d --build <service>`, then hard-refresh the browser. A passing build is not a running app.
 - **Docs-driven spec gate.** No development work starts before its `docs/specs/<NNN>-<slug>/` doc set exists and is approved (harness-engineering Phase 2). Five docs, mandatory; `design.md` only when UI/UX is touched. Docs are written in English.
 - **Dependency provenance.** Never add or install a package without grounding it against the live registry first (exists · official, not a look-alike · sane legitimacy signals) — see `/coding-standards` §4. Installing is an explicit-approval action.
+- **Gate availability is not a pass.** Before claiming `/code-review` or `/security-review` passed, verify the gate is actually callable in the current tool surface. If unavailable, record the gap, run focused local checks, and report the gate as unavailable rather than passed.
+- **Audit findings must be scoped.** When adding or changing a dependency, run the available scanner/audit and distinguish vulnerabilities introduced by the new dependency from pre-existing advisories. Do not silently bury existing high/moderate findings; record them as residual risk or open a separate fix task.
 
 ---
 
@@ -102,7 +105,7 @@ For these, propose 2–3 options with tradeoffs and wait for direction:
 1. **Performance-Prediction thesis position** — case A (drop Performance from the quality definition, keep as post-hoc validation only) vs case B (keep as a third axis with explicit "prediction not measurement" framing). UI implications differ — don't render assuming either is settled.
 2. **Audience-Fit target** — currently self-declared `UserProfile.level` from onboarding. The thesis acknowledges it should eventually be "implied audience extracted from the article's opening." Self-declared is fine for v1; flag if implementing the extracted version.
 
-Settled decisions (6 locked data sources, daily 23:00 UTC crawl, GitHub Actions + SA-key CI, FastAPI + SSE + in-memory sessions, CriticalAgent deferred, KnowledgeAgent + Grounding Gate, StyleAgent sidecars, multi-provider abstraction, AI-proposed guided writing flow with brief suggestions and outline confirmation, Qiita-study engagement levers wired into the content prompts as prompt-only, number-free, associational Japanese editorial heuristics with **no visible engagement-scoring surface** — rendering one reopens §8.1, Cloud Run deploy, per-target workflow split, CORS lockdown) are documented in their respective skills and in git history — don't reopen them without cause.
+Settled decisions (6 locked data sources, daily 23:00 UTC crawl, GitHub Actions + SA-key CI, FastAPI + SSE + in-memory sessions, CriticalAgent deferred, KnowledgeAgent + Grounding Gate, StyleAgent sidecars, multi-provider abstraction, AI-proposed guided writing flow with brief suggestions and outline confirmation, silent internal prompts with action-specific loading states, Qiita-study engagement levers wired into the content prompts as prompt-only, number-free, associational Japanese editorial heuristics with **no visible engagement-scoring surface** — rendering one reopens §8.1, Cloud Run deploy, per-target workflow split, CORS lockdown) are documented in their respective skills and in git history — don't reopen them without cause.
 
 ---
 

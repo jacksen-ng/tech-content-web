@@ -40,3 +40,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: `docker run … python - <<'PY'` exited 0 with NO output; looked like a pass but the script never ran.
 - root cause: without `-i`, docker does not forward stdin into the container, so `python -` read an empty program.
 - rule: when piping a heredoc/stdin script into `docker run`, always pass `-i` (`docker run --rm -i …`); confirm real output before trusting the exit code.
+
+## L-004 — Report unavailable quality gates explicitly
+- status: active
+- hits: 1
+- dates: 2026-07-05
+- surface: harness-engineering / tcw-frontend
+- symptom: project-preferred `/code-review` and `/security-review` gates were referenced by the harness but not callable in the current tool surface.
+- root cause: callable slash-command review/security tools are environment-dependent; assuming they exist would silently skip Phase 7.
+- rule: before claiming Phase 7 passed, verify review/security tools are callable; if unavailable, record the gap, run focused local checks, and report the gate as unavailable rather than passed.
