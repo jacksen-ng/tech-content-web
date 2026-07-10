@@ -32,6 +32,7 @@ from agents.content_agent import ContentAgent
 from agents.contracts import EvidencePack, FactItem, StyleProfile
 from agents.knowledge_agent import KnowledgeAgent
 from agents.profile_prompt import build_profile_block, build_tone_block
+from agents.tool_facts import build_tool_facts_block
 from agents.providers import (
     FunctionCallPart,
     FunctionResponsePart,
@@ -526,6 +527,7 @@ def _build_system_prompt(
         tone_block=build_tone_block(user_profile),
         flow_block=flow_block,
         publisher_block=publisher_block,
+        tool_facts_block=build_tool_facts_block(),
     )
 
 

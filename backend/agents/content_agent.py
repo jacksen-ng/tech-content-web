@@ -13,9 +13,11 @@ Two entry points share most of the prompt-assembly machinery:
 Composition order of the system prompt is intentional:
 profile (user identity) → tone (level-specific writing voice) →
 publisher (structural averages + outlines) → evidence (grounded facts)
-→ style (richer pattern signals from StyleAgent) → related (top-3
-article structure context). Facts-first / structure-second is the
-§12.4 anti-hallucination posture: lock the names, then apply the voice.
+→ tool_facts (authoritative vendor/name table) → style (richer pattern
+signals from StyleAgent) → playbook (per-publisher article shape) →
+engagement (qualitative levers) → related (top-3 article structure
+context). Facts-first / structure-second is the §12.4 anti-hallucination
+posture: lock the names, then apply the voice.
 """
 
 import logging
@@ -38,6 +40,7 @@ from agents.prompts import (
     STYLE_BLOCK_TEMPLATE,
 )
 from agents.profile_prompt import build_profile_block, build_tone_block
+from agents.tool_facts import build_tool_facts_block
 from agents.providers import LLMProvider, Message, TextPart
 from analyzer.extractor import _CONTENT_TYPE_RULES
 from library.index import LibraryIndex, PostDetailRecord
@@ -87,6 +90,7 @@ class ContentAgent:
             tone_block=build_tone_block(user_profile),
             publisher_block=_publisher_block(stats, publisher_display, style),
             evidence_block=_evidence_block(evidence),
+            tool_facts_block=build_tool_facts_block(),
             style_block=_style_block(style, topic),
             playbook_block=_playbook_block(publisher),
             engagement_block=ENGAGEMENT_LEVERS_BLOCK,
@@ -141,6 +145,7 @@ class ContentAgent:
             tone_block=build_tone_block(user_profile),
             publisher_block=_publisher_block(stats, publisher_display, style),
             evidence_block=_evidence_block(evidence),
+            tool_facts_block=build_tool_facts_block(),
             style_block=_style_block(style, topic),
             playbook_block=_playbook_block(publisher),
             engagement_block=ENGAGEMENT_LEVERS_BLOCK,

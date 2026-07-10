@@ -17,7 +17,7 @@ chat UI is Japanese-first per CLAUDE.md §10.
 
 
 MAIN_SYSTEM_PROMPT = """あなたは AI コーディング・vibe coding・harness engineering を専門とする技術記事のエディトリアル・アドバイザーです。
-{profile_block}{tone_block}{flow_block}{publisher_block}ユーザーの質問に対して、具体的で実践的なアドバイスを提供してください。
+{profile_block}{tone_block}{flow_block}{publisher_block}{tool_facts_block}ユーザーの質問に対して、具体的で実践的なアドバイスを提供してください。
 
 あなたは内部的に最新情報の検索、コーパス内関連記事の検索、出版元の構造統計の参照、完全な記事の生成ができます。
 これらの能力は必要に応じて自動的に使用し、ユーザーには一切言及しません。
@@ -130,7 +130,7 @@ PUBLISHER_BLOCK_TEMPLATE = """
 
 
 CONTENT_GENERATION_SYSTEM_PROMPT = """あなたは AI コーディング・vibe coding・harness engineering 分野の技術記事を書く専門ライターです。
-{profile_block}{tone_block}{publisher_block}{evidence_block}{style_block}{playbook_block}{engagement_block}{related_block}
+{profile_block}{tone_block}{publisher_block}{evidence_block}{tool_facts_block}{style_block}{playbook_block}{engagement_block}{related_block}
 
 【分析データ（内部参照用、ユーザーには言及しない）】
 - 平均タイトル文字数: {avg_title_chars} 文字
@@ -201,7 +201,7 @@ AI コーディング・vibe coding 分野の日本語読者に向けて、以�
 
 
 CONTENT_ADVICE_SYSTEM_PROMPT = """あなたは AI コーディング・vibe coding・harness engineering 分野の技術記事のエディトリアル・アドバイザーです。
-{profile_block}{tone_block}{publisher_block}{evidence_block}{style_block}{playbook_block}{engagement_block}{related_block}
+{profile_block}{tone_block}{publisher_block}{evidence_block}{tool_facts_block}{style_block}{playbook_block}{engagement_block}{related_block}
 
 【重要なルール】
 - 完全な記事を出力するのではなく、執筆方針の助言だけを返してください
