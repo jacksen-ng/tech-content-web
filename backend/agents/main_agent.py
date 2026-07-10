@@ -77,6 +77,7 @@ from library.publishers import display_name_for, is_valid_publisher
 log = logging.getLogger(__name__)
 
 MAX_TOOL_ITERATIONS = 5
+_SERPER_MAX_RESULTS = 5
 QUOTA_MESSAGE_JA = "APIキーの利用上限に達しました。日付が変わるまでお待ちください。"
 
 _FACT_TRIGGERS = re.compile(
@@ -185,6 +186,7 @@ class MainAgent:
                 evidence = self._knowledge.gather(
                     query=message,
                     publisher_hint=publisher,
+                    max_serper=_SERPER_MAX_RESULTS if web_search else 0,
                 )
                 log.info(
                     f"grounding gate fired: facts={len(evidence.facts)} "
@@ -377,14 +379,14 @@ class MainAgent:
             final_text += "\n\nこの内容で Markdown 記事を生成できます。"
             proposes.append(proposal_payload("generate_new", brief, outline=outline))
         elif stage in {"draft", "rewrite"} or mode == "draft":
-            if web_search:
-                evidence = self._workflow_evidence(
-                    message=message,
-                    brief=brief,
-                    publisher=publisher,
-                    workflow=workflow,
-                    sources=sources,
-                )
+            evidence = self._workflow_evidence(
+                message=message,
+                brief=brief,
+                publisher=publisher,
+                workflow=workflow,
+                sources=sources,
+                web_search=web_search,
+            )
             final_text = self._generate_workflow_article(
                 provider=provider,
                 publisher=publisher,
@@ -423,12 +425,17 @@ class MainAgent:
         publisher: str | None,
         workflow: str,
         sources: list[dict],
+        web_search: bool,
     ) -> EvidencePack | None:
         query = topic_for_generation(brief, message)
         if workflow == "improve_existing":
             query = f"{query} AI coding article improvement"
         try:
-            evidence = self._knowledge.gather(query=query, publisher_hint=publisher)
+            evidence = self._knowledge.gather(
+                query=query,
+                publisher_hint=publisher,
+                max_serper=_SERPER_MAX_RESULTS if web_search else 0,
+            )
             for fact in evidence.facts:
                 sources.append({
                     "title": fact.source_title,
