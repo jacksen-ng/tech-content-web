@@ -40,3 +40,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: `docker run … python - <<'PY'` exited 0 with NO output; looked like a pass but the script never ran.
 - root cause: without `-i`, docker does not forward stdin into the container, so `python -` read an empty program.
 - rule: when piping a heredoc/stdin script into `docker run`, always pass `-i` (`docker run --rm -i …`); confirm real output before trusting the exit code.
+
+## L-004 — Don't leave entity/vendor attribution to the model; ground it or lock it
+- status: active
+- hits: 1
+- dates: 2026-07-10
+- surface: tcw-backend (agents / prompts / grounding gate)
+- symptom: gpt-5.4-nano generated an article stating "Claude Code is OpenAI's" and conflated Codex with GitHub Copilot; KnowledgeAgent + the Grounding Gate did not catch it.
+- root cause: vendor/name attribution was left entirely to the model's parametric knowledge — the grounding gate judges *availability*, never attribution, and on the generate path only runs when `web_search=True` (`main_agent.py:379`), so drafts ship ungrounded and a weak model hallucinates who-makes-what.
+- rule: for the closed in-domain entity set (tools/vendors), lock authoritative facts in-context ALWAYS-ON (not behind a UI toggle), each with `source_url` + `verified_at`, and let fresher grounded evidence win on conflict; never leave vendor/name attribution to model parametric knowledge. Durable fix = always-ground draft facts (roadmap Phase 1). Cross-project: applies to any LLM content app.

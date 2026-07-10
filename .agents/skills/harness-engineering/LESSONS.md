@@ -49,3 +49,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: project-preferred `/code-review` and `/security-review` gates were referenced by the harness but not callable in the current tool surface.
 - root cause: callable slash-command review/security tools are environment-dependent; assuming they exist would silently skip Phase 7.
 - rule: before claiming Phase 7 passed, verify review/security tools are callable; if unavailable, record the gap, run focused local checks, and report the gate as unavailable rather than passed.
+
+## L-005 — Trace grounding policy through the live guided-workflow branch
+- status: active
+- hits: 1
+- dates: 2026-07-10
+- surface: tcw-backend / grounding
+- symptom: the lock-in plan says draft generation always grounds factual claims, while the live guided-workflow branch gathers evidence only when `web_search=True`.
+- root cause: the intended grounding policy was read without tracing the runtime condition that decides whether `_workflow_evidence(...)` is called.
+- rule: before relying on a grounding policy, trace the live generation branch and flag any intent-versus-code conflict; never let a static prompt guardrail conceal the gap.
