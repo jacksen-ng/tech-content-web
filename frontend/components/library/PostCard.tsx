@@ -1,5 +1,6 @@
 'use client'
 
+import { ArrowUpRight } from 'lucide-react'
 import type { PostSummary } from '@/lib/types'
 
 interface PostCardProps {
@@ -12,15 +13,18 @@ export function PostCard({ post }: PostCardProps) {
       href={post.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="block rounded-md border border-ink-border p-5 transition hover:border-ink-accent hover:bg-ink-sidebar"
+      className="group block rounded-2xl border border-app-line bg-white/85 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-accent/20 hover:bg-white hover:shadow-md"
     >
-      <div className="text-xs font-medium tracking-wide text-ink-muted">
-        {post.source}
+      <div className="flex items-start justify-between gap-3">
+        <div className="text-[9px] font-bold tracking-[0.14em] text-accent uppercase">
+          {post.source}
+        </div>
+        <ArrowUpRight size={14} className="text-ink-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
       </div>
-      <h3 className="mt-2 text-sm font-medium leading-snug text-ink-text">
+      <h3 className="mt-5 text-sm font-semibold leading-relaxed text-ink-text">
         {post.title}
       </h3>
-      <div className="mt-3 text-xs text-ink-muted">
+      <div className="mt-5 border-t border-app-line pt-3 text-[10px] text-ink-muted">
         {formatRelativeJa(post.scraped_at)}
       </div>
     </a>

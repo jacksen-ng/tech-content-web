@@ -20,9 +20,9 @@ export function PromptProposalCard({
 
   return (
     <div
-      className={`card-enter rounded-xl border bg-white p-3.5 text-xs ${
+      className={`card-enter rounded-2xl border bg-white/90 p-4 text-xs ${
         pending
-          ? 'border-accent/40 shadow-card'
+          ? 'border-accent/25 shadow-card'
           : 'border-ink-border opacity-60'
       }`}
     >
@@ -64,7 +64,7 @@ export function PromptProposalCard({
           <button
             type="button"
             onClick={onAccept}
-            className="pressable inline-flex items-center gap-1 rounded-full bg-ink-text px-3.5 py-1.5 text-xs font-medium text-white hover:bg-black"
+            className="pressable inline-flex items-center gap-1 rounded-full bg-ink-text px-3.5 py-2 text-xs font-medium text-white shadow-sm hover:bg-black"
           >
             <Check size={12} />
             <span>はい</span>
@@ -72,7 +72,7 @@ export function PromptProposalCard({
           <button
             type="button"
             onClick={onDecline}
-            className="pressable inline-flex items-center gap-1 rounded-full border border-ink-border bg-white px-3.5 py-1.5 text-xs font-medium text-ink-text hover:bg-ink-surface"
+            className="pressable inline-flex items-center gap-1 rounded-full border border-app-line bg-white px-3.5 py-2 text-xs font-medium text-ink-text hover:bg-ink-surface"
           >
             <X size={12} />
             <span>いいえ</span>

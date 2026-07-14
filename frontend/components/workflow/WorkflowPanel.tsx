@@ -1,6 +1,6 @@
 'use client'
 
-import { Code2, FileText, Image as ImageIcon, ListChecks, LoaderCircle, PenLine, Sparkles } from 'lucide-react'
+import { ArrowRight, Code2, FileText, Image as ImageIcon, ListChecks, LoaderCircle, PenLine, Sparkles } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { BsOpenai } from 'react-icons/bs'
 import type { ArticleBrief, BriefSuggestions, ChatMessage, LlmProvider, ProposePayload, WorkflowKind } from '@/lib/types'
@@ -133,8 +133,8 @@ export function WorkflowPanel({
   }, [workflowScrollTrigger])
 
   return (
-    <div className="flex h-full w-[400px] flex-shrink-0 flex-col border-r border-ink-border bg-white">
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-8 py-6">
+    <div className="flex h-full w-[420px] flex-shrink-0 flex-col border-r border-app-line bg-app-panel/80">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-7 py-7">
         {!workflow ? (
           <WorkflowSelector onSelectWorkflow={onSelectWorkflow} disabled={isStreaming} />
         ) : (
@@ -184,14 +184,14 @@ export function WorkflowPanel({
         )}
       </div>
 
-      <div className="border-t border-ink-border px-8 py-4">
+      <div className="mx-5 mb-5 rounded-xl border border-app-line bg-white/70 px-4 py-3">
         <div className="flex items-center justify-between">
           <span className="text-xs text-ink-muted">モデル</span>
           <button
             type="button"
             onClick={() => onProviderChange('openai')}
             disabled={isStreaming}
-            className="pressable inline-flex items-center gap-1.5 rounded-md border border-ink-text bg-ink-text px-2.5 py-1 text-xs text-white disabled:opacity-50"
+            className="pressable inline-flex items-center gap-1.5 rounded-full border border-ink-text bg-ink-text px-3 py-1.5 text-[11px] text-white shadow-sm disabled:opacity-50"
           >
             <BsOpenai size={13} />
             {MODEL_LABELS[provider]}
@@ -312,17 +312,30 @@ function WorkflowSelector({
   disabled: boolean
 }) {
   return (
-    <div className="space-y-4">
+    <div>
+      <div className="mb-7">
+        <div className="app-page-eyebrow">WRITING WORKSPACE</div>
+        <h2 className="mt-3 text-[26px] font-semibold tracking-[-0.045em] text-ink-text">
+          どのように始めますか？
+        </h2>
+        <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+          今ある素材に合わせて、記事づくりの入口を選んでください。
+        </p>
+      </div>
+      <div className="space-y-3">
       <button
         type="button"
         onClick={() => onSelectWorkflow('improve_existing')}
         disabled={disabled}
-        className="pressable-card w-full rounded-lg border border-ink-border bg-ink-surface p-4 text-left hover:border-accent hover:bg-accent-soft disabled:opacity-50"
+        className="pressable-card group w-full rounded-2xl border border-app-line bg-white/80 p-5 text-left shadow-sm hover:border-accent/25 hover:bg-white hover:shadow-md disabled:opacity-50"
       >
-        <div className="flex items-center gap-2 text-sm font-semibold text-ink-text">
-          <FileText size={16} />
-          <span>既存の記事を改善</span>
+        <div className="flex items-start justify-between">
+          <div className="grid h-10 w-10 place-items-center rounded-xl border border-app-line bg-ink-surface text-ink-text">
+            <FileText size={18} />
+          </div>
+          <ArrowRight size={16} className="mt-1 text-ink-muted transition-transform group-hover:translate-x-1" />
         </div>
+        <div className="mt-7 text-[15px] font-semibold tracking-tight text-ink-text">既存の記事を改善</div>
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
           下書きやメモを貼り付けて、構成・説明・Markdown を整えます。
         </p>
@@ -331,16 +344,20 @@ function WorkflowSelector({
         type="button"
         onClick={() => onSelectWorkflow('generate_new')}
         disabled={disabled}
-        className="pressable-card w-full rounded-lg border border-ink-border bg-ink-surface p-4 text-left hover:border-accent hover:bg-accent-soft disabled:opacity-50"
+        className="pressable-card group w-full rounded-2xl border border-app-line bg-[linear-gradient(145deg,#f6f5ff,#ffffff)] p-5 text-left shadow-sm hover:border-accent/25 hover:shadow-md disabled:opacity-50"
       >
-        <div className="flex items-center gap-2 text-sm font-semibold text-ink-text">
-          <PenLine size={16} />
-          <span>新しく記事を作る</span>
+        <div className="flex items-start justify-between">
+          <div className="grid h-10 w-10 place-items-center rounded-xl border border-accent/10 bg-white text-accent">
+            <PenLine size={18} />
+          </div>
+          <ArrowRight size={16} className="mt-1 text-ink-muted transition-transform group-hover:translate-x-1" />
         </div>
+        <div className="mt-7 text-[15px] font-semibold tracking-tight text-ink-text">新しく記事を作る</div>
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
           テーマやラフなメモから、質問・構成案・Markdown 下書きまで進めます。
         </p>
       </button>
+      </div>
     </div>
   )
 }
@@ -353,16 +370,17 @@ function WorkflowHeader({
   onSwitch: () => void
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3 border-b border-app-line pb-4">
       <div>
-        <h3 className="text-sm font-semibold text-ink-text">
+        <div className="app-page-eyebrow">ACTIVE WORKFLOW</div>
+        <h3 className="mt-2 text-lg font-semibold tracking-tight text-ink-text">
           {workflow === 'generate_new' ? '新しく記事を作る' : '既存の記事を改善'}
         </h3>
       </div>
       <button
         type="button"
         onClick={onSwitch}
-        className="pressable shrink-0 rounded-md border border-ink-border px-2.5 py-1 text-xs text-ink-text hover:bg-ink-surface"
+        className="pressable shrink-0 rounded-full border border-app-line bg-white px-3 py-1.5 text-xs text-ink-text shadow-sm hover:bg-ink-surface"
       >
         切替
       </button>
@@ -397,7 +415,7 @@ function GeneratePanel({
 }) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 rounded-lg bg-ink-surface p-1">
+      <div className="grid grid-cols-2 rounded-xl bg-black/[0.045] p-1">
         <ModeButton
           active={briefInputMode === 'idea'}
           disabled={isStreaming}
@@ -420,13 +438,13 @@ function GeneratePanel({
         placeholder={briefInputMode === 'idea'
           ? '記事にしたいアイデアや仮タイトルを書いてください。'
           : '試したこと、エラー、使ったツール、メモを断片のまま貼ってください。'}
-        className="h-32 w-full resize-none rounded-lg border border-ink-border bg-white p-3 text-sm leading-relaxed text-ink-text focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
+        className="h-32 w-full resize-none rounded-xl border border-app-line bg-white/85 p-3.5 text-sm leading-relaxed text-ink-text shadow-inner focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
       />
       <button
         type="button"
         onClick={onSuggestBrief}
         disabled={isStreaming || (!topicNotes.trim() && !articleBrief.topic?.trim())}
-        className="pressable inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-ink-border bg-white px-4 py-2 text-xs font-medium text-ink-text hover:bg-ink-surface disabled:opacity-50"
+        className="pressable inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-app-line bg-white px-4 py-2.5 text-xs font-medium text-ink-text shadow-sm hover:bg-ink-surface disabled:opacity-50"
       >
         <Sparkles size={13} />
         <span>{actionLabel === LOADING_BRIEF ? LOADING_BRIEF : 'ブリーフ候補を作る'}</span>
@@ -441,7 +459,7 @@ function GeneratePanel({
         type="button"
         onClick={onGenerateOutline}
         disabled={isStreaming || (!topicNotes.trim() && !articleBrief.topic?.trim())}
-        className="pressable w-full rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
+        className="pressable w-full rounded-full bg-ink-text px-4 py-2.5 text-xs font-medium text-white shadow-sm hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
       >
         {actionLabel === LOADING_OUTLINE ? LOADING_OUTLINE : '構成案を作る'}
       </button>
@@ -473,14 +491,14 @@ function ImprovePanel({
         onChange={(e) => onExistingContentChange(e.target.value)}
         disabled={isStreaming}
         placeholder="改善したい Markdown または本文を貼り付けてください。"
-        className="h-44 w-full resize-none rounded-lg border border-ink-border bg-white p-3 text-sm leading-relaxed text-ink-text focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
+        className="h-44 w-full resize-none rounded-xl border border-app-line bg-white/85 p-3.5 text-sm leading-relaxed text-ink-text shadow-inner focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
       />
       <BriefFields articleBrief={articleBrief} onBriefChange={onBriefChange} disabled={isStreaming} compact />
       <button
         type="button"
         onClick={onAnalyzeExisting}
         disabled={isStreaming || !existingContent.trim()}
-        className="pressable w-full rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
+        className="pressable w-full rounded-full bg-ink-text px-4 py-2.5 text-xs font-medium text-white shadow-sm hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
       >
         {actionLabel === LOADING_ANALYZE ? LOADING_ANALYZE : '分析する'}
       </button>
@@ -490,7 +508,7 @@ function ImprovePanel({
 
 function ActionStatus({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-md border border-accent/20 bg-accent-soft px-3 py-2 text-xs font-medium text-ink-text">
+    <div className="flex items-center gap-2 rounded-xl border border-accent/15 bg-accent-soft px-3.5 py-3 text-xs font-medium text-ink-text">
       <LoaderCircle size={14} className="animate-spin text-accent" />
       <span>{label}</span>
     </div>
@@ -640,7 +658,7 @@ function ModeButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`pressable rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-50 ${
+      className={`pressable rounded-lg px-3 py-2 text-xs font-medium disabled:opacity-50 ${
         active
           ? 'bg-white text-ink-text shadow-sm'
           : 'text-ink-muted hover:text-ink-text'
@@ -723,10 +741,10 @@ function ChipGroup({
             key={value}
             onClick={() => onToggle(value)}
             disabled={disabled}
-            className={`pressable rounded-full border px-2.5 py-1 text-xs disabled:opacity-50 ${
+            className={`pressable rounded-full border px-2.5 py-1 text-[11px] disabled:opacity-50 ${
               active
                 ? 'border-ink-text bg-ink-text text-white'
-                : 'border-ink-border bg-white text-ink-text hover:bg-ink-surface'
+                : 'border-app-line bg-white/80 text-ink-text hover:bg-white'
             }`}
           >
             {value}
@@ -739,8 +757,8 @@ function ChipGroup({
 
 function Field({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {
   return (
-    <label className="block space-y-1">
-      <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-text">
+    <label className="block space-y-1.5">
+      <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-ink-muted">
         {icon}
         {label}
       </span>

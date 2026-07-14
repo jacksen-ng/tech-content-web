@@ -30,35 +30,40 @@ export default function LibraryPage() {
   }, [])
 
   return (
-    <main className="flex-1 overflow-y-auto bg-white px-12 py-10">
-      <div className="max-w-6xl mx-auto space-y-10">
-        <header className="space-y-2">
-          <h1 className="text-2xl font-medium tracking-tight">ライブラリ</h1>
-          <p className="text-sm text-ink-muted">
-            技術記事の執筆を参考にできる公式ブログのコレクション。
+    <main className="app-page-scroll">
+      <div className="app-page-inner">
+        <header className="grid grid-cols-[1fr_360px] items-end gap-16">
+          <div>
+            <div className="app-page-eyebrow">EDITORIAL SOURCES</div>
+            <h1 className="app-page-title">ライブラリ</h1>
+          </div>
+          <p className="app-page-description">
+            AI コーディング記事を書くときに参照できる、公式ブログとドキュメントのコレクションです。
           </p>
         </header>
 
         {error && (
-          <div className="rounded-md border border-ink-border bg-ink-sidebar p-4 text-sm text-ink-muted">
+          <div className="mt-8 rounded-2xl border border-app-line bg-white p-5 text-sm text-ink-muted shadow-sm">
             {error}
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-8">
+        <div className="mt-16 grid grid-cols-3 gap-5 border-t border-app-line pt-8">
           {publishers === null && !error
-            ? ['anthropic', 'openai', 'google'].map((k) => (
+            ? ['anthropic', 'openai', 'google'].map((k, index) => (
                 <SourceColumn
                   key={k}
+                  position={index + 1}
                   publisherKey={k}
                   displayName=""
                   caption={CAPTIONS[k] || ''}
                   postCount={0}
                 />
               ))
-            : publishers?.map((p) => (
+            : publishers?.map((p, index) => (
                 <SourceColumn
                   key={p.key}
+                  position={index + 1}
                   publisherKey={p.key}
                   displayName={p.display_name}
                   caption={CAPTIONS[p.key] || ''}

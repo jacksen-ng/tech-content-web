@@ -1,24 +1,37 @@
 'use client'
 
 import { Settings } from 'lucide-react'
-import { usePathname } from 'next/navigation'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { NavTab } from './NavTab'
 
 const TABS = [
-  { label: 'ワークスペース', href: '/' },
+  { label: 'ワークスペース', href: '/workspace' },
   { label: 'ライブラリ', href: '/library' },
   { label: 'スタイルガイド', href: '/style-guide' },
 ] as const
 
 export function Navbar() {
   const pathname = usePathname()
+  const router = useRouter()
+
+  const openSettings = () => {
+    if (pathname === '/workspace') {
+      window.dispatchEvent(new Event('open-onboarding'))
+      return
+    }
+    router.push('/workspace?settings=1')
+  }
 
   return (
-    <header className="flex items-center justify-between border-b border-ink-border px-8 py-4">
-      <div className="flex items-center space-x-12">
-        <h1 className="font-display text-xl font-bold italic">Tech Content</h1>
-        <nav className="flex space-x-8">
+    <header className="app-navbar">
+      <div className="flex items-center gap-8">
+        <Link href="/" className="home-brand">
+          <span className="home-brand-mark">T</span>
+          <span>Tech Content</span>
+        </Link>
+        <nav className="app-nav-tabs">
           {TABS.map((tab) => (
             <NavTab
               key={tab.href}
@@ -33,8 +46,9 @@ export function Navbar() {
       <div className="flex items-center">
         <Button
           variant="ghost"
+          className="app-settings-button"
           aria-label="設定"
-          onClick={() => window.dispatchEvent(new Event('open-onboarding'))}
+          onClick={openSettings}
         >
           <Settings size={20} />
         </Button>

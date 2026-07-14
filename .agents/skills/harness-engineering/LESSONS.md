@@ -43,8 +43,8 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 
 ## L-004 — Report unavailable quality gates explicitly
 - status: active
-- hits: 1
-- dates: 2026-07-05
+- hits: 4
+- dates: 2026-07-05, 2026-07-14, 2026-07-14, 2026-07-14
 - surface: harness-engineering / tcw-frontend
 - symptom: project-preferred `/code-review` and `/security-review` gates were referenced by the harness but not callable in the current tool surface.
 - root cause: callable slash-command review/security tools are environment-dependent; assuming they exist would silently skip Phase 7.
@@ -58,3 +58,21 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: the lock-in plan says draft generation always grounds factual claims, while the live guided-workflow branch gathers evidence only when `web_search=True`.
 - root cause: the intended grounding policy was read without tracing the runtime condition that decides whether `_workflow_evidence(...)` is called.
 - rule: before relying on a grounding policy, trace the live generation branch and flag any intent-versus-code conflict; never let a static prompt guardrail conceal the gap.
+
+## L-006 — Separate scoped lint from a red repository baseline
+- status: active
+- hits: 4
+- dates: 2026-07-14, 2026-07-14, 2026-07-14, 2026-07-14
+- surface: tcw-frontend / verification
+- symptom: project-wide ESLint failed on existing effect-state rules even though the new homepage and shell files passed focused lint.
+- root cause: the repository lint baseline was already red, so a whole-project result could not distinguish changed-file regressions from inherited findings.
+- rule: run both project-wide and changed-file lint in the frontend container; report inherited findings explicitly and never label a red repository baseline as a changed-scope failure.
+
+## L-007 — Audit visual polish for unnecessary containers and metadata
+- status: promoted
+- hits: 1
+- dates: 2026-07-14
+- surface: tcw-frontend / visual design
+- symptom: the first polish pass made the workspace feel split, left too much homepage microcopy, and turned navigation into a detached floating object.
+- root cause: visual richness was added through repeated containers and labels without a final subtractive hierarchy review.
+- rule: after a visual polish pass, audit container count and microcopy; use one outer surface per task area, and keep a decorative label only when it adds information the heading does not.

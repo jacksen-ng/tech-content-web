@@ -2,17 +2,17 @@
 
 export function EmptySourceCard() {
   return (
-    <div className="rounded-md border border-ink-border p-6 space-y-4">
-      <div className="space-y-3 opacity-10">
-        <div className="h-3 w-3/4 bg-black rounded" />
-        <div className="h-3 w-1/2 bg-black rounded" />
+    <div className="space-y-5 rounded-2xl border border-app-line bg-white/70 p-5 shadow-sm">
+      <div className="space-y-3 opacity-[0.07]">
+        <div className="h-2.5 w-3/4 rounded-full bg-black" />
+        <div className="h-2.5 w-1/2 rounded-full bg-black" />
         <div className="space-y-2 pt-2">
-          <div className="h-2 w-full bg-black rounded" />
-          <div className="h-2 w-full bg-black rounded" />
-          <div className="h-2 w-5/6 bg-black rounded" />
+          <div className="h-2 w-full rounded-full bg-black" />
+          <div className="h-2 w-full rounded-full bg-black" />
+          <div className="h-2 w-5/6 rounded-full bg-black" />
         </div>
       </div>
-      <p className="text-xs text-ink-muted">コンテンツは準備中です。</p>
+      <p className="text-[10px] text-ink-muted">コンテンツを読み込んでいます。</p>
     </div>
   )
 }

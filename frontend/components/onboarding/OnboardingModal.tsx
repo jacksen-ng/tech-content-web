@@ -43,34 +43,35 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
   }
 
   return (
-    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
-      <div className="modal-panel relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-ink-border bg-white p-8 shadow-card">
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/25 px-4 backdrop-blur-sm">
+      <div className="modal-panel relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[24px] border border-white/80 bg-[#fcfcfa] p-8 shadow-[0_30px_90px_rgba(23,23,23,0.2)]">
         <button
           type="button"
           aria-label="閉じる"
           onClick={onDismiss}
-          className="pressable absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-ink-surface"
+          className="pressable absolute right-5 top-5 inline-flex h-9 w-9 items-center justify-center rounded-full border border-app-line bg-white text-ink-muted shadow-sm hover:text-ink-text"
         >
           <X size={16} />
         </button>
 
-        <h2 className="text-lg font-medium tracking-tight">あなたのことを教えてください</h2>
-        <p className="mt-1 text-xs text-ink-muted">
+        <div className="app-page-eyebrow">YOUR WRITING PROFILE</div>
+        <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">あなたのことを教えてください</h2>
+        <p className="mt-2 max-w-md text-xs leading-relaxed text-ink-muted">
           応答スタイルを合わせるための簡単なアンケートです。スキップしても利用できます。
         </p>
 
         <section className="mt-6 space-y-3">
-          <h3 className="text-xs font-medium text-ink-muted">経験レベル</h3>
+          <h3 className="text-[11px] font-semibold tracking-wide text-ink-muted">経験レベル</h3>
           <div className="grid gap-2">
             {LEVEL_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => setLevel(opt.value)}
-                className={`pressable rounded-md border px-3 py-2 text-left text-sm ${
+                className={`pressable rounded-xl border px-4 py-3 text-left text-sm ${
                   level === opt.value
                     ? 'border-ink-text bg-ink-text text-white'
-                    : 'border-ink-border bg-white text-ink-text hover:bg-ink-surface'
+                    : 'border-app-line bg-white/80 text-ink-text hover:bg-white'
                 }`}
               >
                 <div className="font-medium">{opt.label}</div>
@@ -91,7 +92,7 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as UserRole | '')}
-            className="w-full rounded-md border border-ink-border bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            className="w-full rounded-xl border border-app-line bg-white px-3.5 py-2.5 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
           >
             <option value="">選択しない</option>
             {ROLE_OPTIONS.map((opt) => (
@@ -120,14 +121,14 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
           <button
             type="button"
             onClick={onDismiss}
-            className="pressable rounded-md border border-ink-border bg-white px-4 py-2 text-xs text-ink-text hover:bg-ink-surface"
+            className="pressable rounded-full border border-app-line bg-white px-4 py-2.5 text-xs text-ink-text shadow-sm hover:bg-ink-surface"
           >
             スキップ
           </button>
           <button
             type="button"
             onClick={submit}
-            className="pressable rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white hover:bg-black"
+            className="pressable rounded-full bg-ink-text px-5 py-2.5 text-xs font-medium text-white shadow-sm hover:bg-black"
           >
             保存する
           </button>
@@ -163,7 +164,7 @@ function ChipGroup({ options, selected, setSelected }: ChipGroupProps) {
             className={`pressable rounded-full border px-3 py-1 text-xs ${
               active
                 ? 'border-ink-text bg-ink-text text-white'
-                : 'border-ink-border bg-white text-ink-text hover:bg-ink-surface'
+                : 'border-app-line bg-white/80 text-ink-text hover:bg-white'
             }`}
           >
             {opt.label}

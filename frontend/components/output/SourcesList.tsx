@@ -10,7 +10,7 @@ interface SourcesListProps {
 export function SourcesList({ sources }: SourcesListProps) {
   if (sources.length === 0) return null
   return (
-    <section className="mt-12 border-t border-ink-border pt-6">
+    <section className="mt-12 rounded-2xl border border-app-line bg-ink-surface/70 p-6">
       <h3 className="text-xs font-medium tracking-wide text-ink-muted">
         参考にした情報
       </h3>

@@ -147,8 +147,8 @@ export default function SlidePage() {
   }, [])
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-ink-surface">
-      <div className="flex items-center justify-between border-b border-ink-border bg-white px-8 py-3">
+    <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[22px] border border-white/80 bg-white/35 shadow-app-panel">
+      <div className="mx-4 mt-4 flex items-center justify-between rounded-2xl border border-app-line bg-white/80 px-5 py-3 shadow-sm backdrop-blur-sm">
         <div className="flex items-center gap-2 text-sm font-semibold text-ink-text">
           <Presentation size={17} className="text-accent" />
           <span>発表スライド</span>
@@ -156,8 +156,8 @@ export default function SlidePage() {
         <div className="text-xs font-medium text-ink-muted">{pageLabel}</div>
       </div>
 
-      <section className="flex min-h-0 flex-1 items-center justify-center overflow-auto px-8 py-4">
-        <article className="flex min-h-[560px] w-full max-w-6xl flex-col rounded-lg border border-ink-border bg-white p-8 shadow-card">
+      <section className="flex min-h-0 flex-1 items-center justify-center overflow-auto px-8 py-5">
+        <article className="flex min-h-[560px] w-full max-w-6xl flex-col rounded-[24px] border border-white/90 bg-white p-9 shadow-[0_24px_70px_rgba(34,34,31,0.1)] ring-1 ring-black/[0.05]">
           <div className="flex items-start justify-between gap-8">
             <div className="max-w-5xl">
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
@@ -181,12 +181,12 @@ export default function SlidePage() {
         </article>
       </section>
 
-      <footer className="flex items-center justify-between border-t border-ink-border bg-white px-8 py-4">
+      <footer className="mx-4 mb-4 flex items-center justify-between rounded-2xl border border-app-line bg-white/80 px-5 py-3 shadow-sm backdrop-blur-sm">
         <button
           type="button"
           onClick={goFirst}
           disabled={index === 0}
-          className="rounded-md border border-ink-border px-3 py-2 text-xs font-medium text-ink-text transition-colors hover:bg-ink-surface disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full border border-app-line bg-white px-4 py-2 text-xs font-medium text-ink-text shadow-sm transition-colors hover:bg-ink-surface disabled:cursor-not-allowed disabled:opacity-40"
         >
           最初へ
         </button>
@@ -195,7 +195,7 @@ export default function SlidePage() {
             type="button"
             onClick={goPrev}
             disabled={index === 0}
-            className="inline-flex items-center gap-1.5 rounded-md border border-ink-border bg-white px-4 py-2 text-sm font-medium text-ink-text transition-colors hover:bg-ink-surface disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-full border border-app-line bg-white px-4 py-2 text-sm font-medium text-ink-text shadow-sm transition-colors hover:bg-ink-surface disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ArrowLeft size={16} />
             戻る
@@ -204,7 +204,7 @@ export default function SlidePage() {
             type="button"
             onClick={goNext}
             disabled={index === slides.length - 1}
-            className="inline-flex items-center gap-1.5 rounded-md bg-ink-text px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:bg-ink-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-ink-text px-5 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-black disabled:cursor-not-allowed disabled:bg-ink-muted disabled:opacity-50"
           >
             次へ
             <ArrowRight size={16} />

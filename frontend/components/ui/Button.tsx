@@ -10,14 +10,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const BASE =
-  'pressable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:opacity-40'
+  'pressable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:ring-offset-2 disabled:opacity-40'
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  ghost: 'rounded-md p-2 text-ink-muted hover:bg-ink-surface hover:text-ink-text',
+  ghost: 'rounded-full p-2 text-ink-muted hover:bg-white hover:text-ink-text',
   outline:
-    'rounded-md border border-ink-border px-4 py-1.5 text-sm font-medium hover:bg-ink-surface',
+    'rounded-full border border-ink-border bg-white px-4 py-2 text-sm font-medium shadow-sm hover:border-ink-text/20 hover:bg-ink-surface',
   solid:
-    'rounded-md bg-ink-text px-4 py-1.5 text-sm font-medium text-white hover:bg-black disabled:bg-ink-muted',
+    'rounded-full bg-ink-text px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-black disabled:bg-ink-muted',
 }
 
 export function Button({

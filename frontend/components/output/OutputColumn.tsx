@@ -29,7 +29,7 @@ export function OutputColumn({
   compareOriginal,
 }: OutputColumnProps) {
   return (
-    <div className="flex flex-1 flex-col bg-white">
+    <div className="flex min-w-0 flex-1 flex-col bg-white/90">
       <OutputEditor
         value={value}
         onChange={onChange}
