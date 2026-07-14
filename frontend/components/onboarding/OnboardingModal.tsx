@@ -43,13 +43,13 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
-      <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-ink-border bg-white p-8 shadow-card">
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
+      <div className="modal-panel relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-ink-border bg-white p-8 shadow-card">
         <button
           type="button"
           aria-label="閉じる"
           onClick={onDismiss}
-          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-ink-surface"
+          className="pressable absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-ink-surface"
         >
           <X size={16} />
         </button>
@@ -67,7 +67,7 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
                 key={opt.value}
                 type="button"
                 onClick={() => setLevel(opt.value)}
-                className={`rounded-md border px-3 py-2 text-left text-sm transition-colors ${
+                className={`pressable rounded-md border px-3 py-2 text-left text-sm ${
                   level === opt.value
                     ? 'border-ink-text bg-ink-text text-white'
                     : 'border-ink-border bg-white text-ink-text hover:bg-ink-surface'
@@ -120,14 +120,14 @@ export function OnboardingModal({ open, initial, onSubmit, onDismiss }: Onboardi
           <button
             type="button"
             onClick={onDismiss}
-            className="rounded-md border border-ink-border bg-white px-4 py-2 text-xs text-ink-text hover:bg-ink-surface"
+            className="pressable rounded-md border border-ink-border bg-white px-4 py-2 text-xs text-ink-text hover:bg-ink-surface"
           >
             スキップ
           </button>
           <button
             type="button"
             onClick={submit}
-            className="rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-black"
+            className="pressable rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white hover:bg-black"
           >
             保存する
           </button>
@@ -160,7 +160,7 @@ function ChipGroup({ options, selected, setSelected }: ChipGroupProps) {
             key={opt.value}
             type="button"
             onClick={() => toggle(opt.value)}
-            className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+            className={`pressable rounded-full border px-3 py-1 text-xs ${
               active
                 ? 'border-ink-text bg-ink-text text-white'
                 : 'border-ink-border bg-white text-ink-text hover:bg-ink-surface'

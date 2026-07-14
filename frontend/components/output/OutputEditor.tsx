@@ -68,7 +68,7 @@ export function OutputEditor({
             type="button"
             onClick={onCopy}
             disabled={!canAct || !onCopy}
-            className="inline-flex items-center gap-1 rounded-md border border-ink-border bg-white px-2.5 py-1 text-xs font-medium text-ink-text transition-colors hover:bg-ink-surface disabled:opacity-40"
+            className="pressable inline-flex items-center gap-1 rounded-md border border-ink-border bg-white px-2.5 py-1 text-xs font-medium text-ink-text hover:bg-ink-surface disabled:opacity-40"
             title="コピー"
           >
             <Copy size={13} />
@@ -78,7 +78,7 @@ export function OutputEditor({
             type="button"
             onClick={onSave}
             disabled={!canAct || !onSave}
-            className="inline-flex items-center gap-1 rounded-md border border-ink-border bg-white px-2.5 py-1 text-xs font-medium text-ink-text transition-colors hover:bg-ink-surface disabled:opacity-40"
+            className="pressable inline-flex items-center gap-1 rounded-md border border-ink-border bg-white px-2.5 py-1 text-xs font-medium text-ink-text hover:bg-ink-surface disabled:opacity-40"
             title="下書きを保存"
           >
             <Save size={13} />
@@ -113,7 +113,7 @@ export function OutputEditor({
               setFeedback('')
             }}
             disabled={!canAct || !feedback.trim() || !onRegenerate}
-            className="inline-flex items-center gap-1 rounded-md bg-ink-text px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-black disabled:bg-ink-muted disabled:opacity-50"
+            className="pressable inline-flex items-center gap-1 rounded-md bg-ink-text px-3 py-2 text-xs font-medium text-white hover:bg-black disabled:bg-ink-muted disabled:opacity-50"
           >
             <RefreshCw size={13} />
             <span>再生成</span>
@@ -185,7 +185,7 @@ function TabButton({ label, active, disabled, onClick }: TabButtonProps) {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-md px-3.5 py-1 text-xs font-medium transition-colors ${
+      className={`pressable rounded-md px-3.5 py-1 text-xs font-medium ${
         active
           ? 'bg-white text-ink-text shadow-sm'
           : 'text-ink-muted hover:text-ink-text disabled:opacity-50'

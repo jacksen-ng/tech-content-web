@@ -10,7 +10,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const BASE =
-  'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:opacity-40'
+  'pressable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:opacity-40'
 
 const VARIANT_CLASSES: Record<Variant, string> = {
   ghost: 'rounded-md p-2 text-ink-muted hover:bg-ink-surface hover:text-ink-text',

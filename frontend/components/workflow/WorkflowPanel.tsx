@@ -191,7 +191,7 @@ export function WorkflowPanel({
             type="button"
             onClick={() => onProviderChange('openai')}
             disabled={isStreaming}
-            className="inline-flex items-center gap-1.5 rounded-md border border-ink-text bg-ink-text px-2.5 py-1 text-xs text-white disabled:opacity-50"
+            className="pressable inline-flex items-center gap-1.5 rounded-md border border-ink-text bg-ink-text px-2.5 py-1 text-xs text-white disabled:opacity-50"
           >
             <BsOpenai size={13} />
             {MODEL_LABELS[provider]}
@@ -317,7 +317,7 @@ function WorkflowSelector({
         type="button"
         onClick={() => onSelectWorkflow('improve_existing')}
         disabled={disabled}
-        className="w-full rounded-lg border border-ink-border bg-ink-surface p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft disabled:opacity-50"
+        className="pressable-card w-full rounded-lg border border-ink-border bg-ink-surface p-4 text-left hover:border-accent hover:bg-accent-soft disabled:opacity-50"
       >
         <div className="flex items-center gap-2 text-sm font-semibold text-ink-text">
           <FileText size={16} />
@@ -331,7 +331,7 @@ function WorkflowSelector({
         type="button"
         onClick={() => onSelectWorkflow('generate_new')}
         disabled={disabled}
-        className="w-full rounded-lg border border-ink-border bg-ink-surface p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft disabled:opacity-50"
+        className="pressable-card w-full rounded-lg border border-ink-border bg-ink-surface p-4 text-left hover:border-accent hover:bg-accent-soft disabled:opacity-50"
       >
         <div className="flex items-center gap-2 text-sm font-semibold text-ink-text">
           <PenLine size={16} />
@@ -362,7 +362,7 @@ function WorkflowHeader({
       <button
         type="button"
         onClick={onSwitch}
-        className="shrink-0 rounded-md border border-ink-border px-2.5 py-1 text-xs text-ink-text hover:bg-ink-surface"
+        className="pressable shrink-0 rounded-md border border-ink-border px-2.5 py-1 text-xs text-ink-text hover:bg-ink-surface"
       >
         切替
       </button>
@@ -426,7 +426,7 @@ function GeneratePanel({
         type="button"
         onClick={onSuggestBrief}
         disabled={isStreaming || (!topicNotes.trim() && !articleBrief.topic?.trim())}
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-ink-border bg-white px-4 py-2 text-xs font-medium text-ink-text transition-colors hover:bg-ink-surface disabled:opacity-50"
+        className="pressable inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-ink-border bg-white px-4 py-2 text-xs font-medium text-ink-text hover:bg-ink-surface disabled:opacity-50"
       >
         <Sparkles size={13} />
         <span>{actionLabel === LOADING_BRIEF ? LOADING_BRIEF : 'ブリーフ候補を作る'}</span>
@@ -441,7 +441,7 @@ function GeneratePanel({
         type="button"
         onClick={onGenerateOutline}
         disabled={isStreaming || (!topicNotes.trim() && !articleBrief.topic?.trim())}
-        className="w-full rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
+        className="pressable w-full rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
       >
         {actionLabel === LOADING_OUTLINE ? LOADING_OUTLINE : '構成案を作る'}
       </button>
@@ -480,7 +480,7 @@ function ImprovePanel({
         type="button"
         onClick={onAnalyzeExisting}
         disabled={isStreaming || !existingContent.trim()}
-        className="w-full rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
+        className="pressable w-full rounded-md bg-ink-text px-4 py-2 text-xs font-medium text-white hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
       >
         {actionLabel === LOADING_ANALYZE ? LOADING_ANALYZE : '分析する'}
       </button>
@@ -640,7 +640,7 @@ function ModeButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+      className={`pressable rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-50 ${
         active
           ? 'bg-white text-ink-text shadow-sm'
           : 'text-ink-muted hover:text-ink-text'
@@ -723,7 +723,7 @@ function ChipGroup({
             key={value}
             onClick={() => onToggle(value)}
             disabled={disabled}
-            className={`rounded-full border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${
+            className={`pressable rounded-full border px-2.5 py-1 text-xs disabled:opacity-50 ${
               active
                 ? 'border-ink-text bg-ink-text text-white'
                 : 'border-ink-border bg-white text-ink-text hover:bg-ink-surface'
