@@ -12,6 +12,7 @@ Thin context guide for `tech-content-web`. This file holds only the **always-on 
 |---|---|
 | Any non-trivial feature / change / multi-step task (entry point) | **harness-engineering** |
 | UI, chat workspace, Markdown editor, streaming render, onboarding, `frontend/**` | **tcw-frontend** |
+| UI polish, motion / animation work (design bar, codebase audit → `plans/`, strict motion review, Apple-style fluid UI, effect naming) | **emil-design-eng**, improve-animations, review-animations, apple-design, animation-vocabulary |
 | FastAPI routes, the 5-agent loop, provider abstraction, tools/gating, grounding gate, `backend/agents`,`backend/api`,`backend/chat` | **tcw-backend** |
 | Cloud Run, deploy workflows, CORS, GCS, Secret Manager, crawler Job, `.github/workflows`, `scripts/` | **tcw-cloud-infra** |
 | Data sources, crawler, GCS raw layout, analyzer / `BlogFeatures`, 3-axis quality construct | **tcw-data-knowledge** |
