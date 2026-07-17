@@ -20,4 +20,8 @@ No git actions (per-action at Phase 8), no deletes of files.
 
 ## Deviation log
 
-(empty)
+- 2026-07-17 (post-ship amendment, user request): extend the bold/enlarged typography
+  from the 背景 prose to ALL section body text from 関連研究 onward — section leads
+  17px/650, data rows 16px/650, cards/system/findings 15px/650, plans list 16px/650,
+  references 14px/650, dark-section text brightened to keep contrast at the heavier
+  weight. globals.css only; same intent (kill the small type), no structural change.

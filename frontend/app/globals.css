@@ -932,8 +932,9 @@ body {
 
 .research-prose p,
 .research-section-lead {
-  color: #555558;
-  font-size: 15px;
+  color: #2A2A2E;
+  font-size: 17px;
+  font-weight: 650;
   line-height: 2;
 }
 
@@ -997,21 +998,23 @@ body {
 }
 
 .research-data-rows span {
-  color: #777775;
-  font-size: 12px;
-  font-weight: 650;
+  color: #6B6B69;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .research-data-rows p {
-  color: #3E3E41;
-  font-size: 14px;
+  color: #2A2A2E;
+  font-size: 16px;
+  font-weight: 650;
   line-height: 1.8;
 }
 
 .research-source-note {
   margin-top: 28px;
-  color: #77777A;
-  font-size: 12px;
+  color: #5A5A5E;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.8;
 }
 
@@ -1035,8 +1038,9 @@ body {
 
 .research-result-highlight > span {
   display: block;
-  color: rgba(255, 255, 255, 0.58);
-  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 14px;
+  font-weight: 650;
 }
 
 .research-result-highlight strong {
@@ -1051,8 +1055,9 @@ body {
 .research-result-highlight p {
   max-width: 620px;
   margin-top: 16px;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 15px;
+  font-weight: 650;
   line-height: 1.8;
 }
 
@@ -1064,16 +1069,17 @@ body {
 .research-finding-list h3,
 .research-system-steps h3,
 .research-contribution-grid h3 {
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .research-finding-list p {
   max-width: 720px;
   margin-top: 9px;
-  color: rgba(255, 255, 255, 0.52);
-  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 15px;
+  font-weight: 650;
   line-height: 1.85;
 }
 
@@ -1100,8 +1106,9 @@ body {
 .research-contribution-grid p {
   max-width: 680px;
   margin-top: 8px;
-  color: var(--color-home-muted);
-  font-size: 12px;
+  color: #3E3E41;
+  font-size: 15px;
+  font-weight: 650;
   line-height: 1.85;
 }
 
@@ -1136,8 +1143,9 @@ body {
   gap: 20px;
   padding: 24px 0;
   border-bottom: 1px solid var(--color-home-line);
-  color: #4C4C4F;
-  font-size: 13px;
+  color: #2A2A2E;
+  font-size: 16px;
+  font-weight: 650;
   line-height: 1.85;
   counter-increment: limitations;
 }
@@ -1163,8 +1171,9 @@ body {
   justify-content: space-between;
   gap: 20px;
   padding: 19px 0;
-  color: #555558;
-  font-size: 12px;
+  color: #3E3E41;
+  font-size: 14px;
+  font-weight: 650;
   line-height: 1.6;
 }
 
