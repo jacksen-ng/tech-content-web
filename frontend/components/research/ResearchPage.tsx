@@ -100,12 +100,12 @@ const SYSTEM_STEPS = [
   },
 ]
 
-const LIMITATIONS = [
-  '観察データに基づくため、記事特徴が「いいね」を増やすという因果的主張はできない。',
-  '対象は Qiita、9 タグ、2025 年以降の記事に限定され、他の媒体や領域への一般化には追加検証が必要である。',
-  'フォロワー数は到達度の代理指標であり、その形成過程や著者能力を測定していない。',
-  'コード周辺の説明量、再現手順、バージョン表記などは完成済み分析に含まれず、将来の特徴設計候補である。',
-  '執筆支援システム自体の有用性、制御感、負担、記事評価は今後の評価設計で検証する必要がある。',
+const FUTURE_PLANS = [
+  'コード周辺の説明量、再現手順、バージョン表記など、完成済み分析に含まれない構造特徴を次の特徴設計として追加する。',
+  'Qiita・9 タグ・2025 年以降という対象範囲を広げ、他の媒体・領域・期間への一般化を追加検証する。',
+  'フォロワー数に代わる、著者の到達度を捉えるより適切な指標を検討する。',
+  '執筆支援システムの有用性、制御感、負担、記事品質を対象とした評価設計を行い、検証を実施する。',
+  '観察データに基づく関連分析であるという前提を維持し、因果的な「いいね最適化」に踏み込まない方針を今後の評価にも引き継ぐ。',
 ]
 
 const REFERENCES = [
@@ -165,10 +165,10 @@ export function ResearchPage() {
       <MarketingNavigation currentPage="research" />
       <ResearchHero />
       <ScrollReveal>
-        <ResearchBackground />
+        <ResearchBackgroundGoals />
       </ScrollReveal>
       <ScrollReveal>
-        <ResearchQuestions />
+        <ResearchRelatedWork />
       </ScrollReveal>
       <ScrollReveal>
         <ResearchPositioning />
@@ -183,13 +183,7 @@ export function ResearchPage() {
         <ResearchSystem />
       </ScrollReveal>
       <ScrollReveal>
-        <ResearchContribution />
-      </ScrollReveal>
-      <ScrollReveal>
-        <ResearchLimitations />
-      </ScrollReveal>
-      <ScrollReveal>
-        <ResearchReferences />
+        <ResearchPlans />
       </ScrollReveal>
       <ResearchClosing />
     </main>
@@ -200,23 +194,16 @@ function ResearchHero() {
   return (
     <section className="research-hero">
       <div className="research-hero-copy">
-        <div className="research-eyebrow">卒業研究</div>
         <h1>AIコーディング領域における<br />技術記事のエンゲージメント要因分析と執筆支援システム</h1>
-        <p className="research-lead">
-          Qiita 記事の分析から、書き手の経験を読者に届く構造へ変える生成 AI 執筆支援までを接続する研究です。
-        </p>
-        <p className="research-clarification">
-          「いいね」は記事品質そのものではなく、Qiita コミュニティにおける反応の一指標として扱います。
-        </p>
       </div>
     </section>
   )
 }
 
-function ResearchBackground() {
+function ResearchBackgroundGoals() {
   return (
-    <ResearchSection number="01" title="研究の背景">
-      <div className="research-prose">
+    <ResearchSection number="02" title="背景・研究目的">
+      <div className="research-prose is-strong">
         <p>
           AI コーディングや Vibe Coding に関する技術記事は増えています。しかし、実務への応用価値が高い記事が常に大きな反応を得るとは限らず、簡潔な記事が広く読まれる場合もあります。
         </p>
@@ -224,13 +211,6 @@ function ResearchBackground() {
           コミュニティ反応には記事内容だけでなく、著者の既存オーディエンス、公開条件、記事構成、視覚要素などが重なります。本研究はそれらを分けて捉え、AI コーディングという変化の速い領域で、どのような記事特徴が反応の差異と関連するかを検討します。
         </p>
       </div>
-    </ResearchSection>
-  )
-}
-
-function ResearchQuestions() {
-  return (
-    <ResearchSection number="02" title="研究目的と問い">
       <ol className="research-question-list">
         {RESEARCH_QUESTIONS.map((question, index) => (
           <li key={question}>
@@ -243,11 +223,39 @@ function ResearchQuestions() {
   )
 }
 
+function ResearchRelatedWork() {
+  return (
+    <ResearchSection number="03" title="関連研究">
+      <p className="research-section-lead">
+        隣接する研究は Q&amp;A や議論型プラットフォームを中心に蓄積されてきました。本研究と各研究領域との関係は次の通りです。
+      </p>
+      <div className="research-data-rows">
+        {POSITIONING_CONTRASTS.map((contrast) => (
+          <div key={contrast.label}>
+            <span>{contrast.label}</span>
+            <p>{contrast.value}</p>
+          </div>
+        ))}
+      </div>
+      <ol className="research-reference-list">
+        {REFERENCES.map((reference) => (
+          <li key={reference.href}>
+            <a href={reference.href} target="_blank" rel="noreferrer">
+              <span>{reference.label}</span>
+              <ArrowUpRight size={14} />
+            </a>
+          </li>
+        ))}
+      </ol>
+    </ResearchSection>
+  )
+}
+
 function ResearchPositioning() {
   return (
-    <ResearchSection number="03" title="研究の位置付け">
+    <ResearchSection number="04" title="研究の位置付け">
       <p className="research-section-lead">
-        隣接する研究は Q&A や議論型プラットフォームを中心に蓄積されてきました。本研究は、対象・言語・領域の三つの条件が交差する、これまで検討されてこなかった位置に立ちます。
+        本研究は、対象・言語・領域の三つの条件が交差する、これまで検討されてこなかった位置に立ちます。
       </p>
       <div className="research-contribution-grid">
         {POSITIONING_CONDITIONS.map((condition) => (
@@ -257,24 +265,30 @@ function ResearchPositioning() {
           </article>
         ))}
       </div>
-      <div className="research-data-rows">
-        {POSITIONING_CONTRASTS.map((contrast) => (
-          <div key={contrast.label}>
-            <span>{contrast.label}</span>
-            <p>{contrast.value}</p>
-          </div>
-        ))}
-      </div>
       <p className="research-source-note">
-        この位置付けは検索範囲内で確認された研究上の空白に基づくものであり、網羅的な不存在の証明ではありません。個別の文献は「関連研究・参考文献」を参照してください。
+        この位置付けは検索範囲内で確認された研究上の空白に基づくものであり、網羅的な不存在の証明ではありません。個別の文献は「関連研究」を参照してください。
       </p>
+      <div className="research-contribution-grid">
+        <article>
+          <h3>領域を限定する</h3>
+          <p>一般的な文章生成ではなく、日本語の AI コーディング記事という狭い垂直領域の共有行動を扱います。</p>
+        </article>
+        <article>
+          <h3>外的要因と内容を分ける</h3>
+          <p>著者の到達度を記事品質と混同せず、内容特徴が持つ追加的な説明力を検討します。</p>
+        </article>
+        <article>
+          <h3>分析を執筆判断へつなぐ</h3>
+          <p>数値をスコア化せず、書き手が読者、構成、根拠、適用条件を確認できるワークフローへ接続します。</p>
+        </article>
+      </div>
     </ResearchSection>
   )
 }
 
 function ResearchDesign() {
   return (
-    <ResearchSection number="04" title="研究設計">
+    <ResearchSection number="05" title="研究設計">
       <p className="research-section-lead">
         階層的重回帰を用い、著者側・公開条件の要因を先に投入した後で、記事内容特徴がどれだけ追加的に差異を説明するかを確認しました。
       </p>
@@ -295,7 +309,7 @@ function ResearchDesign() {
 
 function ResearchFindings() {
   return (
-    <ResearchSection number="05" title="主な結果" tone="dark">
+    <ResearchSection number="06" title="主な結果" tone="dark">
       <div className="research-result-highlight">
         <span>内容特徴の追加的説明力</span>
         <strong>ΔR² = 0.071</strong>
@@ -315,7 +329,7 @@ function ResearchFindings() {
 
 function ResearchSystem() {
   return (
-    <ResearchSection number="06" title="執筆支援システムへの接続">
+    <ResearchSection number="07" title="執筆支援システムへの接続">
       <p className="research-section-lead">
         研究結果を「こう書けば反応が増える」という指示に変換せず、説明可能で再利用しやすい記事を組み立てる編集支援として実装します。
       </p>
@@ -334,52 +348,14 @@ function ResearchSystem() {
   )
 }
 
-function ResearchContribution() {
+function ResearchPlans() {
   return (
-    <ResearchSection number="07" title="研究の意義">
-      <div className="research-contribution-grid">
-        <article>
-          <h3>領域を限定する</h3>
-          <p>一般的な文章生成ではなく、日本語の AI コーディング記事という狭い垂直領域の共有行動を扱います。</p>
-        </article>
-        <article>
-          <h3>外的要因と内容を分ける</h3>
-          <p>著者の到達度を記事品質と混同せず、内容特徴が持つ追加的な説明力を検討します。</p>
-        </article>
-        <article>
-          <h3>分析を執筆判断へつなぐ</h3>
-          <p>数値をスコア化せず、書き手が読者、構成、根拠、適用条件を確認できるワークフローへ接続します。</p>
-        </article>
-      </div>
-    </ResearchSection>
-  )
-}
-
-function ResearchLimitations() {
-  return (
-    <ResearchSection number="08" title="限界と今後の課題">
+    <ResearchSection number="08" title="今後の予定">
       <ul className="research-limit-list">
-        {LIMITATIONS.map((limitation) => (
-          <li key={limitation}>{limitation}</li>
+        {FUTURE_PLANS.map((plan) => (
+          <li key={plan}>{plan}</li>
         ))}
       </ul>
-    </ResearchSection>
-  )
-}
-
-function ResearchReferences() {
-  return (
-    <ResearchSection number="09" title="関連研究・参考文献">
-      <ol className="research-reference-list">
-        {REFERENCES.map((reference) => (
-          <li key={reference.href}>
-            <a href={reference.href} target="_blank" rel="noreferrer">
-              <span>{reference.label}</span>
-              <ArrowUpRight size={14} />
-            </a>
-          </li>
-        ))}
-      </ol>
     </ResearchSection>
   )
 }

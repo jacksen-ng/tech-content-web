@@ -941,6 +941,17 @@ body {
   margin-top: 26px;
 }
 
+.research-prose.is-strong p {
+  color: #2A2A2E;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.9;
+}
+
+.research-prose.is-strong {
+  margin-bottom: 40px;
+}
+
 .research-section-lead {
   max-width: 820px;
 }
