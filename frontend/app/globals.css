@@ -1010,6 +1010,45 @@ body {
   line-height: 1.8;
 }
 
+.research-compare-table {
+  margin-top: 44px;
+  border-top: 1px solid var(--color-home-line);
+}
+
+.research-compare-head,
+.research-compare-row {
+  display: grid;
+  grid-template-columns: 160px 1fr 1fr;
+  gap: 32px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--color-home-line);
+}
+
+.research-compare-head span {
+  color: #6B6B69;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.research-compare-row span {
+  color: #6B6B69;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.research-compare-row p {
+  color: #55555A;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.8;
+}
+
+.research-compare-row p.is-ours {
+  color: #1E1E22;
+  font-weight: 700;
+}
+
 .research-source-note {
   margin-top: 28px;
   color: #5A5A5E;

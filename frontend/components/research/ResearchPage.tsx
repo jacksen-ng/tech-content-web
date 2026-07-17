@@ -9,18 +9,31 @@ const RESEARCH_QUESTIONS = [
   '得られた関連知見を、因果的な「いいね最適化」にせず、書き手が判断できる執筆支援へどう接続するか。',
 ]
 
-const POSITIONING_CONDITIONS = [
+const POSITIONING_TABLE = [
   {
-    title: '記事型コミュニティ',
-    description: 'Stack Overflow の Q&A や GitHub Discussions の議論ではなく、まとまった実務経験を共有する記事型プラットフォームを対象とします。',
+    dimension: '対象プラットフォーム',
+    prior: 'Stack Overflow などの Q&A・議論型が中心',
+    ours: '記事型の Qiita を対象とし、完結した記事への反応を扱う',
   },
   {
-    title: '日本語の知識共有基盤',
-    description: '英語圏中心の既存研究に対し、日本語のエンジニアコミュニティである Qiita を対象とします。',
+    dimension: '言語圏',
+    prior: '英語圏コミュニティが中心',
+    ours: '日本語のエンジニアコミュニティ',
   },
   {
-    title: '変化の速い垂直領域',
-    description: '一般的なプログラミング記事ではなく、AI コーディング／Vibe Coding という変化の速い領域に限定します。',
+    dimension: '対象分野',
+    prior: 'プログラミング全般',
+    ours: 'AI コーディング／Vibe Coding に限定',
+  },
+  {
+    dimension: '著者要因の扱い',
+    prior: '評判と人気の関連の報告にとどまる',
+    ours: '統制変数として先に投入し、内容特徴の追加的説明力を検討',
+  },
+  {
+    dimension: '執筆支援への接続',
+    prior: '文書の自動生成・自動評価が中心',
+    ours: '知見を人が判断できる執筆支援の設計原則へ接続',
   },
 ]
 
@@ -45,20 +58,24 @@ const POSITIONING_CONTRASTS = [
 
 const STUDY_ROWS = [
   {
-    label: '対象',
-    value: 'Qiita の AI コーディング／Vibe Coding 関連 9 タグから抽出した 1,000 記事',
+    label: '対象データ',
+    value: 'Qiita の AI コーディング／Vibe Coding 関連 9 タグ、2025 年以降の記事',
+  },
+  {
+    label: '標本',
+    value: '重複除去後の母集団 8,242 記事から、固定シードの単純無作為抽出で 1,000 記事',
   },
   {
     label: '目的変数',
-    value: 'log(1 + likes_count)。記事品質ではなく、コミュニティ反応の一指標として扱う',
+    value: 'log(1 + いいね数)。記事品質ではなく、コミュニティ反応の一指標として扱う',
   },
   {
-    label: '第1ブロック',
-    value: 'フォロワー数、投稿時間帯、曜日、記事公開後の経過日数',
+    label: '分析方法',
+    value: '階層的重回帰。第 1 ブロックで外的要因（フォロワー数、投稿時間帯、曜日、経過日数）を投入し、第 2 ブロックで内容特徴（本文長、コードブロック数、見出し数、外部リンク数、画像数、タグ数）を追加',
   },
   {
-    label: '第2ブロック',
-    value: '本文長、コードブロック数、見出し数、外部リンク数、画像数、タグ数',
+    label: '頑健性確認',
+    value: '上位 1% 除外、分位点回帰、ロジスティック回帰、多重共線性の確認（VIF < 5）',
   },
 ]
 
@@ -69,15 +86,15 @@ const FINDINGS = [
   },
   {
     title: '著者の到達度を分けて考える必要がある',
-    description: 'フォロワー数は最も強い関連を示したが、著者の技術力や記事品質ではなく、既存のオーディエンス規模として解釈する。',
+    description: 'フォロワー数は最も強い関連を示した（β = +0.38）。著者の技術力や記事品質ではなく、既存のオーディエンス規模として解釈する。',
   },
   {
     title: '構成とコード量は同じ意味を持たない',
-    description: '見出し数は正、コードブロック数は負の関連を示した。コードを増やす指示ではなく、目的や前提を説明できる構成へ接続する。',
+    description: '見出し数は正の関連（高反応帯では 0.11 → 0.49 に増幅）、コードブロック数は負の関連（β = −0.21）を示した。コードを増やす指示ではなく、目的や前提を説明できる構成へ接続する。',
   },
   {
     title: '外部リンクは主要な関連要因ではなかった',
-    description: '外部リンク数は本領域で有意な関連を示さなかった。リンク数ではなく、主張と根拠の対応を執筆支援の原則とする。',
+    description: '外部リンク数は本分野で有意な関連を示さなかった（β ≈ 0）。リンク数ではなく、主張と根拠の対応を執筆支援の原則とする。',
   },
 ]
 
@@ -194,7 +211,7 @@ function ResearchHero() {
   return (
     <section className="research-hero">
       <div className="research-hero-copy">
-        <h1>AIコーディング領域における<br />技術記事のエンゲージメント要因分析と執筆支援システム</h1>
+        <h1>AIコーディング分野における<br />階層的重回帰を用いた要因分析と執筆支援システム</h1>
       </div>
     </section>
   )
@@ -257,12 +274,18 @@ function ResearchPositioning() {
       <p className="research-section-lead">
         本研究は、対象・言語・領域の三つの条件が交差する、これまで検討されてこなかった位置に立ちます。
       </p>
-      <div className="research-contribution-grid">
-        {POSITIONING_CONDITIONS.map((condition) => (
-          <article key={condition.title}>
-            <h3>{condition.title}</h3>
-            <p>{condition.description}</p>
-          </article>
+      <div className="research-compare-table">
+        <div className="research-compare-head">
+          <span>観点</span>
+          <span>既存研究</span>
+          <span>本研究</span>
+        </div>
+        {POSITIONING_TABLE.map((row) => (
+          <div key={row.dimension} className="research-compare-row">
+            <span>{row.dimension}</span>
+            <p>{row.prior}</p>
+            <p className="is-ours">{row.ours}</p>
+          </div>
         ))}
       </div>
       <p className="research-source-note">
@@ -313,7 +336,7 @@ function ResearchFindings() {
       <div className="research-result-highlight">
         <span>内容特徴の追加的説明力</span>
         <strong>ΔR² = 0.071</strong>
-        <p>外的要因を統制した後にも残る関連であり、因果効果や予測精度ではありません。</p>
+        <p>外的要因のみのモデルは R² = 0.207、内容特徴を加えると R² = 0.278。この差が統制後にも残る内容特徴の説明力であり、因果効果や予測精度ではありません。</p>
       </div>
       <div className="research-finding-list">
         {FINDINGS.map((finding) => (
