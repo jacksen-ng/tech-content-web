@@ -9,6 +9,40 @@ const RESEARCH_QUESTIONS = [
   '得られた関連知見を、因果的な「いいね最適化」にせず、書き手が判断できる執筆支援へどう接続するか。',
 ]
 
+const POSITIONING_CONDITIONS = [
+  {
+    title: '記事型コミュニティ',
+    description: 'Stack Overflow の Q&A や GitHub Discussions の議論ではなく、まとまった実務経験を共有する記事型プラットフォームを対象とします。',
+  },
+  {
+    title: '日本語の知識共有基盤',
+    description: '英語圏中心の既存研究に対し、日本語のエンジニアコミュニティである Qiita を対象とします。',
+  },
+  {
+    title: '変化の速い垂直領域',
+    description: '一般的なプログラミング記事ではなく、AI コーディング／Vibe Coding という変化の速い領域に限定します。',
+  },
+]
+
+const POSITIONING_CONTRASTS = [
+  {
+    label: '知識共有研究',
+    value: 'Q&A や議論を扱う既存研究に対し、記事という完結した知識単位へのコミュニティ反応を扱います。',
+  },
+  {
+    label: '反応要因研究',
+    value: '著者の評判が人気と関連するという知見を、本研究では統制すべき外的要因として研究設計に組み込みます。',
+  },
+  {
+    label: '記事特徴研究',
+    value: '英語圏 Q&A の個別特徴の分析に対し、外的要因を統制した後の内容特徴の追加的な説明力を検討します。',
+  },
+  {
+    label: '文書生成研究',
+    value: '文書の自動生成と評価に対し、コミュニティ反応の実証知見を人が確認できる執筆支援の設計原則へ接続します。',
+  },
+]
+
 const STUDY_ROWS = [
   {
     label: '対象',
@@ -137,6 +171,9 @@ export function ResearchPage() {
         <ResearchQuestions />
       </ScrollReveal>
       <ScrollReveal>
+        <ResearchPositioning />
+      </ScrollReveal>
+      <ScrollReveal>
         <ResearchDesign />
       </ScrollReveal>
       <ScrollReveal>
@@ -206,9 +243,38 @@ function ResearchQuestions() {
   )
 }
 
+function ResearchPositioning() {
+  return (
+    <ResearchSection number="03" title="研究の位置付け">
+      <p className="research-section-lead">
+        隣接する研究は Q&A や議論型プラットフォームを中心に蓄積されてきました。本研究は、対象・言語・領域の三つの条件が交差する、これまで検討されてこなかった位置に立ちます。
+      </p>
+      <div className="research-contribution-grid">
+        {POSITIONING_CONDITIONS.map((condition) => (
+          <article key={condition.title}>
+            <h3>{condition.title}</h3>
+            <p>{condition.description}</p>
+          </article>
+        ))}
+      </div>
+      <div className="research-data-rows">
+        {POSITIONING_CONTRASTS.map((contrast) => (
+          <div key={contrast.label}>
+            <span>{contrast.label}</span>
+            <p>{contrast.value}</p>
+          </div>
+        ))}
+      </div>
+      <p className="research-source-note">
+        この位置付けは検索範囲内で確認された研究上の空白に基づくものであり、網羅的な不存在の証明ではありません。個別の文献は「関連研究・参考文献」を参照してください。
+      </p>
+    </ResearchSection>
+  )
+}
+
 function ResearchDesign() {
   return (
-    <ResearchSection number="03" title="研究設計">
+    <ResearchSection number="04" title="研究設計">
       <p className="research-section-lead">
         階層的重回帰を用い、著者側・公開条件の要因を先に投入した後で、記事内容特徴がどれだけ追加的に差異を説明するかを確認しました。
       </p>
@@ -229,7 +295,7 @@ function ResearchDesign() {
 
 function ResearchFindings() {
   return (
-    <ResearchSection number="04" title="主な結果" tone="dark">
+    <ResearchSection number="05" title="主な結果" tone="dark">
       <div className="research-result-highlight">
         <span>内容特徴の追加的説明力</span>
         <strong>ΔR² = 0.071</strong>
@@ -249,7 +315,7 @@ function ResearchFindings() {
 
 function ResearchSystem() {
   return (
-    <ResearchSection number="05" title="執筆支援システムへの接続">
+    <ResearchSection number="06" title="執筆支援システムへの接続">
       <p className="research-section-lead">
         研究結果を「こう書けば反応が増える」という指示に変換せず、説明可能で再利用しやすい記事を組み立てる編集支援として実装します。
       </p>
@@ -270,7 +336,7 @@ function ResearchSystem() {
 
 function ResearchContribution() {
   return (
-    <ResearchSection number="06" title="研究の意義">
+    <ResearchSection number="07" title="研究の意義">
       <div className="research-contribution-grid">
         <article>
           <h3>領域を限定する</h3>
@@ -291,7 +357,7 @@ function ResearchContribution() {
 
 function ResearchLimitations() {
   return (
-    <ResearchSection number="07" title="限界と今後の課題">
+    <ResearchSection number="08" title="限界と今後の課題">
       <ul className="research-limit-list">
         {LIMITATIONS.map((limitation) => (
           <li key={limitation}>{limitation}</li>
@@ -303,7 +369,7 @@ function ResearchLimitations() {
 
 function ResearchReferences() {
   return (
-    <ResearchSection number="08" title="関連研究・参考文献">
+    <ResearchSection number="09" title="関連研究・参考文献">
       <ol className="research-reference-list">
         {REFERENCES.map((reference) => (
           <li key={reference.href}>
