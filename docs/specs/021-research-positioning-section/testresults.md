@@ -15,4 +15,9 @@
 
 ## Slice 1 — deployed
 
-Pending: appended after approved push + CI deploy.
+- **Run:** 2026-07-17 (post-push, commit 15a8f32)
+
+| # | Criterion | Method | Result | Evidence |
+|---|---|---|---|---|
+| 6 | Deploy workflow green | `gh run watch 29552990940` | PASS | "Deploy frontend to Cloud Run" completed success, 2m17s |
+| 7 | Production renders the section | `curl` SSR extract + browser check on the Cloud Run URL | PASS | numbering 01–09 sequential; 03 研究の位置付け renders lead, grid, contrast rows, source note |

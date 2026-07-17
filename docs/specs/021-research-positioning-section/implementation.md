@@ -1,6 +1,6 @@
 # Implementation — 021-research-positioning-section
 
-- **Status:** approved
+- **Status:** implemented
 - **Spec:** 021-research-positioning-section
 
 ## Slices

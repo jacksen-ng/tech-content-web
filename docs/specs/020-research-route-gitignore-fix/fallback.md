@@ -1,6 +1,6 @@
 # Fallback — 020-research-route-gitignore-fix
 
-- **Status:** approved
+- **Status:** implemented
 - **Spec:** 020-research-route-gitignore-fix
 
 ## Blast radius

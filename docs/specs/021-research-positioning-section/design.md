@@ -1,6 +1,6 @@
 # Design — 021-research-positioning-section
 
-- **Status:** approved
+- **Status:** implemented
 - **Spec:** 021-research-positioning-section
 
 ## Placement (Tier-1 decision — options)

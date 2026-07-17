@@ -1,6 +1,6 @@
 # Requirement — Add 研究の位置付け section to the research page
 
-- **Status:** approved
+- **Status:** implemented
 - **Spec:** 021-research-positioning-section
 
 ## Problem / why now

@@ -49,3 +49,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: gpt-5.4-nano generated an article stating "Claude Code is OpenAI's" and conflated Codex with GitHub Copilot; KnowledgeAgent + the Grounding Gate did not catch it.
 - root cause: vendor/name attribution was left entirely to the model's parametric knowledge — the grounding gate judges *availability*, never attribution, and on the generate path only runs when `web_search=True` (`main_agent.py:379`), so drafts ship ungrounded and a weak model hallucinates who-makes-what.
 - rule: for the closed in-domain entity set (tools/vendors), lock authoritative facts in-context ALWAYS-ON (not behind a UI toggle), each with `source_url` + `verified_at`, and let fresher grounded evidence win on conflict; never leave vendor/name attribution to model parametric knowledge. Durable fix = always-ground draft facts (roadmap Phase 1). Cross-project: applies to any LLM content app.
+
+## L-005 — Unanchored gitignore dir patterns swallow nested source; local builds hide it
+- status: active
+- hits: 1
+- dates: 2026-07-17
+- surface: repo config / tcw-cloud-infra / tcw-frontend
+- symptom: deployed `/research` 404'd while the page worked in every local check; `frontend/app/research/` and `frontend/components/research/` had never entered git (spec 020).
+- root cause: `.gitignore` pattern `research/` without a leading slash matches ANY directory named `research` at any depth, silently swallowing new source dirs that share the name; local Docker builds use the working tree (files present) but CI builds from the git checkout (files absent), so every local verification passed while the deploy artifact was missing the route. The `!docs/research/` negations added in dc363ca were a first hit of the same root cause treated as a one-off.
+- rule: anchor root-only ignore patterns with a leading slash (`/research/`); after creating any new file or directory, confirm `git status` actually lists it BEFORE claiming the slice shippable — a green local build never proves the files are tracked. Cross-project: applies to any repo where CI builds from checkout.

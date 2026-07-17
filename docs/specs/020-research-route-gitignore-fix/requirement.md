@@ -1,6 +1,6 @@
 # Requirement — Fix deployed /research 404 (gitignore swallows frontend research files)
 
-- **Status:** approved
+- **Status:** implemented
 - **Spec:** 020-research-route-gitignore-fix
 
 ## Problem / why now

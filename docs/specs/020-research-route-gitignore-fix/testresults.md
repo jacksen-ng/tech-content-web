@@ -17,4 +17,10 @@ ready to be added (previously invisible to git entirely).
 
 ## Slice 2 — deployed route
 
-Pending: requires the approved push and the CI deploy to complete. Results appended after deploy.
+- **Run:** 2026-07-17 (post-push, commit adfb11f)
+
+| # | Criterion | Method | Result | Evidence |
+|---|---|---|---|---|
+| 1 | Deploy workflow green | `gh run watch 29551946434` | PASS | "Deploy frontend to Cloud Run" completed success, 2m17s |
+| 2 | `/research` renders on production | Browser (Chrome) on the Cloud Run URL | PASS | Hero (卒業研究 eyebrow + thesis title + lead + clarification) renders; sections 研究の背景 / 研究目的と問い (RQ 1–3) reveal on scroll at full opacity |
+| 3 | Homepage 研究について navigates without 404 | Browser click from `/` | PASS | Client navigation lands on `/research`, nav pill shows current state |

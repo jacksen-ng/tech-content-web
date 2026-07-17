@@ -67,6 +67,7 @@ No signup walls, no API-key prompts, no "configure your data sources" screens in
 - **No inline comments** in generated code. Module/function docstrings are fine and encouraged. (Exception: long module docstrings recording threshold derivations in quality code are intentional — preserve them.)
 - **Propose options before implementing.** For any decision with more than one defensible answer, list 2–3 options with tradeoffs and wait.
 - **Preserve existing architecture.** Don't refactor adjacent code while implementing a feature — propose refactors separately.
+- **Prefer subtractive UI polish.** Use one primary outer surface per task area. Keep decorative labels or supporting microcopy only when they add information the heading does not; do not create hierarchy through repeated cards, floating containers, or redundant text.
 - **Style**: snake_case (Python) / camelCase (TS), f-strings only (no `.format()`/`%`), 4-space Python / 2-space TS indent.
 - **Prompts**: user-facing system prompts stay **Japanese**; code identifiers and docstrings stay English. No emoji anywhere — use lucide-react for generic UI icons. Brand / provider icons are allowed only when they identify that provider directly, stay visually subordinate to this app's own UI, and pass dependency provenance + brand-usage checks first.
 - **Demo-readiness is the v1 north star** — when trading elegance vs ships-sooner-and-feels-good, pick the latter.

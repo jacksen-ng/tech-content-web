@@ -1,6 +1,6 @@
 # Testing — 021-research-positioning-section
 
-- **Status:** approved
+- **Status:** implemented
 - **Spec:** 021-research-positioning-section
 
 ## Slice 1 — local (containerized, per L-001/L-002)
