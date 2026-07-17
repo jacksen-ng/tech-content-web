@@ -3,6 +3,7 @@
 import { ArrowRight, Code2, FileText, Image as ImageIcon, ListChecks, LoaderCircle, PenLine, Sparkles } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { BsOpenai } from 'react-icons/bs'
+import { SiClaude } from 'react-icons/si'
 import type { ArticleBrief, BriefSuggestions, ChatMessage, LlmProvider, ProposePayload, WorkflowKind } from '@/lib/types'
 import { ConversationList } from '@/components/intent/ConversationList'
 import { MessageSources } from '@/components/output/MessageSources'
@@ -80,6 +81,7 @@ const VISUAL_PLANS = [
 
 const MODEL_LABELS: Record<LlmProvider, string> = {
   openai: 'OpenAI GPT-5.4 nano',
+  claude: 'Claude Sonnet 5',
   gemini: 'Gemini 2.5 Flash',
   auto: '自動',
 }
@@ -189,11 +191,11 @@ export function WorkflowPanel({
           <span className="text-xs text-ink-muted">モデル</span>
           <button
             type="button"
-            onClick={() => onProviderChange('openai')}
+            onClick={() => onProviderChange(provider === 'claude' ? 'openai' : 'claude')}
             disabled={isStreaming}
             className="pressable inline-flex items-center gap-1.5 rounded-full border border-ink-text bg-ink-text px-3 py-1.5 text-[11px] text-white shadow-sm disabled:opacity-50"
           >
-            <BsOpenai size={13} />
+            {provider === 'claude' ? <SiClaude size={13} /> : <BsOpenai size={13} />}
             {MODEL_LABELS[provider]}
           </button>
         </div>

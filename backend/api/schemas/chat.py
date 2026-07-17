@@ -16,7 +16,7 @@ PublisherKey = Literal["anthropic", "openai", "google"]
 ChatMode = Literal["chat", "draft", "explore", "optimize"]
 UserLevel = Literal["beginner", "intermediate", "advanced"]
 UserRole = Literal["student", "junior", "mid", "senior", "other"]
-LlmProvider = Literal["gemini", "openai", "auto"]
+LlmProvider = Literal["gemini", "openai", "claude", "auto"]
 WorkflowKind = Literal["generate_new", "improve_existing"]
 WorkflowStage = Literal[
     "intake",

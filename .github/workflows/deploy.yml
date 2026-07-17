@@ -72,7 +72,7 @@ jobs:
             --cpu=1 \
             --min-instances=1 \
             --max-instances=5 \
-            --set-env-vars="GCP_PROJECT_ID=${GCP_PROJECT_ID},GCP_REGION=${GCP_REGION},GCS_BUCKET=${GCS_BUCKET},GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }},SERPER_API_KEY=${{ secrets.SERPER_API_KEY }},OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }},OPENAI_MODEL=gpt-4o" \
+            --set-env-vars="GCP_PROJECT_ID=${GCP_PROJECT_ID},GCP_REGION=${GCP_REGION},GCS_BUCKET=${GCS_BUCKET},GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }},SERPER_API_KEY=${{ secrets.SERPER_API_KEY }},OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }},OPENAI_MODEL=gpt-5.4-nano,ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }},ANTHROPIC_MODEL=claude-sonnet-5" \
             --command=uvicorn \
             --args=api.main:app \
             --args=--host \

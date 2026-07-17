@@ -1,9 +1,9 @@
 """Centralized configuration loaded from environment variables.
 
-Secrets (GEMINI_API_KEY, SERPER_API_KEY, OPENAI_API_KEY) are injected
-by Cloud Run from Secret Manager at container start; locally they can
-be supplied via a .env file (gitignored). Application code only ever
-reads os.environ.
+Secrets (GEMINI_API_KEY, SERPER_API_KEY, OPENAI_API_KEY,
+ANTHROPIC_API_KEY) are injected by Cloud Run at container start;
+locally they can be supplied via a .env file (gitignored). Application
+code only ever reads os.environ.
 """
 
 from typing import Literal
@@ -28,7 +28,10 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-5.4-nano"
 
-    LLM_PROVIDER_DEFAULT: Literal["gemini", "openai", "auto"] = "openai"
+    ANTHROPIC_API_KEY: str = ""
+    ANTHROPIC_MODEL: str = "claude-sonnet-5"
+
+    LLM_PROVIDER_DEFAULT: Literal["gemini", "openai", "claude", "auto"] = "openai"
     LLM_FALLBACK_ENABLED: bool = True
 
     SCRAPE_CUTOFF_HOURS: int = 168

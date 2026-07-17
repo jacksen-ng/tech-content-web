@@ -19,6 +19,7 @@ interface IntentColumnProps {
 
 const PROVIDER_OPTIONS: { value: LlmProvider; label: string }[] = [
   { value: 'openai', label: 'GPT' },
+  { value: 'claude', label: 'Claude' },
 ]
 
 const QUICK_STARTS = [

@@ -1,12 +1,13 @@
 """Tool-declaration translation: neutral ToolDecl -> SDK-native shapes.
 
-Two outputs:
+Three outputs:
 - Gemini: types.FunctionDeclaration with types.Schema tree
 - OpenAI: {"type": "function", "function": {"name", "description", "parameters": <JSON-Schema>}}
+- Anthropic: {"name", "description", "input_schema": <JSON-Schema>}
 
 Nullable-string handling is the one tricky case: Gemini uses
-Schema(nullable=True); OpenAI uses {"type": ["string", "null"]} and omits
-the field from `required`.
+Schema(nullable=True); OpenAI and Anthropic use {"type": ["string", "null"]}
+and omit the field from `required`.
 """
 
 from __future__ import annotations
@@ -88,4 +89,22 @@ def to_openai(decl: ToolDecl) -> dict[str, Any]:
             "description": decl.description,
             "parameters": parameters,
         },
+    }
+
+
+def to_anthropic(decl: ToolDecl) -> dict[str, Any]:
+    properties: dict[str, Any] = {}
+    for param in decl.params:
+        properties[param.name] = _param_to_json_schema(param)
+    input_schema: dict[str, Any] = {
+        "type": "object",
+        "properties": properties,
+        "additionalProperties": False,
+    }
+    if decl.required:
+        input_schema["required"] = list(decl.required)
+    return {
+        "name": decl.name,
+        "description": decl.description,
+        "input_schema": input_schema,
     }

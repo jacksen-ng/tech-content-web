@@ -59,7 +59,7 @@ export type UserProfile = {
   interest_topics?: string[]
 }
 
-export type LlmProvider = 'gemini' | 'openai' | 'auto'
+export type LlmProvider = 'gemini' | 'openai' | 'claude' | 'auto'
 
 export type ArticleBrief = {
   topic?: string | null

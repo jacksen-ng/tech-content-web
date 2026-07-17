@@ -1,8 +1,9 @@
 """LLM provider abstraction.
 
 `get_provider(name)` returns a cached LLMProvider for the given name
-("gemini" | "openai" | "auto"). The "auto" provider composes
-gemini-primary + openai-fallback with quota-triggered swap.
+("gemini" | "openai" | "claude" | "auto"). The "auto" provider composes
+gemini-primary + openai-fallback with quota-triggered swap; "claude" is
+a directly-selectable third provider and takes no part in auto-fallback.
 """
 
 from __future__ import annotations
@@ -29,11 +30,12 @@ from .errors import (
     make_switch_chunk,
     parse_switch_chunk,
 )
+from .anthropic_provider import AnthropicProvider
 from .fallback import AutoFallbackProvider
 from .gemini import GeminiProvider
 from .openai_provider import OpenAIProvider
 
-ProviderName = Literal["gemini", "openai", "auto"]
+ProviderName = Literal["gemini", "openai", "claude", "auto"]
 
 _PROVIDER_CACHE: dict[str, LLMProvider] = {}
 
@@ -65,6 +67,11 @@ def _get_or_build(name: str) -> LLMProvider:
             api_key=settings.OPENAI_API_KEY,
             model=settings.OPENAI_MODEL,
         )
+    elif name == "claude":
+        provider = AnthropicProvider(
+            api_key=settings.ANTHROPIC_API_KEY,
+            model=settings.ANTHROPIC_MODEL,
+        )
     else:
         raise ValueError(f"unknown provider: {name}")
     _PROVIDER_CACHE[name] = provider
@@ -72,6 +79,7 @@ def _get_or_build(name: str) -> LLMProvider:
 
 
 __all__ = [
+    "AnthropicProvider",
     "AutoFallbackProvider",
     "FunctionCallPart",
     "FunctionResponsePart",
