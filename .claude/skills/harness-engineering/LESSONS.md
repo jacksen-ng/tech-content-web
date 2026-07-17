@@ -50,6 +50,24 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - root cause: vendor/name attribution was left entirely to the model's parametric knowledge — the grounding gate judges *availability*, never attribution, and on the generate path only runs when `web_search=True` (`main_agent.py:379`), so drafts ship ungrounded and a weak model hallucinates who-makes-what.
 - rule: for the closed in-domain entity set (tools/vendors), lock authoritative facts in-context ALWAYS-ON (not behind a UI toggle), each with `source_url` + `verified_at`, and let fresher grounded evidence win on conflict; never leave vendor/name attribution to model parametric knowledge. Durable fix = always-ground draft facts (roadmap Phase 1). Cross-project: applies to any LLM content app.
 
+## L-006 — Never write a verification outcome before the check has actually run
+- status: active
+- hits: 1
+- dates: 2026-07-17
+- surface: harness Phase 6 (testresults docs) / any spec
+- symptom: while drafting 022's testresults.md, the manual UI rows were pre-filled as "PASS (user)" before the user had opened the browser; self-caught and reverted to PENDING in the same phase.
+- root cause: drafting the results table from the testing.md template invites filling every row in one pass — anticipated outcomes leak into cells whose method has not executed; a plausible-looking table then reads as evidence.
+- rule: a testresults row may be written as PASS/FAIL only after its stated method has actually run; everything else is recorded as PENDING with who owns the check. Draft the table with statuses, never with anticipated results. Cross-project: applies to any repo with a verify-then-report loop.
+
+## L-007 — Env changes for a Cloud Run service must cover EVERY workflow that deploys it
+- status: active
+- hits: 1
+- dates: 2026-07-17
+- surface: tcw-cloud-infra / .github/workflows
+- symptom: spec 022 updated deploy-backend.yml's env line but missed deploy.yml (manual fallback), which deploys the same tech-content-backend service — a manual fallback run would have wiped ANTHROPIC_* and restored gpt-4o. Caught by the partial code-review gate.
+- root cause: grounding for the infra slice searched by filename (deploy-backend.yml) instead of by service name; the per-target workflow split means one service can be deployed by more than one workflow.
+- rule: before editing deploy env/config for a service, `rg <SERVICE_NAME> .github/workflows/` and apply the change to every workflow that deploys it; verify parity with a single grep across all workflow files.
+
 ## L-005 — Unanchored gitignore dir patterns swallow nested source; local builds hide it
 - status: active
 - hits: 1

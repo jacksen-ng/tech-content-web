@@ -6,12 +6,12 @@ description: Frontend domain context for tech-content-web. Load when working on 
 # tcw-frontend
 
 > **Snapshot — verify before trusting.** Component/hook paths below are point-in-time. Per harness-engineering Phase 3.5, Read the live file before editing or citing it; if it has drifted, the code wins — update this skill.
-> **Ground-truth anchors:** page `frontend/app/page.tsx` (+ `layout.tsx`, `globals.css`, `app/library/`, `app/style-guide/`) · components `frontend/components/{intent,output,onboarding,shell,ui,critique,library,style-guide}/` · hooks `frontend/hooks/{useChatStream,useStickyAutoscroll,useStageMachine}.ts` · lib `frontend/lib/{api,sse,types}.ts`. (Note: a `components/critique/` dir already exists even though CriticalAgent is deferred — verify its wiring before assuming the critique feature is live.)
+> **Ground-truth anchors:** routes `frontend/app/{page.tsx (homepage),workspace,research,library,slide,style-guide}/` (+ `layout.tsx`, `globals.css`) · components `frontend/components/{home,research,workflow,intent,output,onboarding,shell,ui,critique,library,style-guide}/` · hooks `frontend/hooks/{useChatStream,useStickyAutoscroll,useStageMachine,useUserProfile}.ts` · lib `frontend/lib/{api,sse,types}.ts`. `AppShell` bypasses navbar chrome for `/` and `/research` (they use `MarketingNavigation`). (Note: a `components/critique/` dir already exists even though CriticalAgent is deferred — verify its wiring before assuming the critique feature is live.)
 
 ## Stack (locked)
 Next.js 16 + React 19 + TypeScript 5 + Tailwind v4. The Library page is a **client component** (avoids the docker-compose dual-container SSR URL problem). The workspace page streams via `useChatStream`. Both scrollers use `useStickyAutoscroll`, which pins to the bottom during streaming unless the user manually scrolls up.
 
-## Page shape (`frontend/app/page.tsx`)
+## Workspace shape (`frontend/app/workspace/page.tsx`; `app/page.tsx` is the marketing homepage, spec 017/018; `/research` is the thesis-positioning page, specs 016/017/021)
 Two columns:
 - **Left — IntentColumn**: conversation, token-by-token assistant turns, inline source pills, the propose chip. A single 「送信」 button. An inline **LLM provider selector** — collapsed to a single `GPT` option (provider `openai`, the v1 default) — sits above the textarea.
 - **Right — OutputColumn / OutputEditor**: an editable Markdown editor with **Edit / Preview tabs**. This is the canonical draft buffer — the user can type any time, and assistant-generated articles stream into the same buffer.
