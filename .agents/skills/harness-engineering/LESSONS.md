@@ -43,8 +43,8 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 
 ## L-004 — Report unavailable quality gates explicitly
 - status: active
-- hits: 4
-- dates: 2026-07-05, 2026-07-14, 2026-07-14, 2026-07-14
+- hits: 5
+- dates: 2026-07-05, 2026-07-14, 2026-07-14, 2026-07-14, 2026-07-16
 - surface: harness-engineering / tcw-frontend
 - symptom: project-preferred `/code-review` and `/security-review` gates were referenced by the harness but not callable in the current tool surface.
 - root cause: callable slash-command review/security tools are environment-dependent; assuming they exist would silently skip Phase 7.
@@ -76,3 +76,30 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: the first polish pass made the workspace feel split, left too much homepage microcopy, and turned navigation into a detached floating object.
 - root cause: visual richness was added through repeated containers and labels without a final subtractive hierarchy review.
 - rule: after a visual polish pass, audit container count and microcopy; use one outer surface per task area, and keep a decorative label only when it adds information the heading does not.
+
+## L-008 — Avoid zsh special variable names in verification scripts
+- status: active
+- hits: 1
+- dates: 2026-07-16
+- surface: harness-engineering / verification tooling
+- symptom: sequential scope-check scripts failed after assigning zsh's special `path` and read-only `status` variables.
+- root cause: generic shell variable names were chosen without accounting for zsh's tied and read-only special parameters.
+- rule: in zsh verification scripts, use task-specific names such as `research_file` and `worktree_status`; never assign `path` or `status`.
+
+## L-009 — Lock intentional display-heading line breaks
+- status: active
+- hits: 1
+- dates: 2026-07-16
+- surface: tcw-frontend / visual design
+- symptom: the homepage title split the word `読まれる` across two visual lines at the supported 1280px viewport.
+- root cause: the colored second phrase remained inline, so responsive wrapping ignored the intended semantic line boundary.
+- rule: when a display heading has intentional phrase-level lines, encode the line boundary in layout and verify it with a supported-viewport screenshot.
+
+## L-010 — Keep critical SSR content visible before hydration
+- status: active
+- hits: 1
+- dates: 2026-07-16
+- surface: tcw-frontend / entrance animation
+- symptom: Motion serialized hidden initial opacity and transforms into the homepage server HTML, so the navigation and title could remain invisible if JavaScript failed to hydrate.
+- root cause: critical semantic content used client animation initial values without inspecting the server-rendered fallback.
+- rule: never serialize a hidden animation initial state into critical SSR content; inspect the raw server HTML and prefer CSS keyframes or another fallback that reaches a visible state without hydration.

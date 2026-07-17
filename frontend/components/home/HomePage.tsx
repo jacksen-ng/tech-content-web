@@ -6,9 +6,12 @@ import {
   Layers3,
   PenLine,
   Search,
-  Sparkles,
 } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
+import { HeroEntrance } from './HeroEntrance'
+import { MarketingNavigation } from './MarketingNavigation'
+import { ScrollReveal } from './ScrollReveal'
 
 const PRINCIPLES = [
   {
@@ -43,141 +46,52 @@ const RESEARCH_ITEMS = [
 export function HomePage() {
   return (
     <main className="home-page">
-      <HomeNavigation />
-      <HeroSection />
-      <SpecializationSection />
-      <WorkflowSection />
-      <ResearchSection />
-      <FinalCallToAction />
+      <MarketingNavigation animateEntrance />
+      <HeroEntrance />
+      <ScrollReveal>
+        <ProductSection />
+      </ScrollReveal>
+      <ScrollReveal>
+        <SpecializationSection />
+      </ScrollReveal>
+      <ScrollReveal>
+        <WorkflowSection />
+      </ScrollReveal>
+      <ScrollReveal>
+        <ResearchSection />
+      </ScrollReveal>
+      <ScrollReveal>
+        <FinalCallToAction />
+      </ScrollReveal>
       <HomeFooter />
     </main>
   )
 }
 
-function HomeNavigation() {
+function ProductSection() {
   return (
-    <nav className="home-nav" aria-label="ホームページ">
-      <Link href="/" className="home-brand">
-        <span className="home-brand-mark">T</span>
-        <span>Tech Content</span>
-      </Link>
-      <div className="home-nav-links">
-        <a href="#features">特徴</a>
-        <a href="#workflow">使い方</a>
-        <a href="#research">研究背景</a>
-      </div>
-      <Link href="/workspace" className="home-nav-action">
-        記事を書き始める
-        <ArrowUpRight size={14} />
-      </Link>
-    </nav>
-  )
-}
-
-function HeroSection() {
-  return (
-    <section className="home-hero">
-      <div className="home-orb home-orb-left" aria-hidden="true" />
-      <div className="home-orb home-orb-right" aria-hidden="true" />
-      <div className="home-hero-copy home-reveal">
-        <h1>
-          AI コーディングの経験を、
-          <span>読まれる技術記事へ。</span>
-        </h1>
+    <section id="product" className="home-section home-product-section">
+      <div className="home-product-intro">
+        <h2>実際のワークスペースで、<br />考えを記事へ。</h2>
         <div className="home-hero-actions">
           <Link href="/workspace" className="home-primary-action">
             記事を書き始める
             <ArrowRight size={17} />
           </Link>
-          <a href="#features" className="home-secondary-action">
-            仕組みを見る
-          </a>
         </div>
       </div>
-      <WorkspacePreview />
+      <div className="home-product-stage">
+        <div className="home-product-window">
+          <Image
+            src="/images/workspace-preview.png"
+            alt="実際の Tech Content ワークスペース画面"
+            width={1280}
+            height={720}
+            priority={false}
+          />
+        </div>
+      </div>
     </section>
-  )
-}
-
-function WorkspacePreview() {
-  return (
-    <div className="home-product-stage home-reveal home-reveal-late" aria-label="ワークスペースのイメージ">
-      <div className="home-product-window">
-        <div className="home-product-bar">
-          <div className="home-product-brand">
-            <span>T</span>
-            Tech Content
-          </div>
-          <div className="home-product-tabs">
-            <span className="is-active">ワークスペース</span>
-            <span>ライブラリ</span>
-            <span>スタイルガイド</span>
-          </div>
-          <div className="home-product-avatar">JN</div>
-        </div>
-        <div className="home-product-body">
-          <div className="home-brief-panel">
-            <div className="home-preview-heading">
-              <span>新しく記事を作る</span>
-              <span className="home-preview-status">ブリーフ</span>
-            </div>
-            <div className="home-preview-label">記事のテーマ</div>
-            <div className="home-preview-input">Codex を使ったレビュー工程の設計</div>
-            <div className="home-preview-grid">
-              <PreviewField label="想定読者" value="AI 開発を始めたエンジニア" />
-              <PreviewField label="記事の目的" value="実践手順を共有する" />
-            </div>
-            <div className="home-preview-label">伝えたいこと</div>
-            <div className="home-preview-note">
-              <span>レビューを一度きりの確認ではなく、</span>
-              <span>改善ループとして設計する方法を伝える。</span>
-            </div>
-            <div className="home-preview-suggestion">
-              <Sparkles size={14} />
-              <div>
-                <strong>ブリーフ候補を整理しました</strong>
-                <span>読者と目的を確認して構成案へ進めます。</span>
-              </div>
-            </div>
-            <div className="home-preview-button">構成案を作成</div>
-          </div>
-          <div className="home-editor-panel">
-            <div className="home-editor-toolbar">
-              <span>記事プレビュー</span>
-              <div>
-                <span className="is-active">プレビュー</span>
-                <span>編集</span>
-              </div>
-            </div>
-            <article className="home-article-preview">
-              <div className="home-article-kicker">HARNESS ENGINEERING</div>
-              <h2>Codex のレビューを<br />改善ループにする</h2>
-              <p>
-                AI コーディングでは、生成の速さだけでなく、検証をどう組み込むかが成果を左右します。
-              </p>
-              <div className="home-article-divider" />
-              <h3>一度の確認で終わらせない</h3>
-              <p>
-                仕様、実装、検証を小さく往復できる状態をつくることで、レビューは次の判断につながります。
-              </p>
-              <div className="home-code-preview">
-                <span>01</span>
-                <code>requirement → implementation → verify</code>
-              </div>
-            </article>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function PreviewField({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="home-preview-label">{label}</div>
-      <div className="home-preview-input home-preview-input-small">{value}</div>
-    </div>
   )
 }
 
@@ -254,8 +168,8 @@ function ResearchSection() {
       <div className="home-research-glow" aria-hidden="true" />
       <div className="home-research-copy">
         <h2>「AI が書く」だけでは、<br />終わらせない。</h2>
-        <Link href="/workspace" className="home-dark-action">
-          ワークスペースを見る
+        <Link href="/research" className="home-dark-action">
+          研究内容を見る
           <ArrowUpRight size={16} />
         </Link>
       </div>
