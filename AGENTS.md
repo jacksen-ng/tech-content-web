@@ -24,6 +24,8 @@ Reference docs (deeper than the skills): `docs/backend-structure.md`, `docs/api-
 
 `qiita-ai-coding-analysis/` is a **local-only** research sub-project (replicates the advisor's Qiita likes-variance hierarchical regression in the AI-coding niche; runs in Docker, statsmodels-fixed, phase-gated — stop and report after each phase). It is **not a deploy target** — no CI `paths` filter matches it, so keep it that way — and its `data/` (raw Qiita text + derived `features.csv` / `sample_frame.json`) **stays local, never committed**. Its written *findings* (`reports/results.md`) feed the backend content prompts as qualitative, number-free Japanese text only (see §8); **no code or data from the sub-project is imported** (spec 001).
 
+**Thesis presentation constraint (settled):** the title is `AIコーディング記事のコミュニティ反応分析と執筆支援`. Any presentation or deck derived from `/research` is exactly **8 pages/slides including the title page**; compress content instead of adding slides.
+
 ---
 
 ## 1. What this repo is (one paragraph)

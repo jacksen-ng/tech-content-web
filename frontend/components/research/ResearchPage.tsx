@@ -11,29 +11,29 @@ const RESEARCH_QUESTIONS = [
 
 const POSITIONING_TABLE = [
   {
-    dimension: '対象プラットフォーム',
-    prior: 'Stack Overflow などの Q&A・議論型が中心',
-    ours: '記事型の Qiita を対象とし、完結した記事への反応を扱う',
-  },
-  {
-    dimension: '言語圏',
-    prior: '英語圏コミュニティが中心',
-    ours: '日本語のエンジニアコミュニティ',
-  },
-  {
     dimension: '対象分野',
-    prior: 'プログラミング全般',
+    prior: 'プログラミング一般、開発者の知識共有、技術文書生成を広く対象',
     ours: 'AI コーディング／Vibe Coding に限定',
   },
   {
+    dimension: '言語圏',
+    prior: '英語圏の開発者コミュニティを中心に研究が蓄積',
+    ours: '日本語のエンジニアコミュニティを対象',
+  },
+  {
+    dimension: '対象プラットフォーム',
+    prior: 'Stack Overflow などの Q&A 型、GitHub Discussions などの議論型が中心',
+    ours: '完結した実務記事を共有する記事型プラットフォーム Qiita を対象',
+  },
+  {
     dimension: '著者要因の扱い',
-    prior: '評判と人気の関連の報告にとどまる',
-    ours: '統制変数として先に投入し、内容特徴の追加的説明力を検討',
+    prior: '著者の評判・影響力と投稿の人気との関連を検討',
+    ours: 'フォロワー数や公開条件を先に統制し、内容特徴の追加的な説明力を検討',
   },
   {
     dimension: '執筆支援への接続',
-    prior: '文書の自動生成・自動評価が中心',
-    ours: '知見を人が判断できる執筆支援の設計原則へ接続',
+    prior: '技術文書の生成・文書化・自動評価を扱う研究はあるが、コミュニティ反応の実証知見との接続は限定的',
+    ours: '分析知見を、日本語で執筆する書き手が構成・根拠・適用条件を判断し、編集できる支援へ接続',
   },
 ]
 
@@ -211,7 +211,7 @@ function ResearchHero() {
   return (
     <section className="research-hero">
       <div className="research-hero-copy">
-        <h1>AIコーディング分野における<br />階層的重回帰を用いた要因分析と執筆支援システム</h1>
+        <h1>AIコーディング記事の<br />コミュニティ反応分析と執筆支援</h1>
       </div>
     </section>
   )
@@ -272,7 +272,7 @@ function ResearchPositioning() {
   return (
     <ResearchSection number="04" title="研究の位置付け">
       <p className="research-section-lead">
-        本研究は、対象・言語・領域の三つの条件が交差する、これまで検討されてこなかった位置に立ちます。
+        既存研究は英語圏の Q&amp;A 型プラットフォームを中心に蓄積されています。一方、日本語の記事型コミュニティを対象とした研究は、検索範囲内では限定的です。
       </p>
       <div className="research-compare-table">
         <div className="research-compare-head">
@@ -288,23 +288,12 @@ function ResearchPositioning() {
           </div>
         ))}
       </div>
-      <p className="research-source-note">
-        この位置付けは検索範囲内で確認された研究上の空白に基づくものであり、網羅的な不存在の証明ではありません。個別の文献は「関連研究」を参照してください。
+      <p className="research-section-lead">
+        Qiita は、実務経験を完結した記事として共有する日本語コミュニティであり、AI コーディング記事の増加を観察できるため対象としました。
       </p>
-      <div className="research-contribution-grid">
-        <article>
-          <h3>領域を限定する</h3>
-          <p>一般的な文章生成ではなく、日本語の AI コーディング記事という狭い垂直領域の共有行動を扱います。</p>
-        </article>
-        <article>
-          <h3>外的要因と内容を分ける</h3>
-          <p>著者の到達度を記事品質と混同せず、内容特徴が持つ追加的な説明力を検討します。</p>
-        </article>
-        <article>
-          <h3>分析を執筆判断へつなぐ</h3>
-          <p>数値をスコア化せず、書き手が読者、構成、根拠、適用条件を確認できるワークフローへ接続します。</p>
-        </article>
-      </div>
+      <p className="research-source-note">
+        この位置付けは検索範囲内で確認された研究上の空白に基づくものであり、日本語圏に関連研究が存在しないことを意味しません。個別の文献は「関連研究」を参照してください。
+      </p>
     </ResearchSection>
   )
 }
