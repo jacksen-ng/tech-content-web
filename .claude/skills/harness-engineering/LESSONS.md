@@ -68,6 +68,33 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - root cause: grounding for the infra slice searched by filename (deploy-backend.yml) instead of by service name; the per-target workflow split means one service can be deployed by more than one workflow.
 - rule: before editing deploy env/config for a service, `rg <SERVICE_NAME> .github/workflows/` and apply the change to every workflow that deploys it; verify parity with a single grep across all workflow files.
 
+## L-008 — Removing a hedge/disclaimer requires sweeping every claim it licensed
+- status: active                <!-- hits >= 2: promotion proposed to user (spec 031 report) -->
+- hits: 2
+- dates: 2026-07-18, 2026-07-18 (spec 031: 分析設計 subtitle count 「次の2枚」 went stale when a third result slide was added — same family: framing copy not re-audited when the slide set changed; fix used count-free wording)
+- surface: tcw-frontend (/slide deck) / any doc surface
+- symptom: spec 030 replaced the 分析設計 subtitle "結果は今後の検証対象" with a pointer to real results; the gate then found the same slide's variable lists and the later 期待される知見 slide still spoke prospectively and contradicted the actual model — the hedge had been the only thing making them defensible.
+- root cause: a hedge sentence licenses loose adjacent content; deleting the hedge without re-auditing everything in its scope leaves stale claims that are now assertions.
+- rule: when removing a "preliminary/pending/TBD" hedge, grep the surface for every sibling claim the hedge covered and re-verify each against the now-real source of truth before shipping. Cross-project: applies to any doc/deck/UI with scoped disclaimers.
+
+## L-009 — Presentation guards: re-round sums, derive annotations from the stats source
+- status: active                <!-- hits >= 2: promotion proposed to user (spec 031 report) -->
+- hits: 2
+- dates: 2026-07-18, 2026-07-18 (spec 031: dashed connector x-positions hardcoded while bar geometry derived live — same root cause: presentation layer freezing what must derive from the stats source; fixed by deriving from segment bounds + extracting shared load_segments)
+- surface: qiita-ai-coding-analysis scripts (chart layer)
+- symptom: gate found `sum(rounded) != 100.0` strict float equality (false-positives on ~8% of valid triples), a "totals 100%" caption with no guard at all in the sibling script, and hardcoded 有意でない/負の関連 flags that would silently go stale on a data refresh.
+- root cause: chart code treated display constants as forever-fixed and used exact float comparison on rounded sums.
+- rule: guard displayed totals with `round(sum(rounded), 1) != target`, and derive significance/direction annotations from the stats JSON (p-values, coefficient signs) — never hardcode them next to live-loaded numbers.
+
+## L-010 — JP copy punctuation width must be normalized deterministically
+- status: active
+- hits: 1
+- dates: 2026-07-18
+- surface: results.md / figure scripts / frontend JP copy
+- symptom: new JP sections landed with half-width (): against the file's full-width convention; Edit-tool anchor matches also failed on width mismatches during the same slice.
+- root cause: emitted colon/paren width is not reliably controllable at authoring time; visual inspection cannot distinguish : from ：.
+- rule: after adding JP copy, run a codepoint-level normalization pass (explicit chr(0xFF1A)/chr(0xFF08)/chr(0xFF09) replacements) over the touched files and match the surrounding file's convention; when Edit anchors fail on JP text, suspect punctuation width first and splice by line number instead.
+
 ## L-005 — Unanchored gitignore dir patterns swallow nested source; local builds hide it
 - status: active
 - hits: 1

@@ -103,3 +103,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: Motion serialized hidden initial opacity and transforms into the homepage server HTML, so the navigation and title could remain invisible if JavaScript failed to hydrate.
 - root cause: critical semantic content used client animation initial values without inspecting the server-rendered fallback.
 - rule: never serialize a hidden animation initial state into critical SSR content; inspect the raw server HTML and prefer CSS keyframes or another fallback that reaches a visible state without hydration.
+
+## L-011 — Validate CJK labels in the rendered container artifact
+- status: active
+- hits: 1
+- dates: 2026-07-18
+- surface: qiita-ai-coding-analysis / report visualization
+- symptom: a Matplotlib chart rendered all Japanese labels as missing-glyph boxes despite importing the Japanese-font helper.
+- root cause: package-level font registration did not guarantee a usable CJK glyph font in the disposable Linux container.
+- rule: for CJK report charts, visually inspect the generated PNG; if glyphs are missing, mount a permitted read-only system font and apply it directly to every chart text element.

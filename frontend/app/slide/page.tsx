@@ -1,9 +1,9 @@
 'use client'
 
-import { ArrowLeft, ArrowRight, BarChart3, BookOpenText, Layers3, Presentation, Route, Target, Workflow } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BarChart3, BookOpenText, CircleHelp, Layers3, ListTree, Presentation, Route, Target, Workflow } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
-type SlideKind = 'title' | 'bullets' | 'analysis' | 'system' | 'workflow' | 'closing'
+type SlideKind = 'title' | 'bullets' | 'analysis' | 'decomposition' | 'breakdown' | 'unexplained' | 'system' | 'workflow' | 'closing'
 
 type Slide = {
   eyebrow: string
@@ -55,15 +55,33 @@ const slides: Slide[] = [
   {
     eyebrow: '分析設計',
     title: '階層的重回帰分析により、外的要因と記事特徴の寄与を分けて評価する',
-    subtitle: '分析結果は今後の検証対象であり、この発表では研究設計と提案システムを中心に示す。',
+    subtitle: '1,000件のQiita記事に対する分析結果を、続くスライドで示す。',
     kind: 'analysis',
   },
   {
-    eyebrow: '期待される知見',
-    title: '反応を得やすい記事構成や表現の特徴を整理する',
+    eyebrow: '分析結果',
+    title: '外的要因が20.7%、内容構造がさらに7.1%を説明する',
+    subtitle: '階層的重回帰(n = 1,000、目的変数 log(1 + いいね数))',
+    kind: 'decomposition',
+  },
+  {
+    eyebrow: '分析結果',
+    title: '外的要因の中心はフォロワー数、内容構造の中心は本文長',
+    subtitle: 'LMG法(投入順序に対して平均した増分R²)による相対重要度分解。割合は各ブロック内で合計100%。',
+    kind: 'breakdown',
+  },
+  {
+    eyebrow: '分析結果',
+    title: '残りの72.2%は、未測定の要因と偶然が占める',
+    subtitle: '未説明部分は数値で分解できないため、候補となる要因を仮説として示す。',
+    kind: 'unexplained',
+  },
+  {
+    eyebrow: '知見の活用',
+    title: '分析で得られた知見を、執筆支援の設計に反映する',
     bullets: [
-      'AIコーディング領域の記事において、読者に届きやすい構成を検討する。',
-      '技術者が持つ知識や経験を、より多くの人が共有・活用できる形に整える。',
+      '本文の充実、画像、見出し構成といった内容要素が、読者の反応と関連することを踏まえて支援する。',
+      'フォロワー数など外的要因の影響が大きいことを前提に、内容改善の効果を誇張せずに伝える。',
       '分析知見を、単なる自動生成ではなく、執筆判断を支援する仕組みに反映する。',
     ],
     kind: 'bullets',
@@ -97,18 +115,91 @@ const analysisGroups = [
   {
     label: '外的要因',
     icon: Target,
-    items: ['著者のフォロワー数', '記事公開時期', '投稿プラットフォーム上の文脈'],
+    items: ['著者のフォロワー数', '記事経過日数', '投稿時間帯・曜日'],
   },
   {
     label: '記事特徴',
     icon: Layers3,
-    items: ['見出し数', 'コードブロック数', '画像数', '記事構成'],
+    items: ['本文長', '見出し数', 'コードブロック数', '画像数', '外部リンク数・タグ数'],
   },
   {
     label: '目的変数',
     icon: BarChart3,
-    items: ['Qiitaの「いいね数」', 'コミュニティ反応の指標として扱う'],
+    items: ['Qiitaの「いいね数」', 'log(1 + いいね数)として分析', 'コミュニティ反応の指標として扱う'],
   },
+]
+
+type DecompositionSegment = {
+  label: string
+  value: number
+  detail: string
+  color: string
+  textColor: string
+  subject?: boolean
+}
+
+const decompositionSegments: DecompositionSegment[] = [
+  {
+    label: '外的要因',
+    value: 20.7,
+    detail: 'フォロワー数・記事経過日数・投稿時間帯・曜日',
+    color: '#2563EB',
+    textColor: '#FFFFFF',
+  },
+  {
+    label: '内容構造の追加寄与',
+    value: 7.1,
+    detail: '本文長・見出し・コード・画像・外部リンク・タグ',
+    color: '#0F766E',
+    textColor: '#FFFFFF',
+  },
+  {
+    label: '未説明部分',
+    value: 72.2,
+    detail: '未測定の要因・モデル外の関係・ランダムな変動',
+    color: '#94A3B8',
+    textColor: '#0F172A',
+    subject: true,
+  },
+]
+
+type BreakdownRow = {
+  label: string
+  share: number
+  note?: string
+  negative?: boolean
+}
+
+const breakdownGroups: { heading: string; color: string; rows: BreakdownRow[] }[] = [
+  {
+    heading: '外的要因 20.7% の内訳',
+    color: '#2563EB',
+    rows: [
+      { label: 'フォロワー数', share: 66.9 },
+      { label: '記事経過日数', share: 25.9 },
+      { label: '曜日', share: 4.8, note: '有意でない' },
+      { label: '投稿時間帯', share: 2.4, note: '有意でない' },
+    ],
+  },
+  {
+    heading: '内容構造の追加寄与 7.1% の内訳',
+    color: '#0F766E',
+    rows: [
+      { label: '本文長', share: 45.7 },
+      { label: '画像数', share: 21.8 },
+      { label: '見出し数', share: 17.2 },
+      { label: 'コードブロック数', share: 8.6, negative: true },
+      { label: 'タグ数', share: 5.1, note: '有意でない' },
+      { label: '外部リンク数', share: 1.6, note: '有意でない' },
+    ],
+  },
+]
+
+const unexplainedHypotheses = [
+  { label: '未測定の内容品質', detail: '構造では捉えられない記事の質・著者の執筆スキル' },
+  { label: '拡散のダイナミクス', detail: '初期拡散・共有は媒介変数問題を避けるため設計上除外' },
+  { label: 'モデル外の関係', detail: '線形モデルで捉えられない非線形・交互作用' },
+  { label: 'ランダムな変動', detail: '偶然によるばらつき' },
 ]
 
 const workflowSteps = [
@@ -241,6 +332,144 @@ function SlideContent({ slide }: { slide: Slide }) {
     )
   }
 
+  if (slide.kind === 'decomposition') {
+    const middle = decompositionSegments[1]
+    const middleCenter = decompositionSegments[0].value + middle.value / 2
+    return (
+      <div className="space-y-7">
+        <div className="relative pt-12">
+          <div
+            className="absolute top-0 flex -translate-x-1/2 flex-col items-center"
+            style={{ left: `${middleCenter}%` }}
+          >
+            <span className="whitespace-nowrap text-sm font-semibold" style={{ color: middle.color }}>
+              {middle.label} {middle.value}%
+            </span>
+            <span className="mt-1 h-5 w-px" style={{ backgroundColor: middle.color }} />
+          </div>
+          <div className="flex h-28 w-full overflow-hidden rounded-xl">
+            {decompositionSegments.map((segment) => (
+              <div
+                key={segment.label}
+                className="flex flex-col items-center justify-center"
+                style={{ width: `${segment.value}%`, backgroundColor: segment.color }}
+              >
+                {segment.value >= 15 && (
+                  <>
+                    <span className="text-base font-semibold" style={{ color: segment.textColor }}>
+                      {segment.label}
+                    </span>
+                    <span className="mt-1 text-2xl font-semibold" style={{ color: segment.textColor }}>
+                      {segment.value}%
+                    </span>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-2">
+          {decompositionSegments.map((segment) => (
+            <div key={segment.label} className="flex items-center gap-2.5 text-sm text-ink-muted">
+              <span className="h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: segment.color }} />
+              <span>
+                {segment.label}：{segment.detail}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="space-y-1 text-xs leading-relaxed text-ink-muted">
+          <p>注：観察データに基づく関連の分解であり、因果効果を示すものではない。</p>
+          <p>参考：同一手法の既存研究(pythonタグ)では未説明部分は約89%。</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (slide.kind === 'breakdown') {
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 gap-10">
+          {breakdownGroups.map((group) => (
+            <section key={group.heading}>
+              <h3 className="text-sm font-semibold text-ink-text">{group.heading}</h3>
+              <div className="mt-5 space-y-3.5">
+                {group.rows.map((row) => (
+                  <div key={row.label} className="grid grid-cols-[128px_1fr] items-center gap-3">
+                    <span className={`text-sm ${row.note ? 'text-ink-muted' : 'text-ink-text'}`}>
+                      {row.label}
+                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-4 flex-1 overflow-hidden rounded-full bg-ink-surface">
+                        <div
+                          className="h-full rounded-full"
+                          style={{ width: `${row.share}%`, backgroundColor: row.note ? '#94A3B8' : group.color }}
+                        />
+                      </div>
+                      <span className={`w-12 shrink-0 text-right text-sm font-semibold ${row.note ? 'text-ink-muted' : 'text-ink-text'}`}>
+                        {row.share}%
+                      </span>
+                      <span className="w-16 shrink-0 text-xs">
+                        {row.note && <span className="text-ink-muted">{row.note}</span>}
+                        {row.negative && <span className="font-semibold text-[#DC2626]">負の関連</span>}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+        <p className="text-xs leading-relaxed text-ink-muted">
+          注：割合は各ブロックの説明分散に占める大きさであり、関連の向きは含まない。
+        </p>
+      </div>
+    )
+  }
+
+  if (slide.kind === 'unexplained') {
+    return (
+      <div className="space-y-7">
+        <div className="flex h-16 w-full overflow-hidden rounded-xl">
+          {decompositionSegments.map((segment) => {
+            const isSubject = Boolean(segment.subject)
+            return (
+              <div
+                key={segment.label}
+                className="flex items-center justify-center"
+                style={{ width: `${segment.value}%`, backgroundColor: segment.color, opacity: isSubject ? 1 : 0.35 }}
+              >
+                {isSubject ? (
+                  <span className="text-base font-semibold" style={{ color: segment.textColor }}>
+                    {segment.label} {segment.value}%
+                  </span>
+                ) : (
+                  segment.value >= 15 && (
+                    <span className="text-sm text-white">{segment.value}%</span>
+                  )
+                )}
+              </div>
+            )
+          })}
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-ink-text">仮説・未測定（数値での分解は不可能）</p>
+          <div className="mt-4 grid grid-cols-4 gap-4">
+            {unexplainedHypotheses.map((hypothesis) => (
+              <div key={hypothesis.label} className="rounded-lg border border-dashed border-ink-border bg-ink-surface/60 p-4">
+                <h3 className="text-sm font-semibold text-ink-text">{hypothesis.label}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-ink-muted">{hypothesis.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="text-xs leading-relaxed text-ink-muted">
+          注：枠内は候補要因の仮説であり、大きさや順序は寄与の大きさを意味しない。
+        </p>
+      </div>
+    )
+  }
+
   if (slide.kind === 'workflow') {
     return (
       <div className="space-y-6">
@@ -320,6 +549,9 @@ function SlideIcon({ kind }: { kind: SlideKind }) {
     title: BookOpenText,
     bullets: Route,
     analysis: BarChart3,
+    decomposition: BarChart3,
+    breakdown: ListTree,
+    unexplained: CircleHelp,
     system: Target,
     workflow: Workflow,
     closing: Presentation,

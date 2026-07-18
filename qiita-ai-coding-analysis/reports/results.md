@@ -66,6 +66,32 @@ Takeaways: (1) **follower count is the strongest predictor** (β = +0.38); (2) *
 
 Figure: `figures/fig_coefficients.png` (full-model standardized coefficients with 95% CI; Japanese axis labels).
 
+### 2b. Within-block relative importance (LMG)
+
+To describe what makes up each block's share, each block's R² is decomposed across its members with the LMG method (incremental R² averaged over all predictor orderings; Block 2 is computed with Block 1 always included, so its values sum to ΔR²). Computed by `scripts/lmg_decomposition.py`, which rebuilds the design matrix from `data/features.csv`, hard-verifies that it reproduces the Block 1 / Block 2 R² above (tolerance 1e-6), and writes `reports/lmg_results.json`. Shares sum to 100% within each block by construction; they measure explained variance only and carry **no direction**.
+
+| Block 1 — external factors (R² = 0.207) | Share of block |
+|---|---|
+| follower count | 66.9% |
+| article age (days) | 25.9% |
+| weekday | 4.8% (dummies n.s.) |
+| posting-hour band | 2.4% (dummies n.s.) |
+
+| Block 2 — content features (ΔR² = 0.071, Block 1 always included) | Share of block |
+|---|---|
+| log(body_length) | 45.7% |
+| image count | 21.8% |
+| heading count | 17.2% |
+| code-block count | 8.6% (negative association, β = −0.21) |
+| tag count | 5.1% (n.s.) |
+| external-link count | 1.6% (n.s.) |
+
+External factors are essentially follower count plus exposure time (together 92.8% of the block); posting timing contributes almost nothing. Content's added contribution is led by body length, images, and headings; the code-block share reflects a **negative** association.
+
+Figures: `figures/fig_variance_decomposition.png` (three-block 100% bar; `_slide` variant for presentations), `figures/fig_variance_breakdown.png` (within-block shares; `_slide` variant).
+
+The unexplained 72.2% cannot be decomposed numerically. Candidate factors — unmeasured content quality (article quality and author skill that structural features cannot capture; Limitation 8), diffusion dynamics (deliberately excluded as mediators; Limitation 4), relations outside the linear model (nonlinearities and interactions), and random variation — are hypotheses, not measured contributions; the figure and the deck use these four labels verbatim (未測定の内容品質 / 拡散のダイナミクス / モデル外の関係 / ランダムな変動). Figure: `figures/fig_unexplained_map.png` (hypothesis map, deliberately number-free below the bar; `_slide` variant).
+
 ## 3. Multicollinearity (VIF)
 
 **All VIF < 5** (highest: heading count 4.57, code-block count 3.81 — these co-vary with article size but stay below threshold). **The 7-level weekday shows no collinearity problem and needs no downgrade to a weekday/weekend binary.**
@@ -195,6 +221,32 @@ All 9 tags name tools that emerged from mid-2024 onward, so article age is natur
 要点：(1) **フォロワー数が最強の説明変数**（β = +0.38）；(2) **コードブロック数は負**（教授のロジスティック −0.29 と同符号）；(3) 見出し・画像・本文長は正；(4) 外部リンク数は有意でない。
 
 図：`figures/fig_coefficients.png`（フルモデルの標準化係数と 95% CI；日本語軸ラベル）。
+
+### 2b. ブロック内相対重要度（LMG法）
+
+各ブロックの寄与の内訳を記述するため、LMG法（増分決定係数をすべての投入順序に対して平均。ブロック2はブロック1を常に含めて計算するため合計は ΔR² に一致）で各ブロックの R² を構成要素に分解した。計算は `scripts/lmg_decomposition.py` が行い、`data/features.csv` から設計行列を再構築し、上記のブロック1/2 R² を許容誤差 1e-6 で再現することを検証したうえで `reports/lmg_results.json` に出力する。割合は構成上ブロック内で合計100%となり、説明分散の大きさのみを表し**関連の向きは含まない**。
+
+| ブロック1 — 外的要因（R² = 0.207） | ブロック内割合 |
+|---|---|
+| フォロワー数 | 66.9% |
+| 記事経過日数 | 25.9% |
+| 曜日 | 4.8%（ダミーは有意でない） |
+| 投稿時間帯 | 2.4%（ダミーは有意でない） |
+
+| ブロック2 — 内容特徴（ΔR² = 0.071、ブロック1を常に含む） | ブロック内割合 |
+|---|---|
+| log(本文長) | 45.7% |
+| 画像数 | 21.8% |
+| 見出し数 | 17.2% |
+| コードブロック数 | 8.6%（負の関連、β = −0.21） |
+| タグ数 | 5.1%（有意でない） |
+| 外部リンク数 | 1.6%（有意でない） |
+
+外的要因は実質的にフォロワー数と露出時間であり（合わせてブロックの92.8%）、投稿タイミングの寄与はごく小さい。内容特徴の追加寄与は本文長・画像・見出しが中心で、コードブロック数の割合は**負の**関連に基づく。
+
+図：`figures/fig_variance_decomposition.png`（3ブロックの100%バー、プレゼン用 `_slide` 版）、`figures/fig_variance_breakdown.png`（ブロック内割合、`_slide` 版）。
+
+未説明の72.2%は数値では分解できない。候補要因 — 未測定の内容品質（構造では捉えられない記事の質・著者の執筆スキル、限界8）、拡散のダイナミクス（媒介変数問題を避けるため設計上除外、限界4）、モデル外の関係（線形モデルで捉えられない非線形・交互作用）、ランダムな変動（偶然によるばらつき） — はいずれも仮説であり、測定された寄与ではない。図と発表スライドはこの4ラベルをそのまま用いる。図：`figures/fig_unexplained_map.png`（仮説マップ、バーの下は意図的に数値なし、`_slide` 版）。
 
 ## 3. 多重共線性（VIF）
 

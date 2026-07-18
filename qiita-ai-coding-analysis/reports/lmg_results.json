@@ -1,0 +1,63 @@
+{
+  "method": "LMG relative importance: incremental R-squared averaged over all orderings; Block 1 over its four predictor groups, Block 2 over its six variables with Block 1 always included",
+  "n": 1000,
+  "verification": {
+    "block1_r2": 0.2070859244077412,
+    "block2_r2": 0.2781159128766222,
+    "reference_block1_r2": 0.2070859244077412,
+    "reference_block2_r2": 0.2781159128766225,
+    "tolerance": 1e-06
+  },
+  "block1": {
+    "r2": 0.2070859244077412,
+    "groups": {
+      "followers": {
+        "r2_points": 0.13851446393815123,
+        "share_of_block": 0.6688743541324594
+      },
+      "age": {
+        "r2_points": 0.053548377553489644,
+        "share_of_block": 0.2585804791254461
+      },
+      "weekday": {
+        "r2_points": 0.009993890076408718,
+        "share_of_block": 0.04825962993376256
+      },
+      "hour": {
+        "r2_points": 0.005029192839691572,
+        "share_of_block": 0.02428553680833159
+      }
+    },
+    "lmg_sum": 0.20708592440774118
+  },
+  "block2": {
+    "delta_r2": 0.07102998846888098,
+    "variables": {
+      "body_log_z": {
+        "r2_points": 0.03247026220192385,
+        "share_of_block": 0.45713455544413373
+      },
+      "image_z": {
+        "r2_points": 0.015471465119340546,
+        "share_of_block": 0.21781595989021968
+      },
+      "heading_z": {
+        "r2_points": 0.012191151465559399,
+        "share_of_block": 0.17163386519343837
+      },
+      "code_z": {
+        "r2_points": 0.006138695879167972,
+        "share_of_block": 0.08642400219250215
+      },
+      "tag_z": {
+        "r2_points": 0.003613068015192222,
+        "share_of_block": 0.05086679715251745
+      },
+      "link_z": {
+        "r2_points": 0.0011453457876970479,
+        "share_of_block": 0.01612482012718947
+      }
+    },
+    "lmg_sum": 0.07102998846888103
+  }
+}
