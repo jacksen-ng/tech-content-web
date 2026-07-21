@@ -221,7 +221,7 @@ CONTENT_ADVICE_USER_TEMPLATE = """ユーザーは「{topic}」について {publ
 
 以下の内容を順番に提供してください：
 
-1. このトピックで人気が出そうなタイトル案を 3 つ（{publisher_display} の文体・タイトル傾向に寄せる）
+1. 読者の課題や知りたいことが明確に伝わるタイトル案を 3 つ（{publisher_display} の文体・タイトル傾向に寄せる）
 2. 推奨する記事構成（見出し案）
 3. 読者を引き込むためのポイント
 4. 含めるべきコード例や図解の提案
@@ -234,7 +234,7 @@ CONTENT_GENERATION_USER_TEMPLATE = """以下の条件で、{publisher_display} �
 トピック: {topic}{audience_info}{angle_info}{brief_info}{source_content}{revision_feedback}{outline_info}
 
 要件：
-1. 出版元の人気記事の傾向に合わせた魅力的なタイトル（H1 = # で 1 行）
+1. 読者の課題と、記事で得られる解決・再現性が伝わるタイトル（H1 = # で 1 行）
 2. 読者を引き込む導入パラグラフ
 3. ## の見出しで整理された本文
 4. 適切なコード例（トピックに関連する場合）

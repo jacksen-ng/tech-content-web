@@ -74,7 +74,7 @@ def extract_article_structure(detail: PostDetailRecord) -> dict:
 def build_related_article_context(details: list[PostDetailRecord]) -> str:
     if not details:
         return ""
-    parts = ["\n【関連する人気記事の構造分析】\n"]
+    parts = ["\n【関連記事の構造分析】\n"]
     for i, detail in enumerate(details[:3], 1):
         struct = extract_article_structure(detail)
         part = f"\n■ 参考記事{i}: {struct['title']}\n"
