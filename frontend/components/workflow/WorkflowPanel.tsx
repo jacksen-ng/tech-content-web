@@ -2,10 +2,9 @@
 
 import { ArrowRight, Code2, FileText, Image as ImageIcon, ListChecks, LoaderCircle, PenLine, Sparkles } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { BsOpenai } from 'react-icons/bs'
-import { SiClaude } from 'react-icons/si'
 import type { ArticleBrief, BriefSuggestions, ChatMessage, LlmProvider, ProposePayload, WorkflowKind } from '@/lib/types'
 import { ConversationList } from '@/components/intent/ConversationList'
+import { ModelSelector } from '@/components/workflow/ModelSelector'
 import { MessageSources } from '@/components/output/MessageSources'
 import { PromptProposalCard } from '@/components/intent/PromptProposalCard'
 
@@ -78,13 +77,6 @@ const VISUAL_PLANS = [
   '概念図',
   'ワークフロー図',
 ]
-
-const MODEL_LABELS: Record<LlmProvider, string> = {
-  openai: 'OpenAI GPT-5.4 nano',
-  claude: 'Claude Sonnet 5',
-  gemini: 'Gemini 2.5 Flash',
-  auto: '自動',
-}
 
 const LOADING_BRIEF = 'AI がブリーフ候補を作成中…'
 const LOADING_OUTLINE = 'AI が構成案を作成中…'
@@ -189,15 +181,11 @@ export function WorkflowPanel({
       <div className="mx-5 mb-5 rounded-xl border border-app-line bg-white/70 px-4 py-3">
         <div className="flex items-center justify-between">
           <span className="text-xs text-ink-muted">モデル</span>
-          <button
-            type="button"
-            onClick={() => onProviderChange(provider === 'claude' ? 'openai' : 'claude')}
+          <ModelSelector
+            provider={provider}
+            onProviderChange={onProviderChange}
             disabled={isStreaming}
-            className="pressable inline-flex items-center gap-1.5 rounded-full border border-ink-text bg-ink-text px-3 py-1.5 text-[11px] text-white shadow-sm disabled:opacity-50"
-          >
-            {provider === 'claude' ? <SiClaude size={13} /> : <BsOpenai size={13} />}
-            {MODEL_LABELS[provider]}
-          </button>
+          />
         </div>
       </div>
     </div>

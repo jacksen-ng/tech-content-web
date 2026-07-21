@@ -96,10 +96,37 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - rule: after adding JP copy, run a codepoint-level normalization pass (explicit chr(0xFF1A)/chr(0xFF08)/chr(0xFF09) replacements) over the touched files and match the surrounding file's convention; when Edit anchors fail on JP text, suspect punctuation width first and splice by line number instead.
 
 ## L-005 — Unanchored gitignore dir patterns swallow nested source; local builds hide it
-- status: active
-- hits: 1
-- dates: 2026-07-17
+- status: active                <!-- hits >= 2: promotion proposed to user (spec 033 report) -->
+- hits: 2
+- dates: 2026-07-17, 2026-07-20 (spec 033: new ModelSelector.tsx untracked while WorkflowPanel imports it — /code-review flagged that a commit of the tracked importer without the new file would fail CI build-from-checkout; same root cause, caught pre-commit)
 - surface: repo config / tcw-cloud-infra / tcw-frontend
 - symptom: deployed `/research` 404'd while the page worked in every local check; `frontend/app/research/` and `frontend/components/research/` had never entered git (spec 020).
 - root cause: `.gitignore` pattern `research/` without a leading slash matches ANY directory named `research` at any depth, silently swallowing new source dirs that share the name; local Docker builds use the working tree (files present) but CI builds from the git checkout (files absent), so every local verification passed while the deploy artifact was missing the route. The `!docs/research/` negations added in dc363ca were a first hit of the same root cause treated as a one-off.
 - rule: anchor root-only ignore patterns with a leading slash (`/research/`); after creating any new file or directory, confirm `git status` actually lists it BEFORE claiming the slice shippable — a green local build never proves the files are tracked. Cross-project: applies to any repo where CI builds from checkout.
+
+## L-011 — A progress/agent-status UI may only assert what runtime data backs
+- status: active
+- hits: 1
+- dates: 2026-07-20
+- surface: tcw-frontend (progress/status UI) / any agent-pipeline visualization
+- symptom: spec 032's generation timeline hardcoded a "関連記事 3件" chip (real count is 0–3, and it contradicted the live "N 件の出典" on the same screen), force-marked the conditional "Web を検索" sub-step done even when web_search was off, and showed "3 / 3" during content generation. /code-review (xhigh) surfaced 11 findings whose dominant theme was the UI asserting process facts not backed by runtime data.
+- root cause: a progress UI presented decorative/assumed steps and counts as if they were observed facts. Anything rendered as a completed step, a count, or a done-state must trace to a real runtime signal (an emitted event or a computed value) — otherwise it fabricates. Same failure family as the §6 quality-number red line, extended from quality metrics to process/progress claims.
+- rule: in any progress/agent-status UI, drive each step-state, count, and metric from a real runtime signal only; never hardcode a count or force a conditional sub-step to "done". Descriptive-only affordances must carry no numbers and claim no completion. Also keep the state that computes a metric mounted long enough to actually show it (don't unmount the done-state on the first token). Cross-project: applies to any LLM/agent app that visualizes its own pipeline.
+
+## L-012 — A disabled/locked control must gate every interaction path, not just the entry point
+- status: active
+- hits: 1
+- dates: 2026-07-20
+- surface: tcw-frontend (interactive components)
+- symptom: spec 033's ModelSelector passed `disabled={isStreaming}` to the trigger button, but the already-open popover's option buttons had no disabled check — a menu opened before generation could still switch the model mid-stream (keyboard submit never fires the outside-click close).
+- root cause: the "locked while streaming" intent was enforced only at the control's entry point (the trigger), leaving secondary interaction surfaces (open menu items, keyboard handlers, drag targets) live. A lock that guards one path but not the others is not a lock.
+- rule: when a control is disabled/locked by state, gate ALL its interaction paths — disable/guard secondary surfaces (menu items, list rows), and close/reset any transient open state when the lock engages (e.g. `useEffect(() => { if (disabled) setOpen(false) }, [disabled])` plus an early-return guard in the action handler). Cross-project: applies to any stateful interactive component.
+
+## L-013 — Don't advertise ARIA roles whose interaction contract you haven't implemented
+- status: active
+- hits: 1
+- dates: 2026-07-20
+- surface: tcw-frontend (a11y)
+- symptom: spec 033's popover used `role="menu"` / `role="menuitemradio"`, which promise arrow-key navigation and focus-into-menu on open, but only Escape + Tab were implemented — a keyboard/AT user gets a menu that doesn't behave like one.
+- root cause: reaching for the "richest-sounding" ARIA role without implementing its full keyboard model makes assistive tech announce affordances that don't exist — a promise the code doesn't keep (same honesty family as L-011).
+- rule: pick the ARIA pattern whose contract you actually implement — a simple disclosure (`aria-haspopup`/`aria-expanded` + Tab-navigable buttons + Escape) is correct and honest for a small popover; only use `role="menu"`/`listbox` if you implement their keyboard model (arrow keys, Home/End, focus management). Cross-project: applies to any custom widget with ARIA roles.
