@@ -32,6 +32,8 @@ export default function WorkspacePage() {
     draftOutput,
     draftSession,
     sources,
+    phases,
+    draftWorkflow,
     briefSuggestions,
     actionLabel,
     activeMode,
@@ -279,6 +281,8 @@ export default function WorkspacePage() {
         isStreaming={isStreaming && activeMode === 'draft'}
         actionLabel={actionLabel}
         sources={sources}
+        phases={phases}
+        workflow={draftWorkflow}
         onCopy={handleCopy}
         onSave={handleSaveDraft}
         onRegenerate={handleRegenerate}

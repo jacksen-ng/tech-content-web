@@ -90,6 +90,8 @@ def _format_event(kind: str, payload: object) -> str:
         body = {"type": "source", **payload}
     elif kind == "propose" and isinstance(payload, dict):
         body = {"type": "propose", **payload}
+    elif kind == "phase" and isinstance(payload, dict):
+        body = {"type": "phase", **payload}
     elif kind == "brief_suggestions" and isinstance(payload, dict):
         body = {"type": "brief_suggestions", "suggestions": payload}
     elif kind == "provider_switch":

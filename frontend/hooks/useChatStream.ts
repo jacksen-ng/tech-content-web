@@ -10,6 +10,7 @@ import type {
   ChatMode,
   ChatRequest,
   ChatSource,
+  GenerationPhase,
   LlmProvider,
   ProposePayload,
   UserProfile,
@@ -37,6 +38,8 @@ export function useChatStream() {
   const [draftOutput, setDraftOutput] = useState('')
   const [draftSession, setDraftSession] = useState(0)
   const [sources, setSources] = useState<ChatSource[]>([])
+  const [phases, setPhases] = useState<GenerationPhase[]>([])
+  const [draftWorkflow, setDraftWorkflow] = useState<WorkflowKind | null>(null)
   const [briefSuggestions, setBriefSuggestions] = useState<BriefSuggestions | null>(null)
   const [actionLabel, setActionLabel] = useState<string | null>(null)
   const [activeMode, setActiveMode] = useState<ChatMode>('chat')
@@ -165,6 +168,8 @@ export function useChatStream() {
       } else {
         setDraftOutput('')
         setSources([])
+        setPhases([])
+        setDraftWorkflow(req.workflow ?? null)
         setDraftSession((n) => n + 1)
       }
 
@@ -239,6 +244,18 @@ export function useChatStream() {
             }
             case 'brief_suggestions': {
               setBriefSuggestions(event.suggestions)
+              break
+            }
+            case 'phase': {
+              setPhases((prev) => [
+                ...prev,
+                {
+                  agent: event.agent,
+                  state: event.state,
+                  meta: event.meta,
+                  at: performance.now(),
+                },
+              ])
               break
             }
             case 'provider_switch': {
@@ -338,6 +355,8 @@ export function useChatStream() {
     draftOutput,
     draftSession,
     sources,
+    phases,
+    draftWorkflow,
     briefSuggestions,
     actionLabel,
     activeMode,

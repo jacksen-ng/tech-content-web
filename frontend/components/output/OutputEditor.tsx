@@ -3,8 +3,12 @@
 import { Copy, RefreshCw, Save } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { GenerationTimeline } from './GenerationTimeline'
 import { SourcesList } from './SourcesList'
-import type { ChatSource } from '@/lib/types'
+import type { ChatSource, GenerationPhase, WorkflowKind } from '@/lib/types'
+
+const TIMELINE_HOLD_MS = 900
 
 type Tab = 'edit' | 'preview'
 
@@ -14,6 +18,8 @@ interface OutputEditorProps {
   isStreaming: boolean
   actionLabel?: string | null
   sources: ChatSource[]
+  phases?: GenerationPhase[]
+  workflow?: WorkflowKind | null
   onCopy?: () => void
   onSave?: () => void
   onRegenerate?: (feedback: string) => void
@@ -27,6 +33,8 @@ export function OutputEditor({
   isStreaming,
   actionLabel,
   sources,
+  phases = [],
+  workflow = null,
   onCopy,
   onSave,
   onRegenerate,
@@ -35,6 +43,7 @@ export function OutputEditor({
 }: OutputEditorProps) {
   const [tab, setTab] = useState<Tab>('edit')
   const [feedback, setFeedback] = useState('')
+  const reduce = usePrefersReducedMotion()
 
   useEffect(() => {
     if (isStreaming) {
@@ -44,6 +53,18 @@ export function OutputEditor({
 
   const isEmpty = value.trim().length === 0
   const canAct = !isStreaming && !isEmpty
+
+  const contentDone = phases.some((p) => p.agent === 'content' && p.state === 'done')
+  const [holdElapsed, setHoldElapsed] = useState(false)
+  useEffect(() => {
+    if (!contentDone) {
+      setHoldElapsed(false)
+      return
+    }
+    const id = setTimeout(() => setHoldElapsed(true), TIMELINE_HOLD_MS)
+    return () => clearTimeout(id)
+  }, [contentDone])
+  const showTimeline = isStreaming && (isEmpty || (contentDone && !holdElapsed))
 
   return (
     <div className="flex h-full flex-col">
@@ -87,7 +108,9 @@ export function OutputEditor({
           {isStreaming && (
             <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-medium text-white">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                {!reduce && (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                )}
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
               </span>
               {actionLabel ?? '生成中'}
@@ -153,7 +176,11 @@ export function OutputEditor({
           />
         ) : (
           <div className="px-10 py-12">
-            {isEmpty ? (
+            {showTimeline ? (
+              <div className="mx-auto max-w-2xl">
+                <GenerationTimeline phases={phases} workflow={workflow} />
+              </div>
+            ) : isEmpty ? (
               <div className="mx-auto max-w-2xl border-t border-app-line pt-8">
                 <div className="app-page-eyebrow">EDITORIAL CANVAS</div>
                 <p className="mt-4 max-w-lg text-sm leading-relaxed text-ink-muted">
