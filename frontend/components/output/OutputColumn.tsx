@@ -1,6 +1,6 @@
 'use client'
 
-import type { ChatSource } from '@/lib/types'
+import type { ChatSource, GenerationPhase, WorkflowKind } from '@/lib/types'
 import { OutputEditor } from './OutputEditor'
 
 interface OutputColumnProps {
@@ -9,6 +9,8 @@ interface OutputColumnProps {
   isStreaming: boolean
   actionLabel?: string | null
   sources?: ChatSource[]
+  phases?: GenerationPhase[]
+  workflow?: WorkflowKind | null
   onCopy?: () => void
   onSave?: () => void
   onRegenerate?: (feedback: string) => void
@@ -22,6 +24,8 @@ export function OutputColumn({
   isStreaming,
   actionLabel,
   sources = [],
+  phases = [],
+  workflow = null,
   onCopy,
   onSave,
   onRegenerate,
@@ -36,6 +40,8 @@ export function OutputColumn({
         isStreaming={isStreaming}
         actionLabel={actionLabel}
         sources={sources}
+        phases={phases}
+        workflow={workflow}
         onCopy={onCopy}
         onSave={onSave}
         onRegenerate={onRegenerate}

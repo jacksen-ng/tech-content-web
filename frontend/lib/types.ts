@@ -109,6 +109,17 @@ export type ChatMessage = {
   providerSwitchedTo?: 'gemini' | 'openai'
 }
 
+export type PhaseAgent = 'main' | 'knowledge' | 'content'
+export type PhaseState = 'active' | 'done'
+export type PhaseMeta = { sources?: number; chars?: number }
+
+export type GenerationPhase = {
+  agent: PhaseAgent
+  state: PhaseState
+  meta?: PhaseMeta
+  at: number
+}
+
 export type FindingAxis = 'structural' | 'audience' | 'performance'
 
 export type Finding = {
@@ -132,6 +143,7 @@ export type SseEvent =
   | ({ type: 'propose' } & ProposePayload)
   | { type: 'brief_suggestions'; suggestions: BriefSuggestions }
   | { type: 'provider_switch'; provider: 'gemini' | 'openai' }
+  | { type: 'phase'; agent: PhaseAgent; state: PhaseState; meta?: PhaseMeta }
   | { type: 'error'; message: string }
   | { type: 'done' }
 

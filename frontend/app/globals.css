@@ -1245,6 +1245,16 @@ body {
   margin-top: 34px;
 }
 
+@keyframes gt-indet {
+  0% {
+    transform: translateX(-120%);
+  }
+
+  100% {
+    transform: translateX(320%);
+  }
+}
+
 @media (max-width: 960px) {
   .home-hero {
     padding-right: 28px;

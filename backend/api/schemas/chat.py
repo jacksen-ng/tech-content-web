@@ -32,6 +32,8 @@ WorkflowStage = Literal[
     "rewrite",
     "compare",
 ]
+PhaseAgent = Literal["main", "knowledge", "content"]
+PhaseState = Literal["active", "done"]
 
 
 class UserProfile(BaseModel):
@@ -130,6 +132,18 @@ class SseError(BaseModel):
 class SseProviderSwitch(BaseModel):
     type: Literal["provider_switch"] = "provider_switch"
     provider: Literal["gemini", "openai"]
+
+
+class PhaseMeta(BaseModel):
+    sources: int | None = None
+    chars: int | None = None
+
+
+class SsePhase(BaseModel):
+    type: Literal["phase"] = "phase"
+    agent: PhaseAgent
+    state: PhaseState
+    meta: PhaseMeta | None = None
 
 
 class SseDone(BaseModel):

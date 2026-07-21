@@ -350,6 +350,7 @@ class MainAgent:
         )
         missing = missing_minimum_fields(workflow, brief, existing_content)
         sources: list[dict] = []
+        deduped_sources: list[dict] = []
         proposes: list[dict] = []
         evidence: EvidencePack | None = None
         style_profile: StyleProfile | None = self._style.load(publisher) if publisher else None
@@ -379,6 +380,9 @@ class MainAgent:
             final_text += "\n\nこの内容で Markdown 記事を生成できます。"
             proposes.append(proposal_payload("generate_new", brief, outline=outline))
         elif stage in {"draft", "rewrite"} or mode == "draft":
+            yield ("phase", {"agent": "main", "state": "active"})
+            yield ("phase", {"agent": "main", "state": "done"})
+            yield ("phase", {"agent": "knowledge", "state": "active"})
             evidence = self._workflow_evidence(
                 message=message,
                 brief=brief,
@@ -387,6 +391,16 @@ class MainAgent:
                 sources=sources,
                 web_search=web_search,
             )
+            deduped_sources = _dedupe_sources(sources)
+            yield (
+                "phase",
+                {
+                    "agent": "knowledge",
+                    "state": "done",
+                    "meta": {"sources": len(deduped_sources)},
+                },
+            )
+            yield ("phase", {"agent": "content", "state": "active"})
             final_text = self._generate_workflow_article(
                 provider=provider,
                 publisher=publisher,
@@ -399,6 +413,10 @@ class MainAgent:
                 style=style_profile,
                 user_profile=user_profile,
             )
+            yield (
+                "phase",
+                {"agent": "content", "state": "done", "meta": {"chars": len(final_text)}},
+            )
         else:
             final_text = "次に進めるため、記事の目的か想定読者を一つだけ教えてください。スキップして標準設定で進めても構いません。"
 
@@ -408,7 +426,7 @@ class MainAgent:
         for p in proposes:
             yield ("propose", p)
 
-        for s in _dedupe_sources(sources):
+        for s in deduped_sources:
             yield ("source", s)
 
         session.conversation_mode = workflow
