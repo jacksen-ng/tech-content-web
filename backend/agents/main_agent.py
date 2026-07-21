@@ -57,15 +57,23 @@ from agents.tools import ToolExecutor, declarations
 from agents.workflow import (
     BRIEF_SUGGESTION_SCHEMA,
     BRIEF_SUGGESTION_SYSTEM,
+    CONTENT_ANALYSIS_SYSTEM,
+    OUTLINE_SUPPORT_SCHEMA,
+    OUTLINE_SUPPORT_SYSTEM,
     analysis_for_existing_content,
+    _static_outline_support,
     brief_suggestion_prompt,
+    contains_forbidden_score,
+    content_analysis_prompt,
     fallback_brief_suggestions,
     infer_reader_outcome,
     missing_minimum_fields,
     next_question,
     normalize_brief,
     outline_from_brief,
+    outline_support_prompt,
     parse_brief_suggestions,
+    parse_outline_support,
     proposal_payload,
     support_suggestions,
     topic_for_generation,
@@ -367,15 +375,40 @@ class MainAgent:
         elif missing and stage not in {"draft", "rewrite"}:
             final_text = next_question(missing[0], workflow)
         elif workflow == "improve_existing" and stage in {None, "ingest", "analyze", "brief", "advice"}:
-            final_text = analysis_for_existing_content(existing_content or message, brief)
+            try:
+                final_text = self._suggest_content_analysis(
+                    provider=provider,
+                    existing_content=existing_content or message,
+                    brief=brief,
+                )
+            except ProviderSwitch as sw:
+                yield ("provider_switch", sw.target_name)
+                final_text = self._suggest_content_analysis(
+                    provider=provider,
+                    existing_content=existing_content or message,
+                    brief=brief,
+                )
             final_text += "\n\nこの方針で改善版を生成できます。必要なら、想定読者・目的・読後にできることを調整してください。"
             proposes.append(proposal_payload("improve_existing", brief))
         elif workflow == "generate_new" and stage in {None, "intake", "brief", "outline", "support", "propose_draft"}:
             if not brief.get("reader_outcome"):
                 brief["reader_outcome"] = infer_reader_outcome(brief)
-            outline = brief.get("outline") or outline_from_brief(brief)
+            if brief.get("outline"):
+                outline = brief["outline"]
+                final_text = support_suggestions(brief)
+            else:
+                try:
+                    final_text, outline = self._suggest_outline_and_support(
+                        provider=provider,
+                        brief=brief,
+                    )
+                except ProviderSwitch as sw:
+                    yield ("provider_switch", sw.target_name)
+                    final_text, outline = self._suggest_outline_and_support(
+                        provider=provider,
+                        brief=brief,
+                    )
             brief["outline"] = outline
-            final_text = support_suggestions(brief)
             final_text += "\n\n構成案:\n" + outline
             final_text += "\n\nこの内容で Markdown 記事を生成できます。"
             proposes.append(proposal_payload("generate_new", brief, outline=outline))
@@ -491,6 +524,57 @@ class MainAgent:
                 raise
             log.warning(f"brief suggestion failed; using fallback: {exc}")
             return fallback_brief_suggestions(brief, source_text)
+
+    def _suggest_content_analysis(
+        self,
+        provider: LLMProvider,
+        existing_content: str,
+        brief: dict,
+    ) -> str:
+        prompt = content_analysis_prompt(existing_content, brief)
+        try:
+            step = provider.generate(
+                messages=[Message(role="user", parts=[TextPart(text=prompt)])],
+                system=CONTENT_ANALYSIS_SYSTEM,
+                tools=None,
+                temperature=0.3,
+            )
+            text = step.text.strip()
+            if text and contains_forbidden_score(text):
+                log.warning("content analysis contained a forbidden score pattern; using static fallback")
+            elif text:
+                return text
+            else:
+                log.warning("content analysis LLM returned empty text; using static fallback")
+        except ProviderSwitch:
+            raise
+        except Exception as exc:
+            log.warning(f"content analysis LLM failed; using static fallback: {exc}")
+        return analysis_for_existing_content(existing_content, brief)
+
+    def _suggest_outline_and_support(
+        self,
+        provider: LLMProvider,
+        brief: dict,
+    ) -> tuple[str, str]:
+        prompt = outline_support_prompt(brief)
+        try:
+            raw = provider.generate_json(
+                messages=[Message(role="user", parts=[TextPart(text=prompt)])],
+                system=OUTLINE_SUPPORT_SYSTEM,
+                schema=OUTLINE_SUPPORT_SCHEMA,
+                temperature=0.4,
+            )
+            suggestions, outline = parse_outline_support(raw, brief)
+            if contains_forbidden_score(suggestions) or contains_forbidden_score(outline):
+                log.warning("outline/support contained a forbidden score pattern; using static fallback")
+                return _static_outline_support(brief)
+            return suggestions, outline
+        except ProviderSwitch:
+            raise
+        except Exception as exc:
+            log.warning(f"outline/support LLM failed; using static fallback: {exc}")
+            return _static_outline_support(brief)
 
     def _generate_workflow_article(
         self,

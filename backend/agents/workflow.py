@@ -1,6 +1,7 @@
 """Guided writing workflow helpers for MainAgent."""
 
 import json
+import re
 from typing import Any, Literal
 
 WorkflowKind = Literal["generate_new", "improve_existing"]
@@ -312,6 +313,123 @@ def support_suggestions(brief: dict[str, Any]) -> str:
         "- コードは説明と一体で置き、文脈のない長いブロックは避けます。",
         "- 結論では、読者が次に試せる一歩を明確にします。",
     ])
+
+
+CONTENT_ANALYSIS_SYSTEM = (
+    "あなたはAIコーディング / vibe codingの技術記事を、読者が再現・再利用できるかという観点でレビューする編集者です。"
+    "貼り付けられた本文を実際に読み、読者が同じ結果を再現するために不足している情報を日本語で具体的に指摘してください。"
+    "一般論ではなく、その本文に即した指摘をしてください。"
+    "数字による品質評価、いいね予測、係数、p値、R2は絶対に出さないでください。"
+)
+
+
+def content_analysis_prompt(existing_content: str, brief: dict[str, Any]) -> str:
+    raw = (existing_content or "").strip()
+    if len(raw) > 12000:
+        body = raw[:12000] + "\n\n（本文が長いため以降は省略。省略部分について「書かれていない」と断定しないこと）"
+    else:
+        body = raw
+    return "\n".join([
+        "次の記事本文を、読者が再現・再利用できるかという観点でレビューしてください。",
+        "",
+        "現在のブリーフ:",
+        brief_context(brief) or "未設定",
+        "",
+        "記事本文:",
+        body or "本文なし",
+        "",
+        "確認する観点（不足していれば具体的に指摘する）:",
+        "- 想定読者と前提知識が明確か",
+        "- 実行環境・ツール・モデルのバージョンが必要な箇所で示されているか",
+        "- 動作を確認した日付や状況が分かるか",
+        "- 期待した結果と実際の結果が区別されているか",
+        "- 手順が再現可能な形で並んでいるか",
+        "- 適用できない条件や限界が書かれているか",
+        "",
+        "出力形式:",
+        "- はじめに、記事として良い点を1〜2行で述べる。",
+        "- そのあと『改善の方向性:』として箇条書きで、上の観点のうち不足しているものを優先的に指摘する。",
+        "- スコアや数値評価は出さない。自然な日本語のプレーンテキストで返す。",
+    ])
+
+
+OUTLINE_SUPPORT_SYSTEM = (
+    "あなたはAIコーディング / vibe codingの記事構成を設計する編集者です。"
+    "ブリーフに基づき、読者が課題を再現・再利用できる構成案と、執筆時の具体的な助言を日本語で作成してください。"
+    "数字による品質評価、いいね予測、係数、p値、R2は絶対に出さないでください。"
+)
+
+OUTLINE_SUPPORT_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "suggestions": {"type": "string"},
+        "outline": {"type": "string"},
+    },
+    "required": ["suggestions", "outline"],
+}
+
+
+def outline_support_prompt(brief: dict[str, Any]) -> str:
+    content_type = _value(brief.get("content_type"), "未設定")
+    return "\n".join([
+        "次のブリーフに基づいて、記事の構成案と執筆の助言を作成してください。",
+        "",
+        "ブリーフ:",
+        brief_context(brief) or "未設定",
+        "",
+        f"記事タイプ: {content_type}",
+        "",
+        "構成案（outline）の要件:",
+        "- 記事タイプに合った見出し構成にする（例: トラブルシュートなら 症状→再現→調査→解決→検証→注意点、チュートリアルなら 前提→環境→手順→結果→限界→次の一歩）。",
+        "- Markdownの見出し（# と ##）で表現し、各見出しは内容が推測できる具体的な文言にする。",
+        "- 読者が再現・再利用するために必要な観点（実行環境、ツール・モデルのバージョン、検証した日付、期待と実際の結果、限界）を、ブリーフに無ければ見出しとして補う。",
+        "",
+        "助言（suggestions）の要件:",
+        "- タイトル、導入、本文の並べ方、コードの見せ方、結びについて、このブリーフに固有の具体的な助言を数行で返す。",
+        "- 一般論ではなく、上のブリーフの内容に触れて書く。",
+        "",
+        "outlineはMarkdown文字列、suggestionsはプレーンテキストで返してください。",
+    ])
+
+
+_FORBIDDEN_SCORE_RE = re.compile(
+    r"(?:品質|再現性|完成度|クオリティ|評価)\s*(?:スコア|点数|レベル)?\s*[:：]\s*\d"
+    r"|\bスコア\s*[:：]?\s*\d"
+    r"|\d+\s*/\s*(?:5|10)\b"
+    r"|いいね数?\s*[:：約]*\s*\d"
+    r"|(?:予測|想定)[^\n]{0,8}いいね"
+)
+
+
+def contains_forbidden_score(text: str) -> bool:
+    """True if the text carries a forbidden quality/engagement score pattern.
+
+    Guards the §6 never-invent-numbers red line at the code layer for LLM middle-step
+    output. Matches only explicit score/prediction shapes (再現性スコア: 3, 3/5, いいね数 120,
+    予測いいね) — never plain version numbers, dates, or counts.
+    """
+    return bool(_FORBIDDEN_SCORE_RE.search(text or ""))
+
+
+def _static_outline_support(brief: dict[str, Any]) -> tuple[str, str]:
+    return support_suggestions(brief), outline_from_brief(brief)
+
+
+def parse_outline_support(raw: str, brief: dict[str, Any]) -> tuple[str, str]:
+    try:
+        data = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        return _static_outline_support(brief)
+    if not isinstance(data, dict):
+        return _static_outline_support(brief)
+    suggestions = data.get("suggestions")
+    outline = data.get("outline")
+    suggestions_text = str(suggestions).strip() if _has_value(suggestions) else support_suggestions(brief)
+    outline_text = str(outline).strip() if _has_value(outline) else ""
+    if "#" not in outline_text:
+        outline_text = outline_from_brief(brief)
+    return suggestions_text, outline_text
 
 
 def proposal_payload(

@@ -130,3 +130,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: spec 033's popover used `role="menu"` / `role="menuitemradio"`, which promise arrow-key navigation and focus-into-menu on open, but only Escape + Tab were implemented — a keyboard/AT user gets a menu that doesn't behave like one.
 - root cause: reaching for the "richest-sounding" ARIA role without implementing its full keyboard model makes assistive tech announce affordances that don't exist — a promise the code doesn't keep (same honesty family as L-011).
 - rule: pick the ARIA pattern whose contract you actually implement — a simple disclosure (`aria-haspopup`/`aria-expanded` + Tab-navigable buttons + Escape) is correct and honest for a small popover; only use `role="menu"`/`listbox` if you implement their keyboard model (arrow keys, Home/End, focus management). Cross-project: applies to any custom widget with ARIA roles.
+
+## L-014 — A broad `except Exception` over a provider call swallows control-flow signals
+- status: active
+- hits: 1
+- dates: 2026-07-21
+- surface: tcw-backend (agents / providers / any control-flow exception)
+- symptom: spec 034's new middle-step methods wrapped `provider.generate()` in `try/except Exception → static fallback`. In auto mode `AutoFallbackProvider` raises `ProviderSwitch` (a control signal, not an error) on a primary quota hit; the broad catch swallowed it, so the step degraded to canned static text instead of retrying on the healthy fallback, AND consumed the one-shot `_switched` flag so no `provider_switch` event fired for the rest of the request. /code-review (high) caught it; unit tests had missed it because they raised a plain quota-worded RuntimeError, never a real `ProviderSwitch`.
+- root cause: `ProviderSwitch` is a control-flow sentinel exception, but `except Exception` cannot tell a control signal from a real failure — it treats "please switch and retry" as "this failed, give up." Any broad catch sitting above a call that raises sentinel exceptions silently eats the signal.
+- rule: when an `except Exception` fallback sits over a provider/call that can raise a control-flow signal (`ProviderSwitch` or any sentinel), catch and re-raise the signal FIRST (`except ProviderSwitch: raise`) before the generic handler; the caller owns the signal (yield the event + retry on the switched provider, mirroring the main loop). And test the real sentinel path, not a look-alike error. Cross-project: applies to any system that uses exceptions for control flow (retry / failover / pagination sentinels).
