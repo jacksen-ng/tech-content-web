@@ -67,6 +67,7 @@ async def chat_stream(
             yield _format_event("done", None)
         finally:
             session.turn_count += 1
+            sessions.save(session)
 
     return StreamingResponse(
         event_stream(),

@@ -1,25 +1,36 @@
-"""In-memory conversation history keyed by session id.
+"""Redis-backed conversation history keyed by session id.
 
-Single-process scope only — consistent with the v1 Cloud Run posture in
-CLAUDE.md §9. Future login work (per plan §7.6) will layer a
-`user_id -> list[session_id]` index on top of this store without
-changing the wire protocol.
+Sessions live in Upstash Redis (REST client -- no connection pool to
+manage from serverless instances), one JSON document per session under
+`session:{id}` with a sliding 30-minute TTL. This replaces the v1
+in-process dict, whose single-process assumption does not survive
+Vercel instance recycling (spec 035 slice 3).
 
-History is capped at MAX_TURNS most-recent messages per session. Stale
-sessions are reaped lazily on the next access — there is no background
-sweeper.
+Mutation model: `Session.append` writes the whole document through to
+Redis; callers that mutate scalar fields outside an append (the
+`turn_count` increment at end-of-stream) call `SessionStore.save`
+explicitly. If Redis is unreachable the store degrades to per-request
+sessions -- fresh, unsaved -- the accepted demo-degradation mode in
+this spec's fallback.md; every degradation is logged.
+
+History is capped at MAX_TURNS most-recent messages per session.
+Expiry is Redis-native (EXPIRE); there is no reaper.
 """
 
+import json
 import logging
-import threading
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+
+from upstash_redis import Redis
+
+from core.config import settings
 
 log = logging.getLogger(__name__)
 
-TTL = timedelta(minutes=30)
+TTL_SECONDS = 30 * 60
 MAX_TURNS = 10
+_KEY_PREFIX = "session:"
 
 
 @dataclass
@@ -32,7 +43,6 @@ class Message:
 class Session:
     session_id: str
     messages: list[Message] = field(default_factory=list)
-    last_seen: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     turn_count: int = 0
     conversation_mode: str = "chat"
 
@@ -40,38 +50,70 @@ class Session:
         self.messages.append(Message(role=role, content=content))
         if len(self.messages) > MAX_TURNS * 2:
             self.messages = self.messages[-(MAX_TURNS * 2):]
-        self.last_seen = datetime.now(timezone.utc)
+        store = getattr(self, "_store", None)
+        if store is not None:
+            store.save(self)
 
 
 class SessionStore:
     def __init__(self) -> None:
-        self._sessions: dict[str, Session] = {}
-        self._lock = threading.Lock()
+        self._redis = Redis(
+            url=settings.UPSTASH_REDIS_REST_URL,
+            token=settings.UPSTASH_REDIS_REST_TOKEN,
+        )
 
     def get_or_create(self, session_id: str | None) -> Session:
-        with self._lock:
-            self._reap_expired()
-            if session_id and session_id in self._sessions:
-                session = self._sessions[session_id]
-                session.last_seen = datetime.now(timezone.utc)
-                return session
-            new_id = session_id or _new_session_id()
-            session = Session(session_id=new_id)
-            self._sessions[new_id] = session
-            log.info(f"session created: {new_id}")
-            return session
+        if session_id:
+            existing = self._load(session_id)
+            if existing is not None:
+                return existing
+        new_id = session_id or uuid.uuid4().hex
+        session = Session(session_id=new_id)
+        session._store = self
+        self.save(session)
+        log.info(f"session created: {new_id}")
+        return session
 
-    def _reap_expired(self) -> None:
-        now = datetime.now(timezone.utc)
-        stale = [sid for sid, s in self._sessions.items() if now - s.last_seen > TTL]
-        for sid in stale:
-            del self._sessions[sid]
-        if stale:
-            log.info(f"reaped {len(stale)} expired sessions")
+    def save(self, session: Session) -> None:
+        payload = json.dumps(
+            {
+                "session_id": session.session_id,
+                "messages": [{"role": m.role, "content": m.content} for m in session.messages],
+                "turn_count": session.turn_count,
+                "conversation_mode": session.conversation_mode,
+            },
+            ensure_ascii=False,
+        )
+        try:
+            self._redis.set(_KEY_PREFIX + session.session_id, payload, ex=TTL_SECONDS)
+        except Exception as exc:
+            log.warning(f"session save failed for {session.session_id}: {exc}")
 
-
-def _new_session_id() -> str:
-    return uuid.uuid4().hex
+    def _load(self, session_id: str) -> Session | None:
+        try:
+            raw = self._redis.get(_KEY_PREFIX + session_id)
+        except Exception as exc:
+            log.warning(f"session load failed for {session_id}: {exc}")
+            return None
+        if raw is None:
+            return None
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            log.warning(f"session payload corrupt for {session_id}; recreating")
+            return None
+        session = Session(
+            session_id=data["session_id"],
+            messages=[Message(role=m["role"], content=m["content"]) for m in data.get("messages", [])],
+            turn_count=data.get("turn_count", 0),
+            conversation_mode=data.get("conversation_mode", "chat"),
+        )
+        session._store = self
+        try:
+            self._redis.expire(_KEY_PREFIX + session_id, TTL_SECONDS)
+        except Exception as exc:
+            log.warning(f"session ttl refresh failed for {session_id}: {exc}")
+        return session
 
 
 _singleton: SessionStore | None = None
