@@ -1,0 +1,4 @@
+{
+  "regions": ["hnd1"],
+  "crons": [{ "path": "/cron/crawl", "schedule": "0 23 * * *" }]
+}
