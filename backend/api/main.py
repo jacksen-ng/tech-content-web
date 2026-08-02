@@ -14,7 +14,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.routes import chat, health, library
+from api.routes import chat, cron, health, library
 from core.logging import setup_logging
 
 log = logging.getLogger(__name__)
@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
+            "https://tech-content-frontend.vercel.app",
             "https://tech-content-frontend-dehga6lnuq-an.a.run.app",
             "https://tech-content-frontend-853267676956.asia-northeast1.run.app",
             "http://localhost:3000",
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(library.router)
     app.include_router(chat.router)
+    app.include_router(cron.router)
     return app
 
 
