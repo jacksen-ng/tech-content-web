@@ -19,6 +19,7 @@ from pathlib import Path
 
 from analyzer.extractor import BlogFeatures
 from core import gcs
+from core.config import settings
 from scraper.sources.base import RawPost
 
 log = logging.getLogger(__name__)
@@ -35,19 +36,18 @@ def load_all_posts() -> list[RawPost]:
     must not block the whole analyzer run.
     """
 
-    bucket = gcs.get_bucket()
     posts: list[RawPost] = []
     skipped = 0
-    for blob in bucket.list_blobs(prefix=RAW_BLOGS_PREFIX):
-        if not blob.name.endswith(".json"):
+    for key in gcs.list_keys(RAW_BLOGS_PREFIX):
+        if not key.endswith(".json"):
             continue
         try:
-            data = json.loads(blob.download_as_text())
+            data = json.loads(gcs.download_text(key))
             posts.append(_dict_to_raw_post(data))
         except Exception as exc:
-            log.warning(f"skip blob {blob.name}: {exc}")
+            log.warning(f"skip object {key}: {exc}")
             skipped += 1
-    log.info(f"loaded {len(posts)} posts from gs://{bucket.name}/{RAW_BLOGS_PREFIX} ({skipped} skipped)")
+    log.info(f"loaded {len(posts)} posts from {settings.S3_BUCKET}/{RAW_BLOGS_PREFIX} ({skipped} skipped)")
     return posts
 
 

@@ -90,10 +90,9 @@ class LibraryIndex:
         return datetime.now(timezone.utc) - self._loaded_at >= TTL
 
     def _refresh(self) -> None:
-        bucket = gcs.get_bucket()
-        blobs = [b for b in bucket.list_blobs(prefix=RAW_BLOGS_PREFIX) if b.name.endswith(".json")]
-        log.info(f"library index refresh: scanning {len(blobs)} blobs")
-        records = list(_parallel_load(blobs))
+        keys = [k for k in gcs.list_keys(RAW_BLOGS_PREFIX) if k.endswith(".json")]
+        log.info(f"library index refresh: scanning {len(keys)} objects")
+        records = list(_parallel_load(keys))
         by_publisher: dict[str, list[PostRecord]] = {p: [] for p in all_publishers()}
         by_key: dict[tuple[str, str], PostRecord] = {}
         for rec in records:
@@ -136,7 +135,7 @@ class LibraryIndex:
         if rec is None:
             return None
         try:
-            data = json.loads(gcs.get_bucket().blob(rec.gcs_key).download_as_text())
+            data = json.loads(gcs.download_text(rec.gcs_key))
         except Exception as exc:
             log.warning(f"failed to load body for {rec.gcs_key}: {exc}")
             return None
@@ -152,18 +151,18 @@ class LibraryIndex:
         )
 
 
-def _parallel_load(blobs: list) -> Iterable[PostRecord]:
+def _parallel_load(keys: list[str]) -> Iterable[PostRecord]:
     with ThreadPoolExecutor(max_workers=LOAD_WORKERS) as ex:
-        for rec in ex.map(_load_one, blobs):
+        for rec in ex.map(_load_one, keys):
             if rec is not None:
                 yield rec
 
 
-def _load_one(blob) -> PostRecord | None:
+def _load_one(key: str) -> PostRecord | None:
     try:
-        data = json.loads(blob.download_as_text())
+        data = json.loads(gcs.download_text(key))
     except Exception as exc:
-        log.warning(f"skip blob {blob.name}: {exc}")
+        log.warning(f"skip object {key}: {exc}")
         return None
     source = data.get("source")
     if not source:
@@ -171,7 +170,7 @@ def _load_one(blob) -> PostRecord | None:
     publisher = publisher_for(source)
     if publisher is None:
         return None
-    slug = data.get("slug") or _slug_from_key(blob.name)
+    slug = data.get("slug") or _slug_from_key(key)
     return PostRecord(
         publisher=publisher,
         source=source,
@@ -180,7 +179,7 @@ def _load_one(blob) -> PostRecord | None:
         url=data.get("url", ""),
         published_at=_parse_iso(data.get("published_at")),
         scraped_at=_parse_iso(data.get("scraped_at")) or datetime.now(timezone.utc),
-        gcs_key=blob.name,
+        gcs_key=key,
     )
 
 

@@ -22,6 +22,16 @@ class Settings(BaseSettings):
     GCP_REGION: str = "asia-northeast1"
     GCS_BUCKET: str = "tech-content-web-raw"
 
+    S3_ENDPOINT_URL: str = ""
+    S3_BUCKET: str = "tech-content-web-raw"
+    S3_ACCESS_KEY_ID: str = ""
+    S3_SECRET_ACCESS_KEY: str = ""
+
+    UPSTASH_REDIS_REST_URL: str = ""
+    UPSTASH_REDIS_REST_TOKEN: str = ""
+
+    CRON_SECRET: str = ""
+
     GEMINI_API_KEY: str = ""
     SERPER_API_KEY: str = ""
 

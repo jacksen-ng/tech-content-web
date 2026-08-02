@@ -1,24 +1,29 @@
-"""Cloud Storage client + helpers for object key conventions.
+"""Object storage client + helpers for object key conventions.
 
-Authentication uses Application Default Credentials: on Cloud Run the
-container's service account; locally, whatever gcloud auth picks up.
+Backed by any S3-compatible store -- Cloudflare R2 in production --
+through boto3. Credentials are explicit S3_* environment variables;
+no ambient cloud identity (ADC) is assumed anywhere.
 """
 
 from functools import lru_cache
 
-from google.cloud import storage
+import boto3
+from botocore.exceptions import ClientError
 
 from core.config import settings
 
-
-@lru_cache(maxsize=1)
-def get_client() -> storage.Client:
-    return storage.Client(project=settings.GCP_PROJECT_ID)
+_MISSING_CODES = {"404", "NoSuchKey", "NotFound"}
 
 
 @lru_cache(maxsize=1)
-def get_bucket() -> storage.Bucket:
-    return get_client().bucket(settings.GCS_BUCKET)
+def get_client():
+    return boto3.client(
+        "s3",
+        endpoint_url=settings.S3_ENDPOINT_URL,
+        aws_access_key_id=settings.S3_ACCESS_KEY_ID,
+        aws_secret_access_key=settings.S3_SECRET_ACCESS_KEY,
+        region_name="auto",
+    )
 
 
 def raw_blog_key(source: str, date_str: str, slug: str) -> str:
@@ -31,18 +36,46 @@ def raw_blog_key(source: str, date_str: str, slug: str) -> str:
 
 
 def exists(key: str) -> bool:
-    return get_bucket().blob(key).exists()
+    try:
+        get_client().head_object(Bucket=settings.S3_BUCKET, Key=key)
+        return True
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") in _MISSING_CODES:
+            return False
+        raise
 
 
 def upload_json(key: str, payload: str) -> None:
-    blob = get_bucket().blob(key)
-    blob.upload_from_string(payload, content_type="application/json")
+    get_client().put_object(
+        Bucket=settings.S3_BUCKET,
+        Key=key,
+        Body=payload.encode("utf-8"),
+        ContentType="application/json",
+    )
+
+
+def download_text(key: str) -> str:
+    """Return the object body decoded as UTF-8."""
+
+    obj = get_client().get_object(Bucket=settings.S3_BUCKET, Key=key)
+    return obj["Body"].read().decode("utf-8")
+
+
+def list_keys(prefix: str) -> list[str]:
+    """Every object key under prefix, across all result pages."""
+
+    paginator = get_client().get_paginator("list_objects_v2")
+    keys: list[str] = []
+    for page in paginator.paginate(Bucket=settings.S3_BUCKET, Prefix=prefix):
+        for item in page.get("Contents", []):
+            keys.append(item["Key"])
+    return keys
 
 
 def list_slugs(source: str) -> set[str]:
     """Slugs persisted under raw-blogs/{source}/ across all date subfolders.
 
-    Source classes call this before fetching to skip URLs already in GCS.
+    Source classes call this before fetching to skip URLs already stored.
     Slug computation is deterministic per (source, upstream URL), so a slug
     present in this set means the same upstream URL has already been
     scraped on some previous run and does not need to be fetched again.
@@ -50,8 +83,8 @@ def list_slugs(source: str) -> set[str]:
 
     prefix = f"raw-blogs/{source}/"
     slugs: set[str] = set()
-    for blob in get_bucket().list_blobs(prefix=prefix):
-        if not blob.name.endswith(".json"):
+    for key in list_keys(prefix):
+        if not key.endswith(".json"):
             continue
-        slugs.add(blob.name.rsplit("/", 1)[-1].removesuffix(".json"))
+        slugs.add(key.rsplit("/", 1)[-1].removesuffix(".json"))
     return slugs
