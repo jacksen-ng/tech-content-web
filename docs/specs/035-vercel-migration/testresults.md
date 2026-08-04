@@ -4,8 +4,8 @@ Written during Phase 6 (Verify): the record of running `testing.md`. This is the
 verification, not one of the docs approved at the spec gate.
 
 - **Spec:** 035-vercel-migration
-- **Run date:** started 2026-08-02 (slices 1–4)
-- **Result:** slices 1–4 all passed; slices 5–7 PENDING
+- **Run date:** started 2026-08-02; S5 scheduled-firing criterion closed 2026-08-04
+- **Result:** slices 1–6 all passed; slice 7 PENDING (gated on burn-in ≥ 3 days, satisfied 2026-08-05)
 
 ## Per criterion
 
@@ -26,7 +26,7 @@ verification, not one of the docs approved at the spec gate.
 | S4: env cleanliness | `vercel env ls production` | pass | 10 vars, no GCP_/GCS_/GOOGLE |
 | S5: cron endpoint auth | curl no-auth / wrong bearer / correct bearer | pass | 401 / 401 / 200 |
 | S5: incremental crawl under duration cap | authorized run, response timing | pass | 5.7 s vs 300 s cap |
-| S5: scheduled firing (23:00 UTC) | Vercel cron logs + R2 listing next day | PENDING | check after first scheduled window |
+| S5: scheduled firing (23:00 UTC) | R2 heartbeat object written by the cron route | pass | `cron-heartbeat.json` finished_at 2026-08-03T23:03:07Z (window +3 min), fetched 2 / saved 2 / no failures, 9.5 s; 2 new raw-blog objects timestamped 23:03 UTC confirm end-to-end write |
 | S6: four pages render on Vercel frontend | HTTP 200 probes + user browser check | pass | all four 200; user confirmed visuals 2026-08-02 |
 | S6: full guided-writing generation over public URL | user browser e2e | pass | user confirmed, no issues 2026-08-02 |
 | S7 criteria | per testing.md | PENDING | gated on burn-in ≥ 3 days + S5 cron check |

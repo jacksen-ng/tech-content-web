@@ -139,3 +139,21 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: spec 034's new middle-step methods wrapped `provider.generate()` in `try/except Exception → static fallback`. In auto mode `AutoFallbackProvider` raises `ProviderSwitch` (a control signal, not an error) on a primary quota hit; the broad catch swallowed it, so the step degraded to canned static text instead of retrying on the healthy fallback, AND consumed the one-shot `_switched` flag so no `provider_switch` event fired for the rest of the request. /code-review (high) caught it; unit tests had missed it because they raised a plain quota-worded RuntimeError, never a real `ProviderSwitch`.
 - root cause: `ProviderSwitch` is a control-flow sentinel exception, but `except Exception` cannot tell a control signal from a real failure — it treats "please switch and retry" as "this failed, give up." Any broad catch sitting above a call that raises sentinel exceptions silently eats the signal.
 - rule: when an `except Exception` fallback sits over a provider/call that can raise a control-flow signal (`ProviderSwitch` or any sentinel), catch and re-raise the signal FIRST (`except ProviderSwitch: raise`) before the generic handler; the caller owns the signal (yield the event + retry on the switched provider, mirroring the main loop). And test the real sentinel path, not a look-alike error. Cross-project: applies to any system that uses exceptions for control flow (retry / failover / pagination sentinels).
+
+## L-015 — Platform routing semantics must be probe-verified; read first-deploy build logs for warnings
+- status: active
+- hits: 1
+- dates: 2026-08-02
+- surface: tcw-cloud-infra / any PaaS deploy (spec 035 slice 4)
+- symptom: first real backend deploy to Vercel 404'd EVERY route (even FastAPI's own /docs) while the CORS middleware answered — the `vercel.json` rewrite pattern copied from the working slice-1 spike delivered the rewrite DESTINATION path (`/api/index`) to the app instead of the original request path.
+- root cause: Vercel changed rewrite semantics for backend-framework projects; the change was announced only as a WARNING inside the build log, and a config pattern that passed in a prior spike carried a silent behavioral assumption into the real deploy. The fix (zero-config FastAPI detection + root `main.py`, no rewrites) was in the same build log's vocabulary.
+- rule: every platform behavior a deploy depends on (path routing, streaming, header handling) gets verified by the smallest possible probe against the real platform BEFORE building on it, and the FIRST deploy's full build log is read for warnings before debugging anything else — the sentence explaining the failure is usually already printed there. Cross-project: applies to any managed platform.
+
+## L-016 — A testing.md method must be able to FAIL under the failure mode it guards
+- status: active
+- hits: 1
+- dates: 2026-08-02
+- surface: harness Phase 2 (testing.md authoring) / any spec
+- symptom: spec 035 slice 3's original criterion "two curl calls against local compose share history" would have PASSED with the old in-memory store too — one warm process serves both calls, so the method could not falsify the very property (cross-instance survival) it claimed to verify. Caught at execution time and strengthened to write-in-process-A / read-in-fresh-process-B.
+- root cause: the method was written from the happy path ("how do I see it work") instead of from the failure mode ("what wrong implementation must this go red on").
+- rule: when writing a testing.md method, name the failure mode it must distinguish and mentally kill the property — if the method still passes, it is not a method. Same honesty family as L-006/L-011. Cross-project: applies to any verify-then-report loop.

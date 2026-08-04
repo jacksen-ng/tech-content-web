@@ -56,10 +56,15 @@
 7. **Cutover, teardown, docs** — burn-in ≥ 3 days with the Vercel stack as primary; then
    per-resource GCP removal (2 services, crawler job, scheduler job, AR repo, bucket — each
    delete individually approved), rotate all API keys and retire `GCP_SA_KEY` +
-   `gh-deployer-key.json`; delete the 4 deploy workflows (approved per file); write
-   `docs/deployment-vercel.md`, mark `deployment-gcp.md` + `migration-oci-proposal.md`
-   superseded, update tcw-cloud-infra skill + CLAUDE.md §1 + auto-memory. Skills:
-   tcw-cloud-infra.
+   `gh-deployer-key.json`; delete the 4 deploy workflows ON THE BRANCH (approved per file)
+   and merge to main so the workflow removal lands atomically with the migration code —
+   merging earlier would trigger the GCP deploys against a platform missing the new env
+   vars; THEN connect both Vercel projects to the GitHub repo (Git integration, Root
+   Directory `backend/` and `frontend/`) so push-to-main deploys and branches get preview
+   environments (user request 2026-08-02: CI/CD targets Vercel; Cloudflare has no deploy
+   target — R2 is runtime storage via env credentials). Write `docs/deployment-vercel.md`,
+   mark `deployment-gcp.md` + `migration-oci-proposal.md` superseded, update
+   tcw-cloud-infra skill + CLAUDE.md §1 + auto-memory. Skills: tcw-cloud-infra.
 
 Slice order is dependency-driven: 1 gates everything; 2–3 are local-first and GCP-neutral;
 4–6 go live in parallel with the untouched GCP production; 7 is the only destructive slice.

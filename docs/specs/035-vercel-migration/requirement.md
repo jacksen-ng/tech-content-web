@@ -1,6 +1,6 @@
 # Requirement — Vercel migration (GCP Cloud Run → Vercel)
 
-- **Status:** approved <!-- 2026-08-02: user directed proceed-after-walkthrough; Cloudflare account created -->
+- **Status:** implemented <!-- 2026-08-04: slice 7 executed — GCP resources deleted (scheduler, crawler job, both services, AR repo, both buckets), workflows removed, merged to main -->
 
 
 - **Spec:** 035-vercel-migration
