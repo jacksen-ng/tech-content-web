@@ -8,13 +8,18 @@ so the public URL cannot trigger crawls. Replaces the Cloud Run Job
 """
 
 import hmac
+import json
 import logging
 import time
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Header, HTTPException
 
+from core import gcs
 from core.config import settings
 from scraper.runner import run_all
+
+HEARTBEAT_KEY = "cron-heartbeat.json"
 
 log = logging.getLogger(__name__)
 
@@ -29,5 +34,7 @@ def cron_crawl(authorization: str | None = Header(default=None)):
     started = time.monotonic()
     result = run_all()
     result["duration_seconds"] = round(time.monotonic() - started, 1)
+    heartbeat = {"finished_at": datetime.now(timezone.utc).isoformat(), **result}
+    gcs.upload_json(HEARTBEAT_KEY, json.dumps(heartbeat, ensure_ascii=False))
     log.info(f"cron crawl finished: {result}")
     return result
