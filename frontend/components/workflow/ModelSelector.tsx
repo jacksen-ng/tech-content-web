@@ -93,7 +93,7 @@ export function ModelSelector({ provider, onProviderChange, disabled = false }: 
       {open && (
         <div
           ref={menuRef}
-          className="absolute bottom-full right-0 z-20 mb-2 min-w-[200px] rounded-xl border border-app-line bg-white p-1 shadow-card"
+          className="absolute right-0 bottom-full z-20 mb-2 w-max min-w-[200px] rounded-xl border border-app-line bg-white p-1 shadow-card"
         >
           {OPTIONS.map((opt) => {
             const OptIcon = opt.Icon
@@ -105,13 +105,17 @@ export function ModelSelector({ provider, onProviderChange, disabled = false }: 
                 aria-pressed={selected}
                 data-active={selected ? 'true' : undefined}
                 onClick={() => select(opt.value)}
-                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-ink-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                className={`grid w-full grid-cols-[14px_max-content_14px] items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-ink-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                   selected ? 'bg-accent-soft' : 'hover:bg-ink-surface'
                 }`}
               >
                 <OptIcon size={14} />
-                <span>{opt.label}</span>
-                {selected && <Check size={14} className="ml-auto text-accent" />}
+                <span className="whitespace-nowrap">{opt.label}</span>
+                <Check
+                  size={14}
+                  aria-hidden="true"
+                  className={selected ? 'text-accent' : 'invisible'}
+                />
               </button>
             )
           })}
