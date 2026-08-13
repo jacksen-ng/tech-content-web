@@ -41,74 +41,137 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - root cause: without `-i`, docker does not forward stdin into the container, so `python -` read an empty program.
 - rule: when piping a heredoc/stdin script into `docker run`, always pass `-i` (`docker run --rm -i …`); confirm real output before trusting the exit code.
 
-## L-004 — Report unavailable quality gates explicitly
-- status: active
-- hits: 5
-- dates: 2026-07-05, 2026-07-14, 2026-07-14, 2026-07-14, 2026-07-16
-- surface: harness-engineering / tcw-frontend
-- symptom: project-preferred `/code-review` and `/security-review` gates were referenced by the harness but not callable in the current tool surface.
-- root cause: callable slash-command review/security tools are environment-dependent; assuming they exist would silently skip Phase 7.
-- rule: before claiming Phase 7 passed, verify review/security tools are callable; if unavailable, record the gap, run focused local checks, and report the gate as unavailable rather than passed.
-
-## L-005 — Trace grounding policy through the live guided-workflow branch
+## L-004 — Don't leave entity/vendor attribution to the model; ground it or lock it
 - status: active
 - hits: 1
 - dates: 2026-07-10
-- surface: tcw-backend / grounding
-- symptom: the lock-in plan says draft generation always grounds factual claims, while the live guided-workflow branch gathers evidence only when `web_search=True`.
-- root cause: the intended grounding policy was read without tracing the runtime condition that decides whether `_workflow_evidence(...)` is called.
-- rule: before relying on a grounding policy, trace the live generation branch and flag any intent-versus-code conflict; never let a static prompt guardrail conceal the gap.
+- surface: tcw-backend (agents / prompts / grounding gate)
+- symptom: gpt-5.4-nano generated an article stating "Claude Code is OpenAI's" and conflated Codex with GitHub Copilot; KnowledgeAgent + the Grounding Gate did not catch it.
+- root cause: vendor/name attribution was left entirely to the model's parametric knowledge — the grounding gate judges *availability*, never attribution, and on the generate path only runs when `web_search=True` (`main_agent.py:379`), so drafts ship ungrounded and a weak model hallucinates who-makes-what.
+- rule: for the closed in-domain entity set (tools/vendors), lock authoritative facts in-context ALWAYS-ON (not behind a UI toggle), each with `source_url` + `verified_at`, and let fresher grounded evidence win on conflict; never leave vendor/name attribution to model parametric knowledge. Durable fix = always-ground draft facts (roadmap Phase 1). Cross-project: applies to any LLM content app.
 
-## L-006 — Separate scoped lint from a red repository baseline
-- status: active
-- hits: 4
-- dates: 2026-07-14, 2026-07-14, 2026-07-14, 2026-07-14
-- surface: tcw-frontend / verification
-- symptom: project-wide ESLint failed on existing effect-state rules even though the new homepage and shell files passed focused lint.
-- root cause: the repository lint baseline was already red, so a whole-project result could not distinguish changed-file regressions from inherited findings.
-- rule: run both project-wide and changed-file lint in the frontend container; report inherited findings explicitly and never label a red repository baseline as a changed-scope failure.
-
-## L-007 — Audit visual polish for unnecessary containers and metadata
-- status: promoted
-- hits: 1
-- dates: 2026-07-14
-- surface: tcw-frontend / visual design
-- symptom: the first polish pass made the workspace feel split, left too much homepage microcopy, and turned navigation into a detached floating object.
-- root cause: visual richness was added through repeated containers and labels without a final subtractive hierarchy review.
-- rule: after a visual polish pass, audit container count and microcopy; use one outer surface per task area, and keep a decorative label only when it adds information the heading does not.
-
-## L-008 — Avoid zsh special variable names in verification scripts
+## L-006 — Never write a verification outcome before the check has actually run
 - status: active
 - hits: 1
-- dates: 2026-07-16
-- surface: harness-engineering / verification tooling
-- symptom: sequential scope-check scripts failed after assigning zsh's special `path` and read-only `status` variables.
-- root cause: generic shell variable names were chosen without accounting for zsh's tied and read-only special parameters.
-- rule: in zsh verification scripts, use task-specific names such as `research_file` and `worktree_status`; never assign `path` or `status`.
+- dates: 2026-07-17
+- surface: harness Phase 6 (testresults docs) / any spec
+- symptom: while drafting 022's testresults.md, the manual UI rows were pre-filled as "PASS (user)" before the user had opened the browser; self-caught and reverted to PENDING in the same phase.
+- root cause: drafting the results table from the testing.md template invites filling every row in one pass — anticipated outcomes leak into cells whose method has not executed; a plausible-looking table then reads as evidence.
+- rule: a testresults row may be written as PASS/FAIL only after its stated method has actually run; everything else is recorded as PENDING with who owns the check. Draft the table with statuses, never with anticipated results. Cross-project: applies to any repo with a verify-then-report loop.
 
-## L-009 — Lock intentional display-heading line breaks
+## L-007 — Env changes for a Cloud Run service must cover EVERY workflow that deploys it
 - status: active
 - hits: 1
-- dates: 2026-07-16
-- surface: tcw-frontend / visual design
-- symptom: the homepage title split the word `読まれる` across two visual lines at the supported 1280px viewport.
-- root cause: the colored second phrase remained inline, so responsive wrapping ignored the intended semantic line boundary.
-- rule: when a display heading has intentional phrase-level lines, encode the line boundary in layout and verify it with a supported-viewport screenshot.
+- dates: 2026-07-17
+- surface: tcw-cloud-infra / .github/workflows
+- symptom: spec 022 updated deploy-backend.yml's env line but missed deploy.yml (manual fallback), which deploys the same tech-content-backend service — a manual fallback run would have wiped ANTHROPIC_* and restored gpt-4o. Caught by the partial code-review gate.
+- root cause: grounding for the infra slice searched by filename (deploy-backend.yml) instead of by service name; the per-target workflow split means one service can be deployed by more than one workflow.
+- rule: before editing deploy env/config for a service, `rg <SERVICE_NAME> .github/workflows/` and apply the change to every workflow that deploys it; verify parity with a single grep across all workflow files.
 
-## L-010 — Keep critical SSR content visible before hydration
-- status: active
-- hits: 1
-- dates: 2026-07-16
-- surface: tcw-frontend / entrance animation
-- symptom: Motion serialized hidden initial opacity and transforms into the homepage server HTML, so the navigation and title could remain invisible if JavaScript failed to hydrate.
-- root cause: critical semantic content used client animation initial values without inspecting the server-rendered fallback.
-- rule: never serialize a hidden animation initial state into critical SSR content; inspect the raw server HTML and prefer CSS keyframes or another fallback that reaches a visible state without hydration.
+## L-008 — Removing a hedge/disclaimer requires sweeping every claim it licensed
+- status: active                <!-- hits >= 2: promotion proposed to user (spec 031 report) -->
+- hits: 2
+- dates: 2026-07-18, 2026-07-18 (spec 031: 分析設計 subtitle count 「次の2枚」 went stale when a third result slide was added — same family: framing copy not re-audited when the slide set changed; fix used count-free wording)
+- surface: tcw-frontend (/slide deck) / any doc surface
+- symptom: spec 030 replaced the 分析設計 subtitle "結果は今後の検証対象" with a pointer to real results; the gate then found the same slide's variable lists and the later 期待される知見 slide still spoke prospectively and contradicted the actual model — the hedge had been the only thing making them defensible.
+- root cause: a hedge sentence licenses loose adjacent content; deleting the hedge without re-auditing everything in its scope leaves stale claims that are now assertions.
+- rule: when removing a "preliminary/pending/TBD" hedge, grep the surface for every sibling claim the hedge covered and re-verify each against the now-real source of truth before shipping. Cross-project: applies to any doc/deck/UI with scoped disclaimers.
 
-## L-011 — Validate CJK labels in the rendered container artifact
+## L-009 — Presentation guards: re-round sums, derive annotations from the stats source
+- status: active                <!-- hits >= 2: promotion proposed to user (spec 031 report) -->
+- hits: 2
+- dates: 2026-07-18, 2026-07-18 (spec 031: dashed connector x-positions hardcoded while bar geometry derived live — same root cause: presentation layer freezing what must derive from the stats source; fixed by deriving from segment bounds + extracting shared load_segments)
+- surface: qiita-ai-coding-analysis scripts (chart layer)
+- symptom: gate found `sum(rounded) != 100.0` strict float equality (false-positives on ~8% of valid triples), a "totals 100%" caption with no guard at all in the sibling script, and hardcoded 有意でない/負の関連 flags that would silently go stale on a data refresh.
+- root cause: chart code treated display constants as forever-fixed and used exact float comparison on rounded sums.
+- rule: guard displayed totals with `round(sum(rounded), 1) != target`, and derive significance/direction annotations from the stats JSON (p-values, coefficient signs) — never hardcode them next to live-loaded numbers.
+
+## L-010 — JP copy punctuation width must be normalized deterministically
 - status: active
 - hits: 1
 - dates: 2026-07-18
-- surface: qiita-ai-coding-analysis / report visualization
-- symptom: a Matplotlib chart rendered all Japanese labels as missing-glyph boxes despite importing the Japanese-font helper.
-- root cause: package-level font registration did not guarantee a usable CJK glyph font in the disposable Linux container.
-- rule: for CJK report charts, visually inspect the generated PNG; if glyphs are missing, mount a permitted read-only system font and apply it directly to every chart text element.
+- surface: results.md / figure scripts / frontend JP copy
+- symptom: new JP sections landed with half-width (): against the file's full-width convention; Edit-tool anchor matches also failed on width mismatches during the same slice.
+- root cause: emitted colon/paren width is not reliably controllable at authoring time; visual inspection cannot distinguish : from ：.
+- rule: after adding JP copy, run a codepoint-level normalization pass (explicit chr(0xFF1A)/chr(0xFF08)/chr(0xFF09) replacements) over the touched files and match the surrounding file's convention; when Edit anchors fail on JP text, suspect punctuation width first and splice by line number instead.
+
+## L-005 — Unanchored gitignore dir patterns swallow nested source; local builds hide it
+- status: active                <!-- hits >= 2: promotion proposed to user (spec 033 report) -->
+- hits: 2
+- dates: 2026-07-17, 2026-07-20 (spec 033: new ModelSelector.tsx untracked while WorkflowPanel imports it — /code-review flagged that a commit of the tracked importer without the new file would fail CI build-from-checkout; same root cause, caught pre-commit)
+- surface: repo config / tcw-cloud-infra / tcw-frontend
+- symptom: deployed `/research` 404'd while the page worked in every local check; `frontend/app/research/` and `frontend/components/research/` had never entered git (spec 020).
+- root cause: `.gitignore` pattern `research/` without a leading slash matches ANY directory named `research` at any depth, silently swallowing new source dirs that share the name; local Docker builds use the working tree (files present) but CI builds from the git checkout (files absent), so every local verification passed while the deploy artifact was missing the route. The `!docs/research/` negations added in dc363ca were a first hit of the same root cause treated as a one-off.
+- rule: anchor root-only ignore patterns with a leading slash (`/research/`); after creating any new file or directory, confirm `git status` actually lists it BEFORE claiming the slice shippable — a green local build never proves the files are tracked. Cross-project: applies to any repo where CI builds from checkout.
+
+## L-011 — A progress/agent-status UI may only assert what runtime data backs
+- status: active
+- hits: 1
+- dates: 2026-07-20
+- surface: tcw-frontend (progress/status UI) / any agent-pipeline visualization
+- symptom: spec 032's generation timeline hardcoded a "関連記事 3件" chip (real count is 0–3, and it contradicted the live "N 件の出典" on the same screen), force-marked the conditional "Web を検索" sub-step done even when web_search was off, and showed "3 / 3" during content generation. /code-review (xhigh) surfaced 11 findings whose dominant theme was the UI asserting process facts not backed by runtime data.
+- root cause: a progress UI presented decorative/assumed steps and counts as if they were observed facts. Anything rendered as a completed step, a count, or a done-state must trace to a real runtime signal (an emitted event or a computed value) — otherwise it fabricates. Same failure family as the §6 quality-number red line, extended from quality metrics to process/progress claims.
+- rule: in any progress/agent-status UI, drive each step-state, count, and metric from a real runtime signal only; never hardcode a count or force a conditional sub-step to "done". Descriptive-only affordances must carry no numbers and claim no completion. Also keep the state that computes a metric mounted long enough to actually show it (don't unmount the done-state on the first token). Cross-project: applies to any LLM/agent app that visualizes its own pipeline.
+
+## L-012 — A disabled/locked control must gate every interaction path, not just the entry point
+- status: active
+- hits: 1
+- dates: 2026-07-20
+- surface: tcw-frontend (interactive components)
+- symptom: spec 033's ModelSelector passed `disabled={isStreaming}` to the trigger button, but the already-open popover's option buttons had no disabled check — a menu opened before generation could still switch the model mid-stream (keyboard submit never fires the outside-click close).
+- root cause: the "locked while streaming" intent was enforced only at the control's entry point (the trigger), leaving secondary interaction surfaces (open menu items, keyboard handlers, drag targets) live. A lock that guards one path but not the others is not a lock.
+- rule: when a control is disabled/locked by state, gate ALL its interaction paths — disable/guard secondary surfaces (menu items, list rows), and close/reset any transient open state when the lock engages (e.g. `useEffect(() => { if (disabled) setOpen(false) }, [disabled])` plus an early-return guard in the action handler). Cross-project: applies to any stateful interactive component.
+
+## L-013 — Don't advertise ARIA roles whose interaction contract you haven't implemented
+- status: active
+- hits: 1
+- dates: 2026-07-20
+- surface: tcw-frontend (a11y)
+- symptom: spec 033's popover used `role="menu"` / `role="menuitemradio"`, which promise arrow-key navigation and focus-into-menu on open, but only Escape + Tab were implemented — a keyboard/AT user gets a menu that doesn't behave like one.
+- root cause: reaching for the "richest-sounding" ARIA role without implementing its full keyboard model makes assistive tech announce affordances that don't exist — a promise the code doesn't keep (same honesty family as L-011).
+- rule: pick the ARIA pattern whose contract you actually implement — a simple disclosure (`aria-haspopup`/`aria-expanded` + Tab-navigable buttons + Escape) is correct and honest for a small popover; only use `role="menu"`/`listbox` if you implement their keyboard model (arrow keys, Home/End, focus management). Cross-project: applies to any custom widget with ARIA roles.
+
+## L-014 — A broad `except Exception` over a provider call swallows control-flow signals
+- status: active
+- hits: 1
+- dates: 2026-07-21
+- surface: tcw-backend (agents / providers / any control-flow exception)
+- symptom: spec 034's new middle-step methods wrapped `provider.generate()` in `try/except Exception → static fallback`. In auto mode `AutoFallbackProvider` raises `ProviderSwitch` (a control signal, not an error) on a primary quota hit; the broad catch swallowed it, so the step degraded to canned static text instead of retrying on the healthy fallback, AND consumed the one-shot `_switched` flag so no `provider_switch` event fired for the rest of the request. /code-review (high) caught it; unit tests had missed it because they raised a plain quota-worded RuntimeError, never a real `ProviderSwitch`.
+- root cause: `ProviderSwitch` is a control-flow sentinel exception, but `except Exception` cannot tell a control signal from a real failure — it treats "please switch and retry" as "this failed, give up." Any broad catch sitting above a call that raises sentinel exceptions silently eats the signal.
+- rule: when an `except Exception` fallback sits over a provider/call that can raise a control-flow signal (`ProviderSwitch` or any sentinel), catch and re-raise the signal FIRST (`except ProviderSwitch: raise`) before the generic handler; the caller owns the signal (yield the event + retry on the switched provider, mirroring the main loop). And test the real sentinel path, not a look-alike error. Cross-project: applies to any system that uses exceptions for control flow (retry / failover / pagination sentinels).
+
+## L-015 — Platform routing semantics must be probe-verified; read first-deploy build logs for warnings
+- status: active
+- hits: 1
+- dates: 2026-08-02
+- surface: tcw-cloud-infra / any PaaS deploy (spec 035 slice 4)
+- symptom: first real backend deploy to Vercel 404'd EVERY route (even FastAPI's own /docs) while the CORS middleware answered — the `vercel.json` rewrite pattern copied from the working slice-1 spike delivered the rewrite DESTINATION path (`/api/index`) to the app instead of the original request path.
+- root cause: Vercel changed rewrite semantics for backend-framework projects; the change was announced only as a WARNING inside the build log, and a config pattern that passed in a prior spike carried a silent behavioral assumption into the real deploy. The fix (zero-config FastAPI detection + root `main.py`, no rewrites) was in the same build log's vocabulary.
+- rule: every platform behavior a deploy depends on (path routing, streaming, header handling) gets verified by the smallest possible probe against the real platform BEFORE building on it, and the FIRST deploy's full build log is read for warnings before debugging anything else — the sentence explaining the failure is usually already printed there. Cross-project: applies to any managed platform.
+
+## L-017 — Verify a property by its behavior, not by grepping for a string in a build artifact
+- status: active
+- hits: 1
+- dates: 2026-08-13
+- surface: harness Phase 6 / tcw-cloud-infra / any deploy verification
+- symptom: spec 038 produced two false NEGATIVES in a row. (1) After writing four env vars to Vercel, comparing them against the local `.env` reported `matches local: NO` for all three — because `vercel env pull` writes the literal placeholder `"[SENSITIVE]"` for encrypted variables, so the comparison could never succeed. (2) Grepping 12 `/_next/static/chunks/*.js` files from the production login page for the Supabase project ref reported `NO`, suggesting the build had shipped without its config. Both looked like real deploy failures; both were sound systems and broken measurements.
+- root cause: the property ("this value reached the deployed artifact") was probed by searching for a string inside an artifact the toolchain is free to mask, minify, split, or relocate. A grep over build output measures the *shape of the toolchain*, not the property. Both times the behavioral probe settled it instantly and unambiguously: a 401-vs-503 discriminator deliberately built into the auth dependency proved the backend variable was set, and intercepting the deployed page's real outbound request proved the frontend variable was inlined AND pointed at the right project.
+- rule: to verify that configuration reached a deployment, exercise the behavior it controls and read the response — never assert on the presence of a substring in a built bundle, a pulled env file, or any other toolchain-transformed artifact. Where possible, design the code so that the two failure modes answer differently (missing config → 503, bad credential → 401), which turns one cheap request into a decisive probe. A negative from a string search is a hypothesis, not a finding; confirm it behaviorally before reporting it. Cross-project: applies to any deploy verification.
+
+## L-018 — A redirect/path guard must allow-list the accepted shape, not deny known-bad prefixes
+- status: active
+- hits: 1
+- dates: 2026-08-13
+- surface: tcw-frontend (auth) / any user-supplied redirect or path
+- symptom: spec 038's `safeRedirect` rejected `//evil.com` and every absolute URL, and a browser test against `//evil.com` passed — but `/\evil.com` sailed through, because the guard only denied a literal `//` prefix. Browsers normalise the backslash and treat `/\` as scheme-relative, so the crafted sign-in link `/login?redirect=/\evil.com` would have bounced the user off-origin after authenticating. Caught in the Phase 7 security gate, not by the earlier browser test — which had passed precisely because it exercised the one vector the guard did handle.
+- root cause: the guard enumerated bad inputs instead of describing good ones. A denylist is only as complete as the author's knowledge of encoding quirks, and it fails toward the attacker; an allow-list fails toward the user. The browser test then created false confidence by testing the vector that inspired the code rather than the vectors that defeat it — the same self-confirmation failure as L-016.
+- rule: for any guard over user-supplied paths, URLs, or identifiers, match a positive pattern for what is acceptable (`/^\/(?![/\\])[^\s]*$/` for a same-origin path) rather than rejecting known-bad prefixes, and test it with a table of vectors that includes at minimum protocol-relative `//`, backslash `/\`, absolute URLs, scheme prefixes such as `javascript:`, whitespace, and empty/null. Cross-project: applies to redirects, path joins, and any allow/deny decision on untrusted strings.
+
+## L-016 — A testing.md method must be able to FAIL under the failure mode it guards
+- status: active                <!-- hits >= 2: promotion proposed to user (spec 036 report) -->
+- hits: 2
+- dates: 2026-08-02, 2026-08-11 (spec 036: the `core/gcs.py` → `core/object_store.py` rename criteria used "the six importers import cleanly" as proof of a correct rename. Import only resolves the `import` line; a missed `gcs.` call site inside a function body raises `NameError` only when that line executes, and the crawl executes it once a day. Caught while explaining the risk to the user, BEFORE implementing — added three criteria that actually execute the call sites: a repo-wide `grep "gcs"` returning zero, `list_slugs` run for all six sources, and `inspect.getsource(save_post)` asserted clean. Same root cause: the method was written from "how do I see it work" rather than "what wrong implementation must this go red on")
+- surface: harness Phase 2 (testing.md authoring) / any spec
+- symptom: spec 035 slice 3's original criterion "two curl calls against local compose share history" would have PASSED with the old in-memory store too — one warm process serves both calls, so the method could not falsify the very property (cross-instance survival) it claimed to verify. Caught at execution time and strengthened to write-in-process-A / read-in-fresh-process-B.
+- root cause: the method was written from the happy path ("how do I see it work") instead of from the failure mode ("what wrong implementation must this go red on").
+- rule: when writing a testing.md method, name the failure mode it must distinguish and mentally kill the property — if the method still passes, it is not a method. Same honesty family as L-006/L-011. Cross-project: applies to any verify-then-report loop.

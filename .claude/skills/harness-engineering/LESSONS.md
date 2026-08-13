@@ -149,6 +149,24 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - root cause: Vercel changed rewrite semantics for backend-framework projects; the change was announced only as a WARNING inside the build log, and a config pattern that passed in a prior spike carried a silent behavioral assumption into the real deploy. The fix (zero-config FastAPI detection + root `main.py`, no rewrites) was in the same build log's vocabulary.
 - rule: every platform behavior a deploy depends on (path routing, streaming, header handling) gets verified by the smallest possible probe against the real platform BEFORE building on it, and the FIRST deploy's full build log is read for warnings before debugging anything else — the sentence explaining the failure is usually already printed there. Cross-project: applies to any managed platform.
 
+## L-017 — Verify a property by its behavior, not by grepping for a string in a build artifact
+- status: active
+- hits: 1
+- dates: 2026-08-13
+- surface: harness Phase 6 / tcw-cloud-infra / any deploy verification
+- symptom: spec 038 produced two false NEGATIVES in a row. (1) After writing four env vars to Vercel, comparing them against the local `.env` reported `matches local: NO` for all three — because `vercel env pull` writes the literal placeholder `"[SENSITIVE]"` for encrypted variables, so the comparison could never succeed. (2) Grepping 12 `/_next/static/chunks/*.js` files from the production login page for the Supabase project ref reported `NO`, suggesting the build had shipped without its config. Both looked like real deploy failures; both were sound systems and broken measurements.
+- root cause: the property ("this value reached the deployed artifact") was probed by searching for a string inside an artifact the toolchain is free to mask, minify, split, or relocate. A grep over build output measures the *shape of the toolchain*, not the property. Both times the behavioral probe settled it instantly and unambiguously: a 401-vs-503 discriminator deliberately built into the auth dependency proved the backend variable was set, and intercepting the deployed page's real outbound request proved the frontend variable was inlined AND pointed at the right project.
+- rule: to verify that configuration reached a deployment, exercise the behavior it controls and read the response — never assert on the presence of a substring in a built bundle, a pulled env file, or any other toolchain-transformed artifact. Where possible, design the code so that the two failure modes answer differently (missing config → 503, bad credential → 401), which turns one cheap request into a decisive probe. A negative from a string search is a hypothesis, not a finding; confirm it behaviorally before reporting it. Cross-project: applies to any deploy verification.
+
+## L-018 — A redirect/path guard must allow-list the accepted shape, not deny known-bad prefixes
+- status: active
+- hits: 1
+- dates: 2026-08-13
+- surface: tcw-frontend (auth) / any user-supplied redirect or path
+- symptom: spec 038's `safeRedirect` rejected `//evil.com` and every absolute URL, and a browser test against `//evil.com` passed — but `/\evil.com` sailed through, because the guard only denied a literal `//` prefix. Browsers normalise the backslash and treat `/\` as scheme-relative, so the crafted sign-in link `/login?redirect=/\evil.com` would have bounced the user off-origin after authenticating. Caught in the Phase 7 security gate, not by the earlier browser test — which had passed precisely because it exercised the one vector the guard did handle.
+- root cause: the guard enumerated bad inputs instead of describing good ones. A denylist is only as complete as the author's knowledge of encoding quirks, and it fails toward the attacker; an allow-list fails toward the user. The browser test then created false confidence by testing the vector that inspired the code rather than the vectors that defeat it — the same self-confirmation failure as L-016.
+- rule: for any guard over user-supplied paths, URLs, or identifiers, match a positive pattern for what is acceptable (`/^\/(?![/\\])[^\s]*$/` for a same-origin path) rather than rejecting known-bad prefixes, and test it with a table of vectors that includes at minimum protocol-relative `//`, backslash `/\`, absolute URLs, scheme prefixes such as `javascript:`, whitespace, and empty/null. Cross-project: applies to redirects, path joins, and any allow/deny decision on untrusted strings.
+
 ## L-016 — A testing.md method must be able to FAIL under the failure mode it guards
 - status: active                <!-- hits >= 2: promotion proposed to user (spec 036 report) -->
 - hits: 2

@@ -1,6 +1,6 @@
 # Requirement — Supabase authentication + global spend fuse
 
-- **Status:** approved <!-- draft | approved | implemented | superseded -->
+- **Status:** implemented <!-- draft | approved | implemented | superseded -->
 - **Spec:** 038-supabase-auth-rate-limit
 
 ## Problem / why now

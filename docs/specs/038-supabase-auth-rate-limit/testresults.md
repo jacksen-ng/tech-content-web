@@ -47,6 +47,28 @@ Counter tests ran against isolated `TEST-<uuid>` day-key namespaces, so the live
 for the real current day was never incremented. Those keys carry the module's normal 48h TTL and
 expire on their own.
 
+## Production verification (2026-08-13, after the first deploy of this spec)
+
+Deployed by pushing two commits to `main`; both Vercel projects built from the Git integration.
+The frontend went Ready first, which is the safe ordering — a frontend that sends an auth header
+to a backend that ignores it still works, whereas the reverse breaks every request.
+
+| Criterion | Method | Result | Evidence |
+|---|---|---|---|
+| **AC-1** unauthenticated POST to production `/chat/stream` → 401 | `curl -X POST https://tech-content-backend.vercel.app/chat/stream` | pass | `401` with `{"detail":"ログインが必要です。"}` |
+| Env var actually landed in Vercel | the 401-vs-503 discriminator built into `require_user` | pass | a missing `SUPABASE_PROJECT_URL` returns **503** by construction, so the observed **401** proves the variable is set — which mattered because Vercel masks stored values and they cannot be read back |
+| forged token vs **production** | minted an ES256 token with the project's real `kid` signed by a throwaway key, curled production | pass | `401` |
+| garbage bearer vs production | curl with `Bearer not-a-jwt` | pass | `401` |
+| public routes stay open in production | curl `/health`, `/library/sources` on the backend; `/`, `/research`, `/slide`, `/library`, `/login` on the frontend | pass | all `200` |
+| production `/workspace` gate | browser navigation | pass | redirected to `/login?redirect=/workspace` |
+| production bundle carries the Supabase config | intercepted the real outbound request from the deployed login form | pass | `https://<ref>.supabase.co/auth/v1/otp?redirect_to=https%3A%2F%2Ftech-content-frontend.vercel.app%2Fauth%2Fcallback...` — correct project **and** correct production callback |
+| first-deploy build logs read for warnings (L-015) | `vercel inspect --logs` on both deployments | pass | no warning or error lines in either; backend build 7s, deploy completed cleanly |
+
+**Still to confirm with a real production sign-in:** that `https://tech-content-frontend.vercel.app/auth/callback`
+is present in the Supabase Redirect URLs allow-list. The interception test stubbed Supabase's
+response, so it proves what the app *requests*, not what Supabase *accepts*. If the production
+URL was never added, the first real sign-in will bounce to the Site URL instead of the callback.
+
 ## Phase 7 — security gate
 
 Reviewed by reading the diff against the categories in `/security-review`, focused on the new
