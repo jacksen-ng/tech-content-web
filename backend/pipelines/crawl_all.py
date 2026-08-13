@@ -1,8 +1,12 @@
-"""Cloud Run Job entrypoint: scrape all sources and write to GCS.
+"""Local batch entrypoint: scrape all sources and write to object storage.
 
-Exits non-zero if any source crashed, so Cloud Run / GitHub Actions
-report a failed execution. Per-post body fetch failures are logged but
-do not fail the job.
+Production runs the same crawl through the `/cron/crawl` route under
+Vercel Cron; this module is the container/CLI entrypoint used by
+`docker compose` and the backend Dockerfile's default CMD.
+
+Exits non-zero if any source crashed, so a shell or CI caller reports a
+failed execution. Per-post body fetch failures are logged but do not
+fail the run.
 """
 
 import json

@@ -1,6 +1,6 @@
 # backend/
 
-This repo's Python backend. It serves **two deploy targets from one image**: the FastAPI app (Cloud Run Service `tech-content-backend`) and the daily crawler (Cloud Run Job `crawler`). Keep the `Dockerfile` default CMD as the crawler entry; override per-target.
+This repo's Python backend. It deploys to the Vercel project `tech-content-backend` via zero-config Python detection (`main.py` at the backend root re-exports the FastAPI app), and the daily crawl runs in that same app behind `/cron/crawl`, fired by Vercel Cron. The `Dockerfile` is **local-only** — Vercel does not build it; it serves `docker compose up` and `scripts/analyze.sh`.
 
 ## Subdirectory map
 
@@ -10,7 +10,7 @@ This repo's Python backend. It serves **two deploy targets from one image**: the
 | `agents/` | The 5-agent loop (Main / Content / Analysis / Knowledge / Style) + the `providers/` LLM abstraction (Gemini / OpenAI / auto-fallback) |
 | `analyzer/` | Offline deterministic feature extraction → `BlogFeatures`; style sidecars; prose narrator |
 | `chat/` | Upstash-Redis session store (JSON per session, sliding 30-min TTL; spec 035) |
-| `core/` | Cross-cutting: `config.py`, `gcs.py`, `logging.py` |
+| `core/` | Cross-cutting: `config.py`, `object_store.py` (boto3 → Cloudflare R2), `logging.py` |
 | `library/` | Post index + keyword-overlap search over the corpus |
 | `pipelines/` | Crawl orchestration entrypoints (e.g. `crawl_all`) |
 | `scraper/` | Daily crawl of the 5 locked sources (`sources/` + base mechanisms) |

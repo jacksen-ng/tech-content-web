@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from core import gcs
+from core import object_store
 from core.config import settings
 from scraper.sources.base import (
     RateLimitedError,
@@ -40,7 +40,7 @@ class AnthropicSource:
     name = "anthropic"
 
     def fetch_posts(self) -> list[RawPost]:
-        seen_slugs = gcs.list_slugs(self.name)
+        seen_slugs = object_store.list_slugs(self.name)
         posts: list[RawPost] = []
         for section in SECTIONS:
             try:

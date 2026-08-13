@@ -16,7 +16,7 @@ Routes live in `backend/api/routes/` (`health.py` / `chat.py` / `library.py`); r
 - `GET /library/posts/{source}/{slug}` — `PostDetail` with `body_md`
 - `POST /chat/stream` — SSE from the agent loop. Request: `mode: chat|draft|explore|optimize`, `web_search: bool`, optional `topic`, optional `user_profile`, optional `provider: gemini|openai|auto` (default `settings.LLM_PROVIDER_DEFAULT` = openai).
 
-Resource clients (GCS, LibraryIndex, AnalysisAgent, SessionStore, MainAgent, KnowledgeAgent) are lazily constructed behind `Depends()` in `api/deps.py` so cold starts stay cheap. Provider cache lives in `agents/providers/__init__.py::_PROVIDER_CACHE` keyed by name; the `auto` provider is built fresh per request (its `_switched` flag is per-conversation state).
+Resource clients (object store, LibraryIndex, AnalysisAgent, SessionStore, MainAgent, KnowledgeAgent) are lazily constructed behind `Depends()` in `api/deps.py` so cold starts stay cheap. Provider cache lives in `agents/providers/__init__.py::_PROVIDER_CACHE` keyed by name; the `auto` provider is built fresh per request (its `_switched` flag is per-conversation state).
 
 ## Provider abstraction (`backend/agents/providers/`)
 Agents never import an LLM SDK directly — everything goes through `LLMProvider`.

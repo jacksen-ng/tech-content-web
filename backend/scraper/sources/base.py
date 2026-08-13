@@ -34,7 +34,7 @@ import feedparser
 import httpx
 from markdownify import markdownify
 
-from core import gcs
+from core import object_store
 from core.config import settings
 
 log = logging.getLogger(__name__)
@@ -124,7 +124,7 @@ class RSSSource:
                 continue
             candidates.append((url, title, published))
 
-        seen_slugs = gcs.list_slugs(self.name)
+        seen_slugs = object_store.list_slugs(self.name)
         fresh = [c for c in candidates if default_slug_from_url(c[0]) not in seen_slugs]
         fresh = fresh[:max_articles]
         log.info(
@@ -228,7 +228,7 @@ class LlmsTxtSource:
     Subclasses set `name`, `index_url`, `url_pattern` (regex used to
     filter URLs from the index), and optionally `enabled_flag` (a
     settings attribute name) and `slug_strip_prefix_parts` (how many
-    leading path segments to drop when computing the GCS slug).
+    leading path segments to drop when computing the object slug).
 
     The stored RawPost.url is the human-readable URL (the `.md` suffix
     is stripped) so clicking the link opens the rendered docs page.
@@ -250,7 +250,7 @@ class LlmsTxtSource:
             log.warning(f"{self.name}: index fetch failed: {exc}")
             return []
 
-        seen_slugs = gcs.list_slugs(self.name)
+        seen_slugs = object_store.list_slugs(self.name)
         fresh = [(t, u) for t, u in entries if self._slug_for(u) not in seen_slugs]
         log.info(
             f"{self.name}: index has {len(entries)} entries, "
@@ -357,7 +357,7 @@ class SitemapSource:
             return []
         urls = urls[: self.max_articles]
 
-        seen_slugs = gcs.list_slugs(self.name)
+        seen_slugs = object_store.list_slugs(self.name)
         fresh = [u for u in urls if self._slug_for(u) not in seen_slugs]
         log.info(
             f"{self.name}: sitemap discovered {len(urls)} URLs (capped at {self.max_articles}), "

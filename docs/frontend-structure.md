@@ -7,7 +7,7 @@
 
 ## 0. One-paragraph summary
 
-A **Next.js 16 (App Router) + React 19 + TypeScript 5 + Tailwind v4** SPA-style app. Product name **Tech Content**. UI is **Japanese-only** in v1 (single locale, no i18n framework). Single page: the workspace. It calls **FastAPI directly over SSE** for chat token streaming — no Next.js API routes, no BFF. Deployed to **Cloud Run** as a containerized Node server, co-located with the FastAPI backend in `asia-northeast1`. The `design_code/editorial-ink/` prototype (Vite + Express + Gemini, English UI) is a visual reference only; its server-side wiring and English copy are **not** carried over.
+A **Next.js 16 (App Router) + React 19 + TypeScript 5 + Tailwind v4** SPA-style app. Product name **Tech Content**. UI is **Japanese-only** in v1 (single locale, no i18n framework). Single page: the workspace. It calls **FastAPI directly over SSE** for chat token streaming — no Next.js API routes, no BFF. Deployed to **Vercel**, co-located with the FastAPI backend in `hnd1` (Tokyo). The `design_code/editorial-ink/` prototype (Vite + Express + Gemini, English UI) is a visual reference only; its server-side wiring and English copy are **not** carried over.
 
 ---
 
@@ -15,7 +15,7 @@ A **Next.js 16 (App Router) + React 19 + TypeScript 5 + Tailwind v4** SPA-style 
 
 | Layer | Choice | Why not the alternative |
 |---|---|---|
-| Framework | Next.js 16 App Router | Vite was the prototype; dropped because Next.js gives routing, server components, fonts, and Cloud Run-friendly Node runtime in one package — fewer moving parts than Vite + custom Express |
+| Framework | Next.js 16 App Router | Vite was the prototype; dropped because Next.js gives routing, server components, fonts, and serverless-friendly Node runtime in one package — fewer moving parts than Vite + custom Express |
 | UI runtime | React 19 | Locked by Next.js 16 |
 | Language | TypeScript 5 | Required by `CLAUDE.md` §8 + §10 conventions |
 | Styling | Tailwind v4 (CSS-first `@theme`) | v4's CSS-native `@theme` block matches the prototype and removes the `tailwind.config.ts` JS layer |
@@ -24,7 +24,7 @@ A **Next.js 16 (App Router) + React 19 + TypeScript 5 + Tailwind v4** SPA-style 
 | Motion | `motion` (`motion/react`) | Matches prototype; required for `layoutId` underline + `AnimatePresence` swaps in `frontend-design.md` §5 |
 | Backend transport | `fetch` + `ReadableStream` (manual SSE parse) | `EventSource` is GET-only; chat requests are POST with a body. Manual parsing is ~30 lines and avoids a dep |
 | State | React `useState` / `useReducer` only in v1 | No Zustand/Redux/Jotai. Single page, single conversation, no cross-route state — anything heavier is premature |
-| Deployment | Cloud Run (Node runtime, Next.js standalone output) | `CLAUDE.md` §9 locks this. Static export was considered but the App Router's server components want a Node runtime |
+| Deployment | Vercel (Next.js native build) | `CLAUDE.md` §9 locks this. Static export was considered but the App Router's server components want a Node runtime |
 
 Hard avoid for v1 (mirrors backend doc §8 stance):
 - Component libraries (Radix, shadcn, MUI) — the design is small, custom, and monochrome; an off-the-shelf system adds CSS surface area for no payoff
@@ -79,11 +79,11 @@ frontend/
 │   ├── useChatStream.ts         # SSE streaming hook (calls lib/api + lib/sse)
 │   └── useStageMachine.ts       # Gather → Intent → Draft reducer
 ├── public/
-├── next.config.ts               # output: 'standalone' for Cloud Run
+├── next.config.ts               # output: 'standalone' for the local Docker image
 ├── postcss.config.mjs           # Tailwind v4 plugin
 ├── tsconfig.json
 ├── package.json
-├── Dockerfile                   # Multi-stage build for Cloud Run
+├── Dockerfile                   # Multi-stage build; local-only, Vercel builds natively
 └── .env.example                 # NEXT_PUBLIC_API_URL
 ```
 
@@ -122,7 +122,7 @@ sequenceDiagram
     participant H as hooks/useChatStream
     participant A as lib/api.ts
     participant S as lib/sse.ts
-    participant F as FastAPI /chat (Cloud Run)
+    participant F as FastAPI /chat (Vercel)
 
     U->>C: submit prompt
     C->>H: chat({prompt, stage, context})
@@ -168,7 +168,7 @@ Hard rule: **never invent a numerical Finding on the frontend** (`CLAUDE.md` §1
 
 | Var | Where | Value | Notes |
 |---|---|---|---|
-| `NEXT_PUBLIC_API_URL` | Build-time | e.g. `https://api-tech-content-web-xxx.a.run.app` | Embedded into the bundle. Public by definition — never put a secret here |
+| `NEXT_PUBLIC_API_URL` | Build-time | `https://tech-content-backend.vercel.app` | Embedded into the bundle. Public by definition — never put a secret here |
 
 That is the entire env surface in v1. The Gemini key lives only on the FastAPI side (`CLAUDE.md` §9, backend doc §9). The frontend container **must never** see it.
 
@@ -197,17 +197,15 @@ npm run start        # node .next/standalone/server.js
 
 `output: 'standalone'` in `next.config.ts` makes Next.js emit a self-contained server in `.next/standalone/`. This is the artifact the Docker image copies. No need to ship `node_modules` into the container.
 
-### 7.3 Deploy (Cloud Run)
+### 7.3 Deploy (Vercel)
 
-- Multi-stage Dockerfile: builder stage runs `npm ci && npm run build`; runtime stage copies `.next/standalone/`, `.next/static/`, and `public/`
-- Listen on `process.env.PORT` (Next.js standalone honors this automatically)
-- `min_instances=1` during demo windows with the advisor (cold start of Next.js + React 19 is non-trivial)
-- Region `asia-northeast1` (Tokyo), matching the backend
-- CI/CD: Cloud Build is the current default (`CLAUDE.md` §11.4 — undecided, but defaulted there)
+- Vercel project `tech-content-frontend`, region `hnd1` (Tokyo), matching the backend
+- CI/CD is the **Vercel Git integration** — a push builds and deploys; there is no workflow file
+- Vercel builds the Next.js app natively; the multi-stage `Dockerfile` is **local-only** (it serves `docker compose up`) and is not the deploy artifact
+- `NEXT_PUBLIC_API_URL` is set as a Vercel project environment variable at build time
 
-Cloud Run constraints mirror the backend doc:
-- Stateless container — no writes to disk that need to survive a restart
-- `$PORT` is injected — never hardcode
+Serverless constraints mirror the backend doc:
+- Stateless — no writes to disk that need to survive an invocation
 - Cold-start sensitivity is bigger for the Node runtime than for FastAPI; lean toward smaller deps
 
 ---
@@ -240,12 +238,12 @@ Cross-reference to `CLAUDE.md` §9 and `backend-structure.md` §9:
 
 | Concern | Frontend | Backend |
 |---|---|---|
-| Runtime | Cloud Run (Node, Next.js standalone) | Cloud Run (Python, FastAPI) |
-| Region | `asia-northeast1` | `asia-northeast1` |
-| Secrets | None (only `NEXT_PUBLIC_*`) | Secret Manager (Gemini, Serper) |
-| Persistence | None | GCS bucket |
-| Cold-start mitigation | `min_instances=1` during demos | Lazy init + same `min_instances=1` |
-| CI/CD | Cloud Build (default, see `CLAUDE.md` §11.4) | Same |
+| Runtime | Vercel (Node, Next.js) | Vercel (Python, FastAPI) |
+| Region | `hnd1` (Tokyo) | `hnd1` (Tokyo) |
+| Secrets | None (only `NEXT_PUBLIC_*`) | Vercel project env vars |
+| Persistence | None | Cloudflare R2 objects + Upstash Redis sessions |
+| Cold-start mitigation | Lean deps | Lazy init behind `Depends()` |
+| CI/CD | Vercel Git integration | Same |
 
 ---
 
@@ -258,8 +256,8 @@ Cross-reference to `CLAUDE.md` §9 and `backend-structure.md` §9:
 | 3 | API client codegen | Hand-typed in `lib/types.ts` | Endpoint count > 5 or types drift between FE and BE in PR review |
 | 4 | State library | None — local `useState` / `useReducer` only, even with `/library` and `/style-guide` added (those pages hold no shared state) | Needing cross-route or cross-component state that survives navigation |
 | 5 | Auth in front of the demo | None | Advisor asks for it, or accidentally-public URL becomes a cost concern |
-| 6 | Session persistence | In-memory only | Users complain about losing drafts on refresh |
-| 7 | CI/CD pipeline | Cloud Build default | `CLAUDE.md` §11.4 is unresolved — same open question as backend |
+| 6 | Session persistence | Backend sessions live in Upstash Redis (spec 035); the editor draft itself is still client-side only | Users complain about losing drafts on refresh |
+| 7 | CI/CD pipeline | **Resolved** — the Vercel Git integration (spec 035) | — |
 
 ---
 

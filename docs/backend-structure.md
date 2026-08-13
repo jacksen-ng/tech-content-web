@@ -3,6 +3,17 @@
 > Internal dev doc. For future-me: open this file and you should be able to recall, within 5 minutes, how the backend is organized, how data flows, and where every module boundary lives.
 > Architectural rationale lives in `CLAUDE.md` §8/§9. This file only answers "where does code go, how does data move, what do modules promise each other."
 
+> **⚠ Accuracy warning — this doc has drifted from the code (verified 2026-08-11).** Spec 036
+> corrected its *deployment* and *dependency* sections (§8, §9, §11) for the move off GCP, but
+> the rest still describes an earlier design. Verified missing from `backend/` today:
+> `app.py`, `core/gemini.py`, `skills/` (the whole skill-pack mechanism), `chat/orchestrator.py`,
+> `chat/routes.py`, `chat/gemini_client.py`, `search/cache.py`. The live backend instead has
+> `agents/` (the 5-agent loop), `api/` (routes + schemas + deps), `library/`, and a
+> `chat/session_store.py` backed by Upstash Redis. The tree in §1, the flows in §3/§4, and the
+> layout in §5 (which still says GCS) should be read as historical design intent, not as a map
+> of the current code. **Ground yourself in the code or the `tcw-backend` / `tcw-data-knowledge`
+> skills before trusting anything below.** Rewriting this file is its own task.
+
 ---
 
 ## 0. One-paragraph summary
@@ -76,7 +87,7 @@ backend/
 
 ```mermaid
 flowchart LR
-    Cron[Cloud Scheduler] --> P1[pipelines/crawl_all.py]
+    Cron[Vercel Cron] --> P1[pipelines/crawl_all.py]
     P1 --> R[scraper/runner.py]
     R --> S1[sources/anthropic]
     R --> S2[sources/openai]
@@ -185,7 +196,7 @@ The date segment in `raw-blogs/` paths is the **scrape date** (when the runner s
 }
 ```
 
-**Why partition raw-blogs by date**: makes `gsutil ls` ergonomic for debugging ("what did we scrape on this day?") and makes time-windowed backfills straightforward.
+**Why partition raw-blogs by date**: makes prefix listing ergonomic for debugging ("what did we scrape on this day?") and makes time-windowed backfills straightforward.
 
 ---
 
@@ -309,7 +320,8 @@ class SearchCache:
 |---|---|---|
 | `fastapi` | `app.py`, `chat/routes.py` | Required for SSE streaming |
 | `pydantic-settings` | `core/config.py` | Replaces hand-rolled `os.environ` |
-| `google-cloud-storage` | `core/gcs.py` | GCS SDK |
+| `boto3` | `core/object_store.py` | S3-compatible SDK; the store is Cloudflare R2 |
+| `upstash-redis` | `chat/session_store.py` | REST client for the session store |
 | `google-genai` | `core/gemini.py` | New Gemini SDK (not legacy vertexai) |
 | `httpx` | `search/client.py`, `scraper/sources/*` | Async HTTP |
 | `feedparser` | `scraper/sources/openai.py`, `deepmind.py` | RSS parsing (carried over from ai-news) |
@@ -325,11 +337,13 @@ class SearchCache:
 
 Cross-reference to `CLAUDE.md` §9:
 
-- `backend/app.py` → Cloud Run service (online)
-- `pipelines/crawl_all.py`, `pipelines/rebuild_knowledge.py` → Cloud Run Jobs triggered by Cloud Scheduler (offline)
-- GCS bucket → `tech-content-web-{env}`
-- Gemini key, Serper key → Secret Manager, injected as env vars at deploy time
-- Cloud SQL → **not required in v1**; all persistence lives in GCS files. Introduce only when conversation history or user state demands it.
+- The FastAPI app → Vercel project `tech-content-backend`, zero-config Python detection via `backend/main.py` (online)
+- The daily crawl → the `/cron/crawl` route in that same app, fired by Vercel Cron at `0 23 * * *` UTC and authenticated with `CRON_SECRET`. `pipelines/crawl_all.py` remains the local/CLI entrypoint for the same work
+- `pipelines/rebuild_knowledge.py` → run on demand via `scripts/analyze.sh` (offline, local)
+- Object storage → Cloudflare R2 bucket `tech-content-web-raw`, reached over the S3 API with `S3_*` credentials
+- Sessions → Upstash Redis
+- API keys → Vercel project environment variables, injected at container start
+- Relational DB → **not required in v1**; persistence is R2 objects plus Redis sessions. Introduce only when user state demands it (see the `tcw-db` skill — the engine choice is open).
 
 ---
 
@@ -339,8 +353,8 @@ Cross-reference to `CLAUDE.md` §9:
 |---|---|---|---|
 | 1 | Auto-sync `knowledge-reports/` → `skills/packs/` | Manual | Report count > 20 makes manual curation impractical |
 | 2 | Serper cache TTL | Default 7 days | Reports of "stale-but-cached" answers |
-| 3 | Gemini long-context slicing strategy | Single shot, no slicing | Request exceeds 1M tokens, or latency breaches Cloud Run timeout |
-| 4 | Offline trigger | Cloud Scheduler + Cloud Run Job | Job dependencies grow; consider Workflows |
+| 3 | Gemini long-context slicing strategy | Single shot, no slicing | Request exceeds 1M tokens, or latency breaches the serverless function timeout |
+| 4 | Offline trigger | Vercel Cron hitting `/cron/crawl` | Job dependencies grow; consider a queue / workflow runner |
 | 5 | A scraper breaks due to upstream redesign | Each source fails independently and is skipped | `sources/base.py` wraps every fetch in try/log/skip |
 | 6 | Skill in-memory cache | Off in v1 | Skill load latency p99 > 100ms |
 
@@ -348,7 +362,9 @@ Cross-reference to `CLAUDE.md` §9:
 
 ## 11. Provenance / borrowed implementations
 
-Several modules port code from the author's earlier project at `~/Documents/GitHub/ai-news` (an AWS-based AI news scraper: EventBridge + Lambda + S3). The architectural pattern translates almost 1:1 onto GCP (Cloud Scheduler + Cloud Run Job + GCS), and most of the scraping business logic is portable.
+Several modules port code from the author's earlier project at `~/Documents/GitHub/ai-news` (an AWS-based AI news scraper: EventBridge + Lambda + S3). Most of the scraping business logic was portable.
+
+Note the round trip: this repo originally translated that AWS pattern onto GCP (Cloud Scheduler + Cloud Run Job + GCS), then spec 035 moved to Vercel + Cloudflare R2. Because R2 speaks the S3 API, the storage layer is back on `boto3` — closer to the `ai-news` original than the intermediate GCP version was.
 
 **Reused components and their origins**:
 
@@ -357,24 +373,24 @@ Several modules port code from the author's earlier project at `~/Documents/GitH
 | `scraper/sources/base.py` (`RawPost`, `Source`) | `src/sources/base.py` (`Article`, `BaseSource`) | Rename, add `body_md` and `scraped_at` fields |
 | `scraper/sources/anthropic.py` | `src/sources/anthropic.py` | Near-identical; ensure body capture in same pass |
 | `scraper/sources/openai.py`, `deepmind.py` | `src/sources/rss_source.py` (one generic RSS source, split per-publisher here) | Split into two files; add per-item body fetch + markdownify |
-| `scraper/storage.py` | `src/news_cache.py` | Replace `boto3` S3 calls with `google-cloud-storage` equivalents |
+| `scraper/storage.py` | `src/news_cache.py` | Keeps `boto3`; points at the R2 S3 endpoint via `core/object_store.py` |
 | `pipelines/crawl_all.py` | `src/handler.py` (orchestration loop only) | Drop email / SES / summarizer / dedup branches |
 
 **Deliberately not borrowed**:
 
-- `ai-news/src/dedup.py` — that project dedupes URLs to avoid re-emailing the same article. Here, every scrape run overwrites the target key in GCS (`upload_from_string` is atomic, so it's equivalent to "delete then create"). No separate dedup state needed; the most recent scrape always wins.
+- `ai-news/src/dedup.py` — that project dedupes URLs to avoid re-emailing the same article. Here, every scrape run overwrites the target key in object storage (`upload_from_string` is atomic, so it's equivalent to "delete then create"). No separate dedup state needed; the most recent scrape always wins.
 - `ai-news/src/summarizer.py` — generates a daily Gemini briefing for email. Different purpose from this repo's `analyzer/` (structural feature extraction).
 - `ai-news/src/email_sender.py`, `users.py`, `api/` — email, user accounts, subscription HTTP API. All out of scope.
 
 **Deployment translation**:
 
-| AWS (ai-news) | GCP (this repo) |
+| AWS (ai-news) | This repo (Vercel + Cloudflare) |
 |---|---|
-| EventBridge cron rule | Cloud Scheduler job (same cron syntax) |
-| Lambda function | Cloud Run Job (same container as the main app) |
-| S3 bucket | GCS bucket |
-| SAM `template.yaml` | `gcloud run jobs create` + `gcloud scheduler jobs create` |
-| `boto3` | `google-cloud-storage` |
+| EventBridge cron rule | Vercel Cron entry in `backend/vercel.json` (same cron syntax) |
+| Lambda function | the `/cron/crawl` route in the same FastAPI app |
+| S3 bucket | Cloudflare R2 bucket (S3 API) |
+| SAM `template.yaml` | `backend/vercel.json` + the Vercel Git integration |
+| `boto3` | `boto3` (unchanged — R2 speaks S3) |
 
 ---
 

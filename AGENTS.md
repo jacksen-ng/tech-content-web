@@ -13,14 +13,14 @@ Thin context guide for `tech-content-web`. This file holds only the **always-on 
 | Any non-trivial feature / change / multi-step task (entry point) | **harness-engineering** |
 | UI, chat workspace, Markdown editor, streaming render, onboarding, `frontend/**` | **tcw-frontend** |
 | FastAPI routes, the 5-agent loop, provider abstraction, tools/gating, grounding gate, `backend/agents`,`backend/api`,`backend/chat` | **tcw-backend** |
-| Cloud Run, deploy workflows, CORS, GCS, Secret Manager, crawler Job, `.github/workflows`, `scripts/` | **tcw-cloud-infra** |
-| Data sources, crawler, GCS raw layout, analyzer / `BlogFeatures`, 3-axis quality construct | **tcw-data-knowledge** |
+| Vercel projects, deploys, Vercel Cron, CORS, R2 object storage, Upstash sessions, env vars, `backend/vercel.json`, `scripts/` | **tcw-cloud-infra** |
+| Data sources, crawler, R2 raw layout, analyzer / `BlogFeatures`, 3-axis quality construct | **tcw-data-knowledge** |
 | Relational persistence (deferred — load only when DB work is actually requested) | **tcw-db** |
 | Qiita likes-variance research sub-project — **local-only, phase-gated, never deployed**, `qiita-ai-coding-analysis/**` | self-contained — see its `README.md` (no skill) |
 
 Reuse existing skills for the gate phase: `/code-review`, `/security-review`, `/verify`, `/run`, `/git-commit`, `/vibe-coding`.
 
-Reference docs (deeper than the skills): `docs/backend-structure.md`, `docs/api-chat-plan.md`, `docs/deployment-gcp.md`.
+Reference docs (deeper than the skills): `docs/backend-structure.md`, `docs/api-chat-plan.md`.
 
 `qiita-ai-coding-analysis/` is a **local-only** research sub-project (replicates the advisor's Qiita likes-variance hierarchical regression in the AI-coding niche; runs in Docker, statsmodels-fixed, phase-gated — stop and report after each phase). It is **not a deploy target** — no CI `paths` filter matches it, so keep it that way — and its `data/` (raw Qiita text + derived `features.csv` / `sample_frame.json`) **stays local, never committed**. Its written *findings* (`reports/results.md`) feed the backend content prompts as qualitative, number-free Japanese text only (see §8); **no code or data from the sub-project is imported** (spec 001).
 
@@ -30,7 +30,7 @@ Reference docs (deeper than the skills): `docs/backend-structure.md`, `docs/api-
 
 ## 1. What this repo is (one paragraph)
 
-`tech-content-web` is a web-based chatbot that helps technical writers produce higher-engagement AI-coding articles in a deliberately narrow domain. It runs its own scraping, analysis, and orchestration backend. The sibling repo `tech-content-analysis` is **independent** and out of scope. The immediate goal is a **deployable demo** the author's thesis advisor and seminar juniors can try in a browser — UX polish beats feature breadth. North star: "professor opens the URL and gets it within 30 seconds." (Current shape: backend FastAPI + SSE chat live on Cloud Run; frontend two-column guided-writing workspace with a Markdown editor; details in tcw-frontend / tcw-backend / tcw-cloud-infra.)
+`tech-content-web` is a web-based chatbot that helps technical writers produce higher-engagement AI-coding articles in a deliberately narrow domain. It runs its own scraping, analysis, and orchestration backend. The sibling repo `tech-content-analysis` is **independent** and out of scope. The immediate goal is a **deployable demo** the author's thesis advisor and seminar juniors can try in a browser — UX polish beats feature breadth. North star: "professor opens the URL and gets it within 30 seconds." (Current shape: backend FastAPI + SSE chat live on Vercel, with the corpus in Cloudflare R2 and sessions in Upstash Redis; frontend two-column guided-writing workspace with a Markdown editor; details in tcw-frontend / tcw-backend / tcw-cloud-infra.)
 
 Current guided-writing workflow:
 - **Improve existing content**: user pastes an existing draft, the AI analyzes missing brief fields, asks only for necessary information, proposes improvements, generates an improved Markdown version, and leaves the user in the editor for apply / regenerate / manual editing.
@@ -59,7 +59,9 @@ If a request, prompt, or dataset extension drifts outside this vertical, **flag 
 | Seminar juniors | Whether it's useful for their own AI-coding writing | Onboarding < 1 minute; output must feel concretely better than plain ChatGPT |
 | The author (dogfood) | Content they'd actually publish | Respect author voice; don't flatten into generic LLM prose |
 
-No signup walls, no API-key prompts, no "configure your data sources" screens in v1. Sane defaults; type a topic, get useful output.
+No API-key prompts, no "configure your data sources" screens in v1. Sane defaults; type a topic, get useful output.
+
+**Sign-in is scoped to the generation surface only (spec 038).** The public pages — `/`, `/research`, `/slide`, `/library` — stay open to anyone with the URL, which is what keeps the "professor opens the URL and gets it within 30 seconds" north star intact. Only `/workspace` requires a Supabase magic-link sign-in, because it is the one surface that spends the author's own OpenAI / Anthropic keys. Signup is open: anyone with a working inbox can sign in, and spend is bounded by a global daily fuse rather than by an invite list. Do not extend the wall to any public page without reopening this decision.
 
 ---
 
@@ -108,7 +110,7 @@ For these, propose 2–3 options with tradeoffs and wait for direction:
 1. **Performance-Prediction thesis position** — case A (drop Performance from the quality definition, keep as post-hoc validation only) vs case B (keep as a third axis with explicit "prediction not measurement" framing). UI implications differ — don't render assuming either is settled.
 2. **Audience-Fit target** — currently self-declared `UserProfile.level` from onboarding. The thesis acknowledges it should eventually be "implied audience extracted from the article's opening." Self-declared is fine for v1; flag if implementing the extracted version.
 
-Settled decisions (6 locked data sources, daily 23:00 UTC crawl, GitHub Actions + SA-key CI, FastAPI + SSE + in-memory sessions, CriticalAgent deferred, KnowledgeAgent + Grounding Gate, StyleAgent sidecars, multi-provider abstraction, AI-proposed guided writing flow with brief suggestions and outline confirmation, silent internal prompts with action-specific loading states, Qiita-study engagement levers wired into the content prompts as prompt-only, number-free, associational Japanese editorial heuristics with **no visible engagement-scoring surface** — rendering one reopens §8.1, Cloud Run deploy, per-target workflow split, CORS lockdown) are documented in their respective skills and in git history — don't reopen them without cause.
+Settled decisions (6 locked data sources, daily 23:00 UTC crawl, FastAPI + SSE, CriticalAgent deferred, KnowledgeAgent + Grounding Gate, StyleAgent sidecars, multi-provider abstraction, AI-proposed guided writing flow with brief suggestions and outline confirmation, silent internal prompts with action-specific loading states, Qiita-study engagement levers wired into the content prompts as prompt-only, number-free, associational Japanese editorial heuristics with **no visible engagement-scoring surface** — rendering one reopens §8.1, Vercel deploy via the Git integration with Vercel Cron for the daily crawl, Cloudflare R2 for the corpus, Upstash Redis for sessions (spec 035 — it superseded the earlier Cloud Run deploy, per-target GitHub Actions workflow split and SA-key CI; spec 036 removed the residue), CORS lockdown) are documented in their respective skills and in git history — don't reopen them without cause.
 
 ---
 

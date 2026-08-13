@@ -1,6 +1,6 @@
 # frontend/
 
-The web app: **Next.js 16 + React 19 + TypeScript 5 + Tailwind v4**. Four surfaces — the public **marketing homepage** (`/`) and **research page** (`/research`, thesis positioning, no AppShell chrome), the guided-writing chat **workspace** (`/workspace`, left conversation column + right editable Markdown editor), and the **Library** page (real GCS data, rendered as a client component). A presentation deck lives at `/slide`. Deployed as Cloud Run Service `tech-content-frontend`, built with `NEXT_PUBLIC_API_URL` pointing at the backend.
+The web app: **Next.js 16 + React 19 + TypeScript 5 + Tailwind v4**. Four surfaces — the public **marketing homepage** (`/`) and **research page** (`/research`, thesis positioning, no AppShell chrome), the guided-writing chat **workspace** (`/workspace`, left conversation column + right editable Markdown editor), and the **Library** page (real corpus data from Cloudflare R2 via the backend, rendered as a client component). A presentation deck lives at `/slide`. Deployed as the Vercel project `tech-content-frontend`, built with `NEXT_PUBLIC_API_URL` pointing at the backend.
 
 ## Subdirectory map
 

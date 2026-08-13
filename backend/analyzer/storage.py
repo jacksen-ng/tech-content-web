@@ -1,4 +1,4 @@
-"""GCS reader for raw-blogs and local writer for the report + features sidecar.
+"""Object-store reader for raw-blogs and local writer for the report + features sidecar.
 
 Reads `raw-blogs/**/*.json` from the bucket configured in settings,
 parses each JSON envelope back into a RawPost, and returns the full
@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from analyzer.extractor import BlogFeatures
-from core import gcs
+from core import object_store
 from core.config import settings
 from scraper.sources.base import RawPost
 
@@ -38,11 +38,11 @@ def load_all_posts() -> list[RawPost]:
 
     posts: list[RawPost] = []
     skipped = 0
-    for key in gcs.list_keys(RAW_BLOGS_PREFIX):
+    for key in object_store.list_keys(RAW_BLOGS_PREFIX):
         if not key.endswith(".json"):
             continue
         try:
-            data = json.loads(gcs.download_text(key))
+            data = json.loads(object_store.download_text(key))
             posts.append(_dict_to_raw_post(data))
         except Exception as exc:
             log.warning(f"skip object {key}: {exc}")

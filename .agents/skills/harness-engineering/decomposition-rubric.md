@@ -32,9 +32,9 @@ when its answer changes the build and can't be inferred — don't spend a questi
 - **Performance & cost** — heavy queries, N+1, paid / third-party LLM API calls and their cost.
 
 ## Data / DB  (skip the whole block if no data layer is touched)
-- **Schema change** — new tables / columns / enums? (v1 has NO relational DB — files in GCS + in-memory sessions.)
+- **Schema change** — new tables / columns / enums? (v1 has NO relational DB — objects in R2 + Upstash Redis sessions.)
 - **Migration?** — needed or not? plan BOTH forward and backward.
-- **Existing-data impact** — backfill? default values? nullable? does it break in-flight rows / GCS raw layout?
+- **Existing-data impact** — backfill? default values? nullable? does it break in-flight rows / the R2 raw layout?
 - **Migration safety** — table locks, downtime, online vs offline, reversibility.
 - **Indexes & constraints** — new indexes, foreign keys, uniqueness.
 - **Source/crawler scope** — does it touch the locked data sources or the crawl cadence? (locked — flag any change.)
@@ -43,6 +43,6 @@ when its answer changes the build and can't be inferred — don't spend a questi
 - **Dependencies** — any new package? → `/coding-standards` §4 verify-before-add gate (privileged).
 - **Domain scope** — still inside AI coding / vibe coding / harness engineering? drift → STOP & flag.
 - **Security** — authz, secrets (mask all but last 4), PII, input trust boundary.
-- **Observability** — logs / metrics / traces needed to know it works in prod (Cloud Run)?
+- **Observability** — logs / metrics / traces needed to know it works in prod (Vercel logs; for the crawl, the R2 `cron-heartbeat.json`)?
 - **Rollout** — feature flag? phased? migration ordering vs deploy? which deploy workflow?
 - **Blast radius** — what breaks for whom if this goes wrong? → seeds fallback.md.

@@ -1,49 +1,69 @@
 ---
 name: tcw-cloud-infra
-description: Cloud and deployment domain context for tech-content-web. Load when working on Cloud Run services/jobs, GitHub Actions deploy workflows, CORS, GCS buckets, Secret Manager, the crawler Job/Scheduler, or anything in .github/workflows or scripts/bootstrap-gcp.sh. Covers GCP layout, the CORS double-alias gotcha, the per-target workflow split, secrets discipline, and Cloud Run constraints.
+description: Cloud and deployment domain context for tech-content-web. Load when working on the Vercel projects, deploys and preview builds, Vercel Cron, CORS, Cloudflare R2 object storage, Upstash Redis sessions, environment variables, or anything in backend/vercel.json, docker-compose.yml or scripts/. Covers the Vercel layout, the zero-config FastAPI routing gotcha, cron auth, secrets discipline, and serverless constraints.
 ---
 
 # tcw-cloud-infra
 
-> **Snapshot — verify before trusting.** Resource names, flags, and file paths below are point-in-time, and cloud state can change outside the repo. Per harness-engineering Phase 3.5, Read the live workflow/script (and, when it matters, confirm with `gcloud ... describe`) before acting; if it has drifted, the live config wins — update this skill.
-> **Ground-truth anchors:** workflows `.github/workflows/{deploy-backend,deploy-frontend,deploy-crawler,deploy}.yml` · bootstrap `scripts/bootstrap-gcp.sh` · CORS allow-list `backend/api/main.py` · backend Dockerfile/`requirements.txt` · `docs/deployment-gcp.md`.
+> **Snapshot — verify before trusting.** Resource names, flags, and file paths below are point-in-time, and cloud state can change outside the repo. Per harness-engineering Phase 3.5, Read the live config (and, when it matters, confirm with `vercel env ls` / a live probe) before acting; if it has drifted, the live config wins — update this skill.
+> **Ground-truth anchors:** `backend/vercel.json` · `backend/main.py` (zero-config entry) · CORS allow-list `backend/api/main.py` · `backend/core/object_store.py` · `backend/chat/session_store.py` · `docker-compose.yml` · `scripts/analyze.sh` · spec `docs/specs/035-vercel-migration/`.
 
 ## Platform
-GCP project `tech-content-web`, region **`asia-northeast1` (Tokyo)**. Cloud Run (scale-to-zero, pay-per-request). **No database in v1** — all persistence is files in Cloud Storage. Cloud SQL is reintroduced only if relational state becomes necessary (see tcw-db).
+**Vercel** (org `jacksens-projects`), region **`hnd1` (Tokyo)**, two projects deployed from this one repo:
 
-## Deployed resources
-| Resource | Name | Notes |
+| Project | Root | What it is |
 |---|---|---|
-| GCS bucket | `tech-content-web-raw` | `raw-blogs/`, future `knowledge-reports/`, `search-cache/` |
-| Artifact Registry | `tech-content-web` | Hosts `backend` + `frontend` images; crawler Job reuses `backend` image |
-| Cloud Run Service | `tech-content-backend` | FastAPI. Started by overriding `--command=uvicorn --args=api.main:app …` (Dockerfile CMD stays the crawler entry). `min-instances=1`, `max-instances=10`, `memory=1Gi`. Two URL aliases — both must be in CORS allow-list. |
-| Cloud Run Service | `tech-content-frontend` | Next.js, built with `NEXT_PUBLIC_API_URL` from `gcloud run services describe` of the backend. `min-instances=1`, `max-instances=10`, `memory=512Mi`. |
-| Cloud Run Job | `crawler` | **No `--command` override** (bootstrap ~L269) — relies on `Dockerfile CMD = python -m pipelines.crawl_all`. Do NOT change the default CMD; override per-deploy-target instead. `task-timeout=1800s`, `memory=512Mi`, SA `crawler-runtime`. |
-| Cloud Scheduler | `crawler-daily` | Cron `0 23 * * *` UTC → POSTs the Job runtime API |
-| Secrets | `gemini-api-key`, `serper-api-key` | crawler Job mounts these via `--set-secrets`. The backend Service gets `OPENAI_API_KEY` (+ `GEMINI_API_KEY`, `SERPER_API_KEY`) injected as plain env vars from GitHub Actions secrets via `--set-env-vars`. |
+| `tech-content-backend` | `backend/` | FastAPI, zero-config Python detection |
+| `tech-content-frontend` | `frontend/` | Next.js |
 
-## CORS gotcha (caused a real first-deploy failure)
-Cloud Run assigns **two URL aliases** per service: the legacy `*-{hash}-{region-code}.a.run.app` and the newer `*-{project-number}.{region}.run.app`. **Both** must appear in `backend/api/main.py` `allow_origins` because the browser may pick either. Localhost `http://localhost:3000` is included for `docker compose up`. `allow_origins` is NOT `["*"]` — keep the explicit list.
+Storage and state live outside Vercel:
 
-## Deploy workflow split (`.github/workflows/`)
-One workflow per Cloud Run target, each gated by its own `paths:` filter so a frontend-only change doesn't rebuild backend/crawler. Auths via SA JSON key in repo secret `GCP_SA_KEY` (WIF migration deferred). Legacy monolithic `deploy.yml` kept as `workflow_dispatch`-only fallback.
-- `deploy-backend.yml` watches `backend/api/**`, `backend/agents/**`, `backend/chat/**`, `backend/analyzer/**`, `backend/library/**`, `backend/search/**`, `backend/core/**`, `backend/Dockerfile`, `backend/requirements.txt`.
-- `deploy-crawler.yml` watches `backend/scraper/**`, `backend/pipelines/**`, `backend/core/**`, `backend/library/**`, `backend/Dockerfile`, `backend/requirements.txt`. Shared paths trigger both (shared image).
-- `deploy-frontend.yml` watches `frontend/**` only. Looks up backend URL via `gcloud run services describe` (no `needs:` on backend job) so it deploys independently.
+| Concern | Service | Accessed via |
+|---|---|---|
+| Raw corpus + heartbeat | **Cloudflare R2**, bucket `tech-content-web-raw` | `backend/core/object_store.py` — boto3 against the S3 API, explicit `S3_*` credentials, **no ambient cloud identity** |
+| Chat sessions | **Upstash Redis** (REST) | `backend/chat/session_store.py` — JSON per session, sliding 30-min TTL, native `EXPIRE`, no reaper |
 
-**Filter-width asymmetry (gotcha).** `deploy-frontend` uses the broad `frontend/**`, so ANY file under `frontend/` — including non-code like `frontend/CLAUDE.md` — triggers a frontend redeploy. `deploy-backend`/`deploy-crawler` use narrow per-subdir globs (`backend/api/**`, `backend/scraper/**`, …), so files at `backend/`'s root (e.g. `backend/CLAUDE.md`) do NOT trigger them. Expect a (harmless, no-behavior-change) frontend rollout when committing docs under `frontend/`. Verified 2026-05-29: committing `frontend/CLAUDE.md` triggered deploy-frontend.
+**No database.** Persistence is objects in R2 plus Redis sessions. Relational state is reintroduced only if it becomes necessary (see tcw-db).
 
-## Cloud Run constraints to respect
-- **Stateless** — local disk vanishes on cold start; durable state goes to GCS / Secret Manager (/ Cloud SQL when reintroduced).
-- **Listen on `$PORT`** — bind to the injected env var, never hardcode.
-- **Cold-start sensitivity** — heavy top-level imports hurt p99; lazy-init LLM client and any pools. Keep `min-instances=1` during advisor demo windows.
-- **Request timeout** default 5 min (max 60) — stream early, don't buffer the whole response.
-- **Concurrency** default 80 req/instance — fine for demo.
+GCP is gone entirely — all four projects were deleted 2026-08-10/11 and the billing account has zero linked projects. Nothing in this repo may reintroduce a GCP dependency without a new spec (spec 035 migrated off it; spec 036 removed the residue).
+
+## Deploys
+**Vercel's Git integration is the CI/CD.** There is no `.github/workflows/` — the directory is empty (0 files). A push builds and deploys; there is no workflow file to keep in sync, which retires the whole per-target `paths:` filter split and its filter-width asymmetry gotcha.
+
+### Routing gotcha that cost a real deploy (L-015)
+The backend is detected **zero-config**: `backend/main.py` at the project root re-exports the FastAPI app. Do **not** add `rewrites` to `backend/vercel.json` — Vercel changed rewrite semantics for backend-framework projects, and a rewrite delivers the *destination* path to the app instead of the original request path, 404-ing every route (including FastAPI's own `/docs`) while the CORS middleware still answers. That change was announced only as a WARNING inside the build log. **Read the first deploy's full build log before debugging anything else.**
+
+`backend/vercel.json` carries only `regions` and `crons`. Keep it that way.
+
+## Cron
+`backend/vercel.json` declares one job: `/cron/crawl` at `0 23 * * *` UTC (= JST 08:00), replacing the old Cloud Run Job + Cloud Scheduler pair.
+
+Vercel attaches `Authorization: Bearer $CRON_SECRET` automatically when that env var is set on the project. `backend/api/routes/cron.py` rejects anything else with 401 via `hmac.compare_digest`, so the public URL cannot trigger a crawl.
+
+**Heartbeat.** Each run writes `cron-heartbeat.json` to R2 with `finished_at`, `fetched`, `saved`, `failures`, `duration_seconds`. This is the only observability the crawl has — there is no alerting. Reading it is how you learn the crawl is healthy:
+
+```bash
+curl -s --aws-sigv4 "aws:amz:auto:s3" --user "$S3_ACCESS_KEY_ID:$S3_SECRET_ACCESS_KEY" \
+  "$S3_ENDPOINT_URL/$S3_BUCKET/cron-heartbeat.json"
+```
+
+**Read `fetched` against `saved`, not just `failures`.** `scraper/runner.py` records fetch failures in `failures` but only *logs* save failures, so a broken write path yields `fetched: N, saved: 0, failures: []` — one digit from a healthy no-new-posts run, while the endpoint still returns 200. A source that silently returns zero posts (upstream moved, selector stale) also leaves `failures` empty.
+
+## CORS
+`backend/api/main.py` keeps an explicit `allow_origins` list — **never `["*"]`**. It must contain the live frontend origin plus the localhost ports used by `docker compose up`. A missing origin is a browser-only failure: the server looks healthy and only the browser console shows it.
+
+## Serverless constraints to respect
+- **Stateless** — no local disk between invocations; durable state goes to R2 or Upstash.
+- **Cold starts** — heavy top-level imports hurt p99; lazy-init LLM clients and any pools. `object_store.get_client()` is `lru_cache`d for this reason.
+- **Streaming** — the chat route is SSE; stream early rather than buffering a whole response.
+- **The Dockerfile is local-only now.** `backend/Dockerfile`'s `CMD ["python", "-m", "pipelines.crawl_all"]` is no longer a deploy target — Vercel does not build it. It serves `docker compose up` and `scripts/analyze.sh`. Changing it cannot affect production.
 
 ## Secrets discipline
-Credentials are injected as env vars at deploy: `GEMINI_API_KEY`, `SERPER_API_KEY`, `OPENAI_API_KEY` (plus the non-secret `OPENAI_MODEL`, default `gpt-4o`). The backend Service reads them from GitHub Actions secrets via `--set-env-vars`; the crawler Job mounts `gemini-api-key` / `serper-api-key` from Secret Manager via `--set-secrets`. `.env` is local-dev only and gitignored. **Never log a full key — mask all but the last 4 chars, even at DEBUG.**
+Credentials are Vercel project environment variables, injected at container start. On `tech-content-backend` (Production): `CRON_SECRET`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `SERPER_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`.
 
-One-time bootstrap: `scripts/bootstrap-gcp.sh`; walkthrough in `docs/deployment-gcp.md`.
+Inspect names (never values) with `vercel env ls production` from `backend/`. `.env` at the repo root is local-dev only and gitignored; `scripts/analyze.sh` and `docker-compose.yml` read `S3_*` from it. **Never log a full key — mask all but the last 4 chars, even at DEBUG.**
+
+`GEMINI_API_KEY` is present but off the request path: `LLM_PROVIDER_DEFAULT` is unset in production and the code default is `openai`. Gemini is used only by the offline narrator in `pipelines/rebuild_knowledge.py`. Its key belonged to a deleted GCP project and will stop working when that project is purged — a narrator-only concern, not a production one.
 
 ## Operational rule
-Any deploy / git / delete action requires explicit user approval per-action (return through the harness-engineering Phase-7 gate). Run any lint/build tooling inside containers, not host installs.
+Any deploy / git / delete action requires explicit user approval per-action (return through the harness-engineering Phase-7 gate). Run any lint/build tooling inside containers, not host installs — this includes frontend `npm run build` / `npm run lint`.

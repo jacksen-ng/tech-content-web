@@ -8,7 +8,7 @@ description: Orchestration entry point for tech-content-web. Normally invoked vi
 # harness-engineering — tech-content-web Orchestrator
 
 The harness around development work in `tech-content-web`. Detailed domain context lives in the
-domain skills, loaded on demand (progressive disclosure), so AGENTS.md stays thin. This file
+domain skills, loaded on demand (progressive disclosure), so CLAUDE.md stays thin. This file
 holds the workflow, the routing table, and the always-on guardrails.
 
 Guiding idea: the harness is a first-class engineering artifact. Every phase encodes an
@@ -26,10 +26,10 @@ irreversible actions. Prune steps that stop earning their keep.
   **FLAG it to the user**; never rewrite the requirement to bless the code.
 
 **Where the rules come from.**
-- User global hard rules (`~/.Codex/AGENTS.md`) — **dead rules, never bypassed by any phase,
+- User global hard rules (`~/.claude/CLAUDE.md`) — **dead rules, never bypassed by any phase,
   spec, or approval below**: every git operation (branch, commit, push, merge, rebase, …) and
   every delete needs explicit PER-ACTION approval; reply language; privacy paths.
-- This repo's `AGENTS.md`: the always-on rules, the routing table, the domain specialization,
+- This repo's `CLAUDE.md`: the always-on rules, the routing table, the domain specialization,
   the open thesis decisions, and the "never invent quality numbers" red line.
 - **Supply chain:** never add or install a package without grounding it against the live registry
   first (slopsquatting guard — see `/coding-standards` §4); installing is an explicit-approval action.
@@ -51,7 +51,7 @@ One line each:
 engineering)? Drift outside it (new topic vertical, a data source beyond the locked set,
 general-purpose features) → STOP and flag before implementing. The narrow scope IS the thesis
 defense.
-(2) **Tier classification** — walk the planned work against the Decision boundary (AGENTS.md
+(2) **Tier classification** — walk the planned work against the Decision boundary (CLAUDE.md
 §4–§8). Tier-1 items (direction/scope, UI/UX choices, business-logic semantics, the open thesis
 decisions, new deps, every git action/delete) → each pauses for the user when reached.
 Ambiguous → Tier 1.
@@ -105,7 +105,7 @@ may not be skipped (`design.md` only when the work touches UI/UX; the other four
 4. `testing.md` — per slice: 2–4 testable criteria + HOW each is verified (command / `/verify`
    scenario / manual step). Phase 6 executes THIS file.
 5. `fallback.md` — written NOW, while calm: blast radius, detection signals, the concrete
-   rollback procedure (revert range / flag off / redeploy previous Cloud Run revision / data reversal).
+   rollback procedure (revert range / flag off / redeploy or roll back the Vercel deployment / data reversal).
 Present the SET for approval — one gate, not five. Approval authorizes the Tier-2 work in
 Phases 3–7 (implementation edits, tests, doc updates). It does NOT pre-approve any git action
 or delete — those stay per-action (dead rule). Scope growing beyond the approved spec → STOP,
@@ -128,7 +128,7 @@ intent map), that is a finding to FLAG — do not silently rewrite the skill or 
 bless the violation.
 
 ### Phase 5 — Implement
-Implement `implementation.md`'s slices in order, following the repo's conventions (AGENTS.md §4 /
+Implement `implementation.md`'s slices in order, following the repo's conventions (CLAUDE.md §4 /
 domain skill / surrounding code): no inline comments (docstrings fine), snake_case Python /
 camelCase TS, f-strings only, 4-space Python / 2-space TS, user-facing prompts/copy Japanese,
 no emoji. Preserve architecture — no opportunistic refactors; propose those separately.
@@ -144,13 +144,13 @@ off in the doc as it passes. Use `/verify` or `/run` to observe real behavior wh
 calls for it. Record the run into `docs/specs/<NNN>-<slug>/testresults.md` (per criterion: method,
 pass/fail, evidence). Report failures with output; never claim verified without running something.
 On any failure, append one line `phase 6 | <slice> | <one-line symptom>` to
-`.Codex/state/retrospect-queue.md` (create if absent — harness-owned state, exempt from
+`.claude/state/retrospect-queue.md` (create if absent — harness-owned state, exempt from
 approval rules, never committed), then take the back-edge (Loop control).
 
 ### Phase 7 — Quality & Security gate
 In order: `/code-review` (correctness + reuse) → `/security-review` (secrets discipline: mask all
 but last 4, even at DEBUG; never log full API keys) → if infra files changed (Dockerfile,
-compose, `.github/workflows/*`), lint them in a container, not host installs. If the diff added or
+compose, `backend/vercel.json`), lint them in a container, not host installs. If the diff added or
 changed any dependency (manifest or lockfile): confirm each NEW name (including transitive ones the
 lockfile resolved) passed the §4 verify-before-add gate, and run a supply-chain scanner if available
 (`socket`, `osv-scanner`, `npm audit`, `pip-audit`); no scanner → fall back to the registry-existence
@@ -159,7 +159,7 @@ Re-confirm the Phase-1 red lines held in the actual diff — especially the qual
 (no fabricated metric slipped into a UI surface). If `/code-review` or `/security-review` does not
 resolve in this environment, STOP and report the gate was unavailable — never silently pass it.
 Any finding here → also append `phase 7 | <slice> | <one-line symptom>` to
-`.Codex/state/retrospect-queue.md` (arms the retrospect-guard).
+`.claude/state/retrospect-queue.md` (arms the retrospect-guard).
 
 ### Phase 8 — Report & per-action git approvals
 Summarize per slice: what changed, what `testing.md` verified (faithfully; skipped steps stated
@@ -174,11 +174,11 @@ trip, or a user correction ("不对 / 不是这样 / 改回去"). No trigger →
 never write ritual entries. For each trigger: check `LESSONS.md` for an entry with the same
 ROOT CAUSE — found → bump its `hits` and add the date; new → append an entry per the file's
 embedded format (symptom → root cause → imperative rule). Any lesson reaching `hits ≥ 2` →
-propose (Tier 1) promoting it to a AGENTS.md red line or a hook; on acceptance mark it
+propose (Tier 1) promoting it to a CLAUDE.md red line or a hook; on acceptance mark it
 `status: promoted`. A lesson that would apply in OTHER repos too (workflow-level, not
 project-level) → also save it to global auto-memory. Then close the spec: flip its status
 (`implemented`; partial → note what landed; abandoned → `superseded` + one line on why), and
-clear `.Codex/state/retrospect-queue.md`. Lesson/doc writes are plain file edits — no git
+clear `.claude/state/retrospect-queue.md`. Lesson/doc writes are plain file edits — no git
 action is implied; committing them waits for Phase-8-style approval like everything else.
 
 ## When this loop applies
@@ -208,8 +208,8 @@ mid-conversation, even outside the loop.
 |---|---|---|
 | UI, chat workspace, Markdown editor, streaming render, onboarding, provider selector, `frontend/**` | **tcw-frontend** | page.tsx, IntentColumn/OutputColumn, SSE mirroring, Tailwind v4, onboarding modal |
 | FastAPI routes, the 5-agent loop, provider abstraction, tools/gating, grounding gate, `backend/agents`,`backend/api`,`backend/chat` | **tcw-backend** | /chat/stream, MainAgent, the official-OpenAI chat provider (Gemini offline-only for narrator/crawler), tool gating, KnowledgeAgent |
-| Cloud Run, deploy workflows, CORS, GCS, Secret Manager, crawler Job, `.github/workflows`, `scripts/` | **tcw-cloud-infra** | deploy-{backend,frontend,crawler}.yml, CORS allow-list, min-instances, secrets, bootstrap-gcp.sh |
-| Data sources, crawler, GCS raw layout, analyzer / `BlogFeatures`, 3-axis quality construct | **tcw-data-knowledge** | crawler Job, the locked sources, backend/analyzer (extractor/aggregator), style sidecars |
+| Vercel projects, deploys, Vercel Cron, CORS, R2 object storage, Upstash sessions, env vars, `backend/vercel.json`, `scripts/` | **tcw-cloud-infra** | zero-config FastAPI routing, CORS allow-list, cron auth + heartbeat, secrets, analyze.sh |
+| Data sources, crawler, R2 raw layout, analyzer / `BlogFeatures`, 3-axis quality construct | **tcw-data-knowledge** | the `/cron/crawl` job, the locked sources, backend/analyzer (extractor/aggregator), style sidecars |
 | Relational persistence (deferred in v1 — files + in-memory sessions only) | **tcw-db** | Cloud SQL connector, pooling, IAM auth — load only when DB work is actually requested |
 | Qiita likes-variance research sub-project — local-only, phase-gated, never deployed, `qiita-ai-coding-analysis/**` | self-contained — see its `README.md` (no skill) | Docker + statsmodels regression; stop and report after each phase; `data/` stays local |
 

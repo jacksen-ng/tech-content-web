@@ -1,9 +1,9 @@
 """Centralized configuration loaded from environment variables.
 
 Secrets (GEMINI_API_KEY, SERPER_API_KEY, OPENAI_API_KEY,
-ANTHROPIC_API_KEY) are injected by Cloud Run at container start;
-locally they can be supplied via a .env file (gitignored). Application
-code only ever reads os.environ.
+ANTHROPIC_API_KEY) are injected as Vercel project environment
+variables at container start; locally they can be supplied via a .env
+file (gitignored). Application code only ever reads os.environ.
 """
 
 from typing import Literal
@@ -18,10 +18,6 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    GCP_PROJECT_ID: str = "tech-content-web"
-    GCP_REGION: str = "asia-northeast1"
-    GCS_BUCKET: str = "tech-content-web-raw"
-
     S3_ENDPOINT_URL: str = ""
     S3_BUCKET: str = "tech-content-web-raw"
     S3_ACCESS_KEY_ID: str = ""
@@ -31,6 +27,12 @@ class Settings(BaseSettings):
     UPSTASH_REDIS_REST_TOKEN: str = ""
 
     CRON_SECRET: str = ""
+
+    SUPABASE_PROJECT_URL: str = ""
+    SUPABASE_JWT_AUDIENCE: str = ""
+
+    RATE_LIMIT_DAILY_PER_USER: int = 0
+    RATE_LIMIT_DAILY_GLOBAL: int = 300
 
     GEMINI_API_KEY: str = ""
     SERPER_API_KEY: str = ""

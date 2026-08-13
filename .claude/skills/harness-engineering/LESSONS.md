@@ -150,9 +150,9 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - rule: every platform behavior a deploy depends on (path routing, streaming, header handling) gets verified by the smallest possible probe against the real platform BEFORE building on it, and the FIRST deploy's full build log is read for warnings before debugging anything else — the sentence explaining the failure is usually already printed there. Cross-project: applies to any managed platform.
 
 ## L-016 — A testing.md method must be able to FAIL under the failure mode it guards
-- status: active
-- hits: 1
-- dates: 2026-08-02
+- status: active                <!-- hits >= 2: promotion proposed to user (spec 036 report) -->
+- hits: 2
+- dates: 2026-08-02, 2026-08-11 (spec 036: the `core/gcs.py` → `core/object_store.py` rename criteria used "the six importers import cleanly" as proof of a correct rename. Import only resolves the `import` line; a missed `gcs.` call site inside a function body raises `NameError` only when that line executes, and the crawl executes it once a day. Caught while explaining the risk to the user, BEFORE implementing — added three criteria that actually execute the call sites: a repo-wide `grep "gcs"` returning zero, `list_slugs` run for all six sources, and `inspect.getsource(save_post)` asserted clean. Same root cause: the method was written from "how do I see it work" rather than "what wrong implementation must this go red on")
 - surface: harness Phase 2 (testing.md authoring) / any spec
 - symptom: spec 035 slice 3's original criterion "two curl calls against local compose share history" would have PASSED with the old in-memory store too — one warm process serves both calls, so the method could not falsify the very property (cross-instance survival) it claimed to verify. Caught at execution time and strengthened to write-in-process-A / read-in-fresh-process-B.
 - root cause: the method was written from the happy path ("how do I see it work") instead of from the failure mode ("what wrong implementation must this go red on").

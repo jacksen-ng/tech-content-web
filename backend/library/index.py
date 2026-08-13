@@ -1,4 +1,4 @@
-"""GCS-backed library index with TTL refresh.
+"""Object-store-backed library index with TTL refresh.
 
 A single LibraryIndex singleton serves the /library endpoints. On the
 first request after process boot it lists every blob under raw-blogs/
@@ -9,12 +9,12 @@ demand via post_detail() when a caller wants the full text.
 The cache is invalidated by elapsed time only — 5 minutes after the
 last successful load, the next incoming request triggers a refresh
 before serving. There is no background scheduler thread (consistent
-with Cloud Run statelessness per CLAUDE.md §9: the next request after
+with serverless statelessness per CLAUDE.md §9: the next request after
 TTL pays the latency, which on a parallel loader is ~1-2s for ~360
 blobs).
 
 Concurrency: a threading.Lock serialises refreshes so two simultaneous
-expired requests do not both hit GCS. Reads outside the lock are safe
+expired requests do not both hit the object store. Reads outside the lock are safe
 because a refresh fully rebuilds the in-memory structures before
 swapping the snapshot pointers in.
 """
@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Iterable
 
-from core import gcs
+from core import object_store
 from library.publishers import all_publishers, display_name_for, publisher_for
 
 log = logging.getLogger(__name__)
@@ -46,7 +46,7 @@ class PostRecord:
     url: str
     published_at: datetime | None
     scraped_at: datetime
-    gcs_key: str
+    object_key: str
 
 
 @dataclass
@@ -90,7 +90,7 @@ class LibraryIndex:
         return datetime.now(timezone.utc) - self._loaded_at >= TTL
 
     def _refresh(self) -> None:
-        keys = [k for k in gcs.list_keys(RAW_BLOGS_PREFIX) if k.endswith(".json")]
+        keys = [k for k in object_store.list_keys(RAW_BLOGS_PREFIX) if k.endswith(".json")]
         log.info(f"library index refresh: scanning {len(keys)} objects")
         records = list(_parallel_load(keys))
         by_publisher: dict[str, list[PostRecord]] = {p: [] for p in all_publishers()}
@@ -135,9 +135,9 @@ class LibraryIndex:
         if rec is None:
             return None
         try:
-            data = json.loads(gcs.download_text(rec.gcs_key))
+            data = json.loads(object_store.download_text(rec.object_key))
         except Exception as exc:
-            log.warning(f"failed to load body for {rec.gcs_key}: {exc}")
+            log.warning(f"failed to load body for {rec.object_key}: {exc}")
             return None
         return PostDetailRecord(
             publisher=rec.publisher,
@@ -160,7 +160,7 @@ def _parallel_load(keys: list[str]) -> Iterable[PostRecord]:
 
 def _load_one(key: str) -> PostRecord | None:
     try:
-        data = json.loads(gcs.download_text(key))
+        data = json.loads(object_store.download_text(key))
     except Exception as exc:
         log.warning(f"skip object {key}: {exc}")
         return None
@@ -179,7 +179,7 @@ def _load_one(key: str) -> PostRecord | None:
         url=data.get("url", ""),
         published_at=_parse_iso(data.get("published_at")),
         scraped_at=_parse_iso(data.get("scraped_at")) or datetime.now(timezone.utc),
-        gcs_key=key,
+        object_key=key,
     )
 
 

@@ -1,6 +1,6 @@
 ---
 name: tcw-data-knowledge
-description: Data, crawler, and quality-construct domain context for tech-content-web. Load when working on the scraper/crawler, the five locked data sources, the GCS raw layout, the analyzer (BlogFeatures, style sidecars), or the 3-axis quality construct. Holds the LOCKED source list and the hard "never invent quality numbers" red line.
+description: Data, crawler, and quality-construct domain context for tech-content-web. Load when working on the scraper/crawler, the locked data sources, the R2 raw layout, the analyzer (BlogFeatures, style sidecars), or the 3-axis quality construct. Holds the LOCKED source list and the hard "never invent quality numbers" red line.
 ---
 
 # tcw-data-knowledge
@@ -10,7 +10,7 @@ description: Data, crawler, and quality-construct domain context for tech-conten
 > **Ground-truth anchors:** scraper sources `backend/scraper/` · crawl pipeline `backend/pipelines/` · analyzer `backend/analyzer/{extractor,aggregator,deep_dive,narrator,reporter,storage,style_export}.py` · config `backend/core/config.py` · reports `reports/<jst-date>/{features.json,style_profiles/{publisher}.json}` · `docs/backend-structure.md` §11b.
 
 ## The six data sources (LOCKED — do not extend without a scope discussion)
-Scraped daily by the Cloud Run Job `crawler` at 23:00 UTC. Mechanics in `docs/backend-structure.md` §11b.
+Scraped daily at 23:00 UTC by Vercel Cron hitting `/cron/crawl` (`backend/api/routes/cron.py` → `scraper.runner.run_all`). Mechanics in `docs/backend-structure.md` §11b.
 
 | Source | URL | Mechanism | ~daily |
 |---|---|---|---|
@@ -23,13 +23,13 @@ Scraped daily by the Cloud Run Job `crawler` at 23:00 UTC. Mechanics in `docs/ba
 
 These are **ground-truth exemplars** of high-signal AI-coding-adjacent writing. Chosen because they are the most-cited primary sources, have consistent editorial standards, and are robots.txt-permissive with `.md` twins or stable feeds.
 
-**OpenAI two-pipeline split:** `developers.openai.com` is crawled by two separate sources kept physically apart by source name (and therefore GCS folder): `openai-codex` (the `/codex/` docs via `LlmsTxtSource` — a grounding base, never scored as articles per §6) and `openai-blog` (the `/blog/` posts via `SitemapSource`). The blog uses an explicit slug whitelist (`_AI_CODING_SLUGS` in `backend/scraper/sources/openai_blog.py`) instead of a downstream keyword filter: `SitemapSource` keeps the page nav in the body, and that nav mentions "Codex / Agents / API", so a content filter like `is_vibe_coding` flags every post (verified — all 18 blog posts passed, including audio/realtime). The slug whitelist is the robust gate; revisit it as new on-topic blog posts ship.
+**OpenAI two-pipeline split:** `developers.openai.com` is crawled by two separate sources kept physically apart by source name (and therefore object-key prefix): `openai-codex` (the `/codex/` docs via `LlmsTxtSource` — a grounding base, never scored as articles per §6) and `openai-blog` (the `/blog/` posts via `SitemapSource`). The blog uses an explicit slug whitelist (`_AI_CODING_SLUGS` in `backend/scraper/sources/openai_blog.py`) instead of a downstream keyword filter: `SitemapSource` keeps the page nav in the body, and that nav mentions "Codex / Agents / API", so a content filter like `is_vibe_coding` flags every post (verified — all 18 blog posts passed, including audio/realtime). The slug whitelist is the robust gate; revisit it as new on-topic blog posts ship.
 
 **Dropped (do not re-add without re-justifying scope):** `openai.com/news` (body pages 403 to non-browser clients via Cloudflare); `deepmind.google/blog` (redundant with Google Developers + Google Open Source).
 
-**Out of scope for v1:** Qiita, Zenn, HackerNews, dev.to, OpenAI cookbook, `/api/` and `/chatgpt/` sections of developers.openai.com. Adding any source = new respectful-crawler review + new GCS folder + new smoke test + scope re-justification against the AI-coding / vibe-coding / harness-engineering vertical.
+**Out of scope for v1:** Qiita, Zenn, HackerNews, dev.to, OpenAI cookbook, `/api/` and `/chatgpt/` sections of developers.openai.com. Adding any source = new respectful-crawler review + new object-key prefix + new smoke test + scope re-justification against the AI-coding / vibe-coding / harness-engineering vertical.
 
-## GCS raw layout
+## R2 raw layout
 `gs://tech-content-web-raw/raw-blogs/<source>/<scrape-date>/<slug>.json`. The analyzer (built — see `backend/analyzer/`) reads from here and produces structural-pattern reports (`reports/<jst-date>/`) that become Claude-Skills-style knowledge packs for Gemini.
 
 ## The 3-axis quality construct (thesis framing)

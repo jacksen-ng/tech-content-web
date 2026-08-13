@@ -1,4 +1,4 @@
-"""Library endpoints — read-only views over the GCS raw-blogs corpus.
+"""Library endpoints — read-only views over the raw-blogs corpus.
 
 Three endpoints:
 - GET /library/sources                       list the 3 publishers
@@ -6,7 +6,7 @@ Three endpoints:
 - GET /library/posts/{source}/{slug}         fetch a single post with body
 
 The detail endpoint is keyed on (source, slug) rather than (publisher,
-slug) because the underlying GCS layout is source-scoped and a slug is
+slug) because the underlying object layout is source-scoped and a slug is
 only unique within its source folder. PostSummary carries the source
 field so callers (the chat agent in PR 2) can always reconstruct this
 URL from a list result.

@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Header, HTTPException
 
-from core import gcs
+from core import object_store
 from core.config import settings
 from scraper.runner import run_all
 
@@ -35,6 +35,6 @@ def cron_crawl(authorization: str | None = Header(default=None)):
     result = run_all()
     result["duration_seconds"] = round(time.monotonic() - started, 1)
     heartbeat = {"finished_at": datetime.now(timezone.utc).isoformat(), **result}
-    gcs.upload_json(HEARTBEAT_KEY, json.dumps(heartbeat, ensure_ascii=False))
+    object_store.upload_json(HEARTBEAT_KEY, json.dumps(heartbeat, ensure_ascii=False))
     log.info(f"cron crawl finished: {result}")
     return result

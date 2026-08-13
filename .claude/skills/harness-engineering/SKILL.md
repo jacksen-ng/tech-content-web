@@ -105,7 +105,7 @@ may not be skipped (`design.md` only when the work touches UI/UX; the other four
 4. `testing.md` — per slice: 2–4 testable criteria + HOW each is verified (command / `/verify`
    scenario / manual step). Phase 6 executes THIS file.
 5. `fallback.md` — written NOW, while calm: blast radius, detection signals, the concrete
-   rollback procedure (revert range / flag off / redeploy previous Cloud Run revision / data reversal).
+   rollback procedure (revert range / flag off / redeploy or roll back the Vercel deployment / data reversal).
 Present the SET for approval — one gate, not five. Approval authorizes the Tier-2 work in
 Phases 3–7 (implementation edits, tests, doc updates). It does NOT pre-approve any git action
 or delete — those stay per-action (dead rule). Scope growing beyond the approved spec → STOP,
@@ -150,7 +150,7 @@ approval rules, never committed), then take the back-edge (Loop control).
 ### Phase 7 — Quality & Security gate
 In order: `/code-review` (correctness + reuse) → `/security-review` (secrets discipline: mask all
 but last 4, even at DEBUG; never log full API keys) → if infra files changed (Dockerfile,
-compose, `.github/workflows/*`), lint them in a container, not host installs. If the diff added or
+compose, `backend/vercel.json`), lint them in a container, not host installs. If the diff added or
 changed any dependency (manifest or lockfile): confirm each NEW name (including transitive ones the
 lockfile resolved) passed the §4 verify-before-add gate, and run a supply-chain scanner if available
 (`socket`, `osv-scanner`, `npm audit`, `pip-audit`); no scanner → fall back to the registry-existence
@@ -208,8 +208,8 @@ mid-conversation, even outside the loop.
 |---|---|---|
 | UI, chat workspace, Markdown editor, streaming render, onboarding, provider selector, `frontend/**` | **tcw-frontend** | page.tsx, IntentColumn/OutputColumn, SSE mirroring, Tailwind v4, onboarding modal |
 | FastAPI routes, the 5-agent loop, provider abstraction, tools/gating, grounding gate, `backend/agents`,`backend/api`,`backend/chat` | **tcw-backend** | /chat/stream, MainAgent, the official-OpenAI chat provider (Gemini offline-only for narrator/crawler), tool gating, KnowledgeAgent |
-| Cloud Run, deploy workflows, CORS, GCS, Secret Manager, crawler Job, `.github/workflows`, `scripts/` | **tcw-cloud-infra** | deploy-{backend,frontend,crawler}.yml, CORS allow-list, min-instances, secrets, bootstrap-gcp.sh |
-| Data sources, crawler, GCS raw layout, analyzer / `BlogFeatures`, 3-axis quality construct | **tcw-data-knowledge** | crawler Job, the locked sources, backend/analyzer (extractor/aggregator), style sidecars |
+| Vercel projects, deploys, Vercel Cron, CORS, R2 object storage, Upstash sessions, env vars, `backend/vercel.json`, `scripts/` | **tcw-cloud-infra** | zero-config FastAPI routing, CORS allow-list, cron auth + heartbeat, secrets, analyze.sh |
+| Data sources, crawler, R2 raw layout, analyzer / `BlogFeatures`, 3-axis quality construct | **tcw-data-knowledge** | the `/cron/crawl` job, the locked sources, backend/analyzer (extractor/aggregator), style sidecars |
 | Relational persistence (deferred in v1 — files + in-memory sessions only) | **tcw-db** | Cloud SQL connector, pooling, IAM auth — load only when DB work is actually requested |
 | Qiita likes-variance research sub-project — local-only, phase-gated, never deployed, `qiita-ai-coding-analysis/**` | self-contained — see its `README.md` (no skill) | Docker + statsmodels regression; stop and report after each phase; `data/` stays local |
 

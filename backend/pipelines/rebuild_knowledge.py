@@ -1,4 +1,4 @@
-"""CLI entry: read raw-blogs from GCS, extract features, aggregate, narrate, write report.
+"""CLI entry: read raw-blogs from object storage, extract features, aggregate, narrate, write report.
 
 Designed to run inside the existing `backend/Dockerfile` image so the
 host's Python environment stays clean. The `scripts/analyze.sh`
@@ -6,7 +6,7 @@ wrapper at the repo root takes care of `docker build` + `docker run`
 with the right bind mounts and env vars; this module is the in-container
 entry point invoked by `python -m pipelines.rebuild_knowledge`.
 
-Exits non-zero only on fatal errors (e.g. GCS auth missing). A failed
+Exits non-zero only on fatal errors (e.g. object-store auth missing). A failed
 Gemini narrative call does not fail the run — the corresponding section
 will say "(narrative not generated)" so the user can still see the
 deterministic structural numbers and re-run later with a working key.
@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
 
     posts = analyzer_storage.load_all_posts()
     if not posts:
-        log.error("no posts loaded from GCS; aborting")
+        log.error("no posts loaded from object storage; aborting")
         return 1
 
     log.info(f"extracting BlogFeatures for {len(posts)} posts...")
@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Read scraped raw-blogs from GCS and emit an analysis report.",
+        description="Read scraped raw-blogs from object storage and emit an analysis report.",
     )
     parser.add_argument(
         "--out",

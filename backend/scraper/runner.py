@@ -1,4 +1,4 @@
-"""Run all configured sources in sequence and persist to GCS."""
+"""Run all configured sources in sequence and persist to object storage."""
 
 import logging
 

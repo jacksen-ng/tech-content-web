@@ -1,9 +1,9 @@
 """Dependency providers for FastAPI routes.
 
-Each provider returns a lazily-constructed resource (GCS client wrapper,
+Each provider returns a lazily-constructed resource (object store wrapper,
 library index, analysis agent, main agent, session store). Keeping
 construction behind Depends() means cold-start cost is paid only when a
-route actually needs the resource, which matches the Cloud Run posture
+route actually needs the resource, which matches the serverless posture
 in CLAUDE.md §9.
 
 MainAgent and KnowledgeAgent are singletons; the active LLM provider

@@ -1,5 +1,15 @@
 # Plan — Library API + Chat API (FastAPI + Gemini)
 
+> **Historical plan — infrastructure sections are superseded.** This document records
+> the plan as written before implementation; it is kept as a record of the API design
+> decisions, which still hold. Its *infrastructure* assumptions do not: the app no longer
+> runs on GCP (spec 035 moved it to Vercel + Cloudflare R2 + Upstash Redis, spec 036
+> removed the residue), so references below to Cloud Run, the `crawler` Cloud Run Job,
+> `scripts/bootstrap-gcp.sh`, and GCS describe a platform that no longer exists. The daily
+> crawl now runs as `/cron/crawl` under Vercel Cron, and the corpus lives in R2 reached
+> through `backend/core/object_store.py`. For the current shape see the `tcw-cloud-infra`
+> skill, not this file.
+
 Status: all decisions resolved (see §7). Pending final approval to start
 coding. PR 1 (Library) lands first; PR 2 (Chat) follows.
 
