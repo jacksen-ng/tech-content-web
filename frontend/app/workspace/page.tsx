@@ -1,11 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal'
 import { OutputColumn } from '@/components/output/OutputColumn'
 import { OverwriteConfirm } from '@/components/output/OverwriteConfirm'
 import { WorkflowPanel } from '@/components/workflow/WorkflowPanel'
 import { useChatStream } from '@/hooks/useChatStream'
+import { useSupabaseSession } from '@/hooks/useSupabaseSession'
 import { useUserProfile } from '@/hooks/useUserProfile'
 import type {
   ArticleBrief,
@@ -26,6 +28,8 @@ const LOADING_DRAFT = '記事を生成中…'
 const LOADING_REGENERATE = '指示を反映して再生成中…'
 
 export default function WorkspacePage() {
+  const router = useRouter()
+  const { session, isLoaded: isSessionLoaded } = useSupabaseSession()
   const { profile, setProfile, isLoaded } = useUserProfile()
   const {
     conversation,
@@ -43,6 +47,12 @@ export default function WorkspacePage() {
     confirmPropose,
     declinePropose,
   } = useChatStream()
+
+  const isSignedOut = isSessionLoaded && !session
+
+  useEffect(() => {
+    if (isSignedOut) router.replace('/login?redirect=/workspace')
+  }, [isSignedOut, router])
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editorContent, setEditorContent] = useState('')
@@ -248,6 +258,14 @@ export default function WorkspacePage() {
       showUserMessage: false,
       actionLabel: LOADING_REGENERATE,
     })
+  }
+
+  if (!isSessionLoaded || !session) {
+    return (
+      <main className="flex min-h-full items-center justify-center">
+        <p className="text-sm text-ink-muted">読み込み中…</p>
+      </main>
+    )
   }
 
   return (

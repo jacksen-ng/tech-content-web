@@ -1,6 +1,21 @@
+import { getSupabase, isSupabaseConfigured } from './supabase'
 import type { ChatRequest, PostSummary, PublisherSummary } from './types'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+
+/**
+ * Bearer header for the one metered endpoint.
+ *
+ * getSession refreshes an expired access token before returning it, so a
+ * long editing session does not start failing with 401 mid-way. The
+ * library endpoints stay public and deliberately do not call this.
+ */
+async function authHeaders(): Promise<Record<string, string>> {
+  if (!isSupabaseConfigured()) return {}
+  const { data } = await getSupabase().auth.getSession()
+  const token = data.session?.access_token
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
 
 export async function chat(req: ChatRequest): Promise<Response> {
   const res = await fetch(`${API_BASE}/chat/stream`, {
@@ -8,6 +23,7 @@ export async function chat(req: ChatRequest): Promise<Response> {
     headers: {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
+      ...(await authHeaders()),
     },
     body: JSON.stringify(req),
   })

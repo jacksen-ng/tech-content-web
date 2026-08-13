@@ -9,6 +9,13 @@ internally.
 Provider selection happens here: the request's `provider` field (or
 `settings.LLM_PROVIDER_DEFAULT`) decides which LLMProvider gets passed
 into `agent.stream(...)`.
+
+This is the only metered route: it spends the operator's LLM API keys, so
+it is the one endpoint behind Supabase authentication and the daily
+request caps. Both run before the agent does any work -- `require_user`
+rejects an unverified caller with 401, and `check_and_increment` refuses
+a request that would exceed a cap with 429 (or 503 if the counter store
+is unreachable, which fails closed by design; spec 038).
 """
 
 import json
@@ -19,12 +26,14 @@ from fastapi.responses import StreamingResponse
 
 from agents.main_agent import MainAgent
 from agents.providers import get_provider
+from api.auth import AuthenticatedUser, require_user
 from api.deps import (
     main_agent_dep,
     session_store_dep,
 )
 from api.schemas.chat import ChatRequest
 from chat.session_store import SessionStore
+from core import rate_limit
 from core.config import settings
 
 log = logging.getLogger(__name__)
@@ -37,7 +46,9 @@ async def chat_stream(
     req: ChatRequest,
     agent: MainAgent = Depends(main_agent_dep),
     sessions: SessionStore = Depends(session_store_dep),
+    user: AuthenticatedUser = Depends(require_user),
 ):
+    rate_limit.check_and_increment(user.user_id)
     session = sessions.get_or_create(req.session_id)
     user_profile = req.user_profile.model_dump() if req.user_profile else None
     provider_name = req.provider or settings.LLM_PROVIDER_DEFAULT

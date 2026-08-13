@@ -1,9 +1,10 @@
 'use client'
 
-import { Settings } from 'lucide-react'
+import { LogOut, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { useSupabaseSession } from '@/hooks/useSupabaseSession'
 import { NavTab } from './NavTab'
 
 const TABS = [
@@ -15,6 +16,12 @@ const TABS = [
 export function Navbar() {
   const pathname = usePathname()
   const router = useRouter()
+  const { session, signOut } = useSupabaseSession()
+
+  const handleSignOut = async () => {
+    await signOut()
+    router.replace('/')
+  }
 
   const openSettings = () => {
     if (pathname === '/workspace') {
@@ -52,6 +59,16 @@ export function Navbar() {
         >
           <Settings size={20} />
         </Button>
+        {session && (
+          <Button
+            variant="ghost"
+            className="app-settings-button"
+            aria-label="ログアウト"
+            onClick={handleSignOut}
+          >
+            <LogOut size={20} />
+          </Button>
+        )}
       </div>
     </header>
   )
