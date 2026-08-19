@@ -304,13 +304,9 @@ function WorkflowSelector({
   return (
     <div>
       <div className="mb-7">
-        <div className="app-page-eyebrow">WRITING WORKSPACE</div>
-        <h2 className="mt-3 text-[26px] font-semibold tracking-[-0.045em] text-ink-text">
+        <h2 className="text-[26px] font-semibold tracking-[-0.045em] text-ink-text">
           どのように始めますか？
         </h2>
-        <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-          今ある素材に合わせて、記事づくりの入口を選んでください。
-        </p>
       </div>
       <div className="space-y-3">
       <button
@@ -326,9 +322,6 @@ function WorkflowSelector({
           <ArrowRight size={16} className="mt-1 text-ink-muted transition-transform group-hover:translate-x-1" />
         </div>
         <div className="mt-7 text-[15px] font-semibold tracking-tight text-ink-text">既存の記事を改善</div>
-        <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-          下書きやメモを貼り付けて、構成・説明・Markdown を整えます。
-        </p>
       </button>
       <button
         type="button"
@@ -343,9 +336,6 @@ function WorkflowSelector({
           <ArrowRight size={16} className="mt-1 text-ink-muted transition-transform group-hover:translate-x-1" />
         </div>
         <div className="mt-7 text-[15px] font-semibold tracking-tight text-ink-text">新しく記事を作る</div>
-        <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-          テーマやラフなメモから、質問・構成案・Markdown 下書きまで進めます。
-        </p>
       </button>
       </div>
     </div>

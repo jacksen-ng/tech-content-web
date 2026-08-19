@@ -8,9 +8,9 @@ import { useSupabaseSession } from '@/hooks/useSupabaseSession'
 import { NavTab } from './NavTab'
 
 const TABS = [
-  { label: 'ワークスペース', href: '/workspace' },
-  { label: 'ライブラリ', href: '/library' },
-  { label: 'スタイルガイド', href: '/style-guide' },
+  { label: 'Workspace', href: '/workspace' },
+  { label: 'Library', href: '/library' },
+  { label: 'Style Guide', href: '/style-guide' },
 ] as const
 
 export function Navbar() {

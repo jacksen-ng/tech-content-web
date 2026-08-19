@@ -172,7 +172,7 @@ export function OutputEditor({
             onChange={(e) => onChange(e.target.value)}
             disabled={isStreaming}
             placeholder="ここに直接 Markdown を書いてください。生成された記事もここに流れ込みます。"
-            className="mx-auto block h-full min-h-[calc(100vh-230px)] w-full max-w-5xl resize-none border-0 bg-transparent px-10 py-10 font-mono text-sm leading-[1.9] text-ink-text focus:outline-none disabled:opacity-60"
+            className="mx-auto block h-full min-h-[calc(100vh-230px)] w-full max-w-5xl resize-none border-0 bg-transparent px-10 py-10 font-editorial text-sm leading-[1.9] text-ink-text focus:outline-none disabled:opacity-60"
           />
         ) : (
           <div className="px-10 py-12">

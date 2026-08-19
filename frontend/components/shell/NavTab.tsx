@@ -13,6 +13,7 @@ export function NavTab({ label, href, isActive }: NavTabProps) {
   return (
     <Link
       href={href}
+      lang="en"
       className={`app-nav-tab ${
         isActive ? 'is-active' : ''
       }`}

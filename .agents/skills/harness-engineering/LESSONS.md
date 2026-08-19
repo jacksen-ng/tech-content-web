@@ -175,3 +175,30 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: spec 035 slice 3's original criterion "two curl calls against local compose share history" would have PASSED with the old in-memory store too — one warm process serves both calls, so the method could not falsify the very property (cross-instance survival) it claimed to verify. Caught at execution time and strengthened to write-in-process-A / read-in-fresh-process-B.
 - root cause: the method was written from the happy path ("how do I see it work") instead of from the failure mode ("what wrong implementation must this go red on").
 - rule: when writing a testing.md method, name the failure mode it must distinguish and mentally kill the property — if the method still passes, it is not a method. Same honesty family as L-006/L-011. Cross-project: applies to any verify-then-report loop.
+
+## L-019 — Ground ambiguous navigation controls before scripting a browser path
+- status: active
+- hits: 1
+- dates: 2026-08-19
+- surface: harness Phase 6 / tcw-frontend browser verification
+- symptom: a browser check assumed `切替` returned to the workflow selector, then timed out searching for a selector card even though the product had correctly switched directly to the other active workflow.
+- root cause: the verification path inferred navigation semantics from a short UI label instead of reading the live handler or observing its destination first.
+- rule: before scripting a multi-step browser path around an ambiguous navigation control, ground its exact transition in the live handler or one observed click; then wait for the destination state rather than for an assumed intermediate screen. Cross-project: applies to browser verification of toggles, switchers, and back/change controls.
+
+## L-020 — Settled deck invariants need executable guards
+- status: active
+- hits: 1
+- dates: 2026-08-19
+- surface: tcw-frontend `/slide` / presentation constraints
+- symptom: a global typography route audit found 12 live slides and a stale thesis title even though the repository's settled constraint requires exactly 8 slides and an exact replacement title.
+- root cause: the settled slide count and title exist as prose constraints but are not protected by an executable assertion, so later slide work can drift while the frontend build remains green.
+- rule: add and run a deck invariant check that asserts the exact slide-array length and exact title whenever `/slide` content changes; a passing frontend build is not proof that presentation constraints held. Cross-project: applies to fixed-length decks and other artifacts with exact structural invariants.
+
+## L-021 — Language-named font utilities still need mixed-script fallbacks
+- status: active
+- hits: 1
+- dates: 2026-08-19
+- surface: tcw-frontend global typography / localized runtime copy
+- symptom: `font-sans-latin` was initially mapped to Lora alone even though an existing component can render the Japanese runtime fallback `完了` inside that utility, which would have fallen through to a generic serif instead of Noto Serif JP.
+- root cause: the font stack was inferred from the utility's name rather than from every runtime string the utility can actually contain.
+- rule: when assigning fonts by script, give every utility that can wrap localized or runtime text the complete fallback chain and audit conditional fallback strings before declaring global coverage. Cross-project: applies to mixed-script typography systems.
