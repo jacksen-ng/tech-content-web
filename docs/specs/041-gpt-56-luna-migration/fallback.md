@@ -37,5 +37,6 @@ user. A stale frontend label alone misrepresents the active production model.
 - The pre-deploy blocker was resolved with the user-approved Chat Completions compatibility path:
   GPT-5.6 function-tool requests send `reasoning_effort=none`.
 - Live local probes passed text, streaming, function tools, tool-result replay, and structured JSON.
-- Until the new deployment reaches Ready, the currently Ready production deployments remain the
-  code rollback boundary. The explicit Vercel model/key variables are already staged for rollout.
+- The new backend and frontend production deployments reached Ready and passed health, label, and
+  authenticated generation checks. The preceding Ready deployment remains the immediate rollback
+  target if a later production-only issue appears.

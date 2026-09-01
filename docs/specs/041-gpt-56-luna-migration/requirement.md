@@ -1,6 +1,6 @@
 # Requirement — GPT-5.6 Luna migration
 
-- **Status:** approved
+- **Status:** implemented
 - **Spec:** 041-gpt-56-luna-migration
 
 Phase 9 note (2026-09-01): the initial compatibility cycle stopped before commit. The user then
