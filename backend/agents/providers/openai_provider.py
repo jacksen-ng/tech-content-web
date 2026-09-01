@@ -33,7 +33,7 @@ from .schema import to_openai
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gpt-5.4-nano"
+DEFAULT_MODEL = "gpt-5.6-luna"
 
 
 class OpenAIProvider(LLMProvider):
@@ -68,14 +68,17 @@ class OpenAIProvider(LLMProvider):
         kwargs: dict[str, Any] = {
             "model": self._model,
             "messages": oai_messages,
-            "temperature": temperature,
             "stream": False,
         }
+        if _supports_custom_temperature(self._model):
+            kwargs["temperature"] = temperature
         if max_tokens is not None:
-            kwargs["max_tokens"] = max_tokens
+            kwargs["max_completion_tokens"] = max_tokens
         if tools:
             kwargs["tools"] = [to_openai(t) for t in tools]
             kwargs["tool_choice"] = "auto"
+            if self._model.startswith("gpt-5.6"):
+                kwargs["reasoning_effort"] = "none"
         response = self._client.chat.completions.create(**kwargs)
         choice = response.choices[0]
         message = choice.message
@@ -108,11 +111,12 @@ class OpenAIProvider(LLMProvider):
         kwargs: dict[str, Any] = {
             "model": self._model,
             "messages": oai_messages,
-            "temperature": temperature,
             "stream": True,
         }
+        if _supports_custom_temperature(self._model):
+            kwargs["temperature"] = temperature
         if max_tokens is not None:
-            kwargs["max_tokens"] = max_tokens
+            kwargs["max_completion_tokens"] = max_tokens
         for chunk in self._client.chat.completions.create(**kwargs):
             if not chunk.choices:
                 continue
@@ -140,13 +144,15 @@ class OpenAIProvider(LLMProvider):
             }
         else:
             response_format = {"type": "json_object"}
-        response = self._client.chat.completions.create(
-            model=self._model,
-            messages=oai_messages,
-            temperature=temperature,
-            stream=False,
-            response_format=response_format,
-        )
+        kwargs: dict[str, Any] = {
+            "model": self._model,
+            "messages": oai_messages,
+            "stream": False,
+            "response_format": response_format,
+        }
+        if _supports_custom_temperature(self._model):
+            kwargs["temperature"] = temperature
+        response = self._client.chat.completions.create(**kwargs)
         return response.choices[0].message.content or ""
 
     def is_quota_error(self, exc: BaseException) -> bool:
@@ -243,3 +249,8 @@ def _ensure_strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
     if out.get("type") == "object":
         out.setdefault("additionalProperties", False)
     return out
+
+
+def _supports_custom_temperature(model: str) -> bool:
+    """Return whether Chat Completions accepts non-default temperature."""
+    return not model.startswith("gpt-5.6")

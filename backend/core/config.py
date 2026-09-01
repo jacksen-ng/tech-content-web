@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     SERPER_API_KEY: str = ""
 
     OPENAI_API_KEY: str = ""
-    OPENAI_MODEL: str = "gpt-5.4-nano"
+    OPENAI_MODEL: str = "gpt-5.6-luna"
 
     ANTHROPIC_API_KEY: str = ""
     ANTHROPIC_MODEL: str = "claude-sonnet-5"

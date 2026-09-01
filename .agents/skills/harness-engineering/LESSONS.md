@@ -202,3 +202,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: `font-sans-latin` was initially mapped to Lora alone even though an existing component can render the Japanese runtime fallback `完了` inside that utility, which would have fallen through to a generic serif instead of Noto Serif JP.
 - root cause: the font stack was inferred from the utility's name rather than from every runtime string the utility can actually contain.
 - rule: when assigning fonts by script, give every utility that can wrap localized or runtime text the complete fallback chain and audit conditional fallback strings before declaring global coverage. Cross-project: applies to mixed-script typography systems.
+
+## L-022 — Gate provider-neutral generation parameters by live model capability
+- status: active                <!-- hits >= 2: promotion proposed to user (spec 041 retrospect) -->
+- hits: 3
+- dates: 2026-09-01, 2026-09-01, 2026-09-01
+- surface: tcw-backend (OpenAI provider / live model compatibility)
+- symptom: GPT-5.6 Luna rejected the deprecated Chat Completions `max_tokens` field, then rejected the provider interface's custom `temperature` value, then rejected function tools with the default reasoning effort on Chat Completions.
+- root cause: the provider adapter treated shared-interface and legacy Chat Completions parameters as universally supported instead of translating and capability-gating them for the selected model family.
+- rule: before adopting a new model family, live-probe text, streaming, tools, and structured output through the real provider adapter; translate neutral token limits to the API's current field and omit unsupported sampling controls across generate, stream, and JSON paths while preserving verified behavior for older model families. Cross-project: applies to every multi-model provider adapter.
