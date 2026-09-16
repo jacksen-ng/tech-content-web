@@ -35,3 +35,23 @@ The independent encrypted journal has no supported repair path when intent publi
 ## Commit boundary
 
 The release includes migration code, tests, approved dependency updates and spec evidence. Pre-existing edits to `AGENTS.md`, `CLAUDE.md` and harness workflow instructions, plus the Neon CLI's automatically installed skills and `skills-lock.json`, remain outside this commit. No credentials or temporary evidence under `/tmp/tcw-auth042/` are included.
+
+## Deployed evidence
+
+Application commit `88e6f94ee826b97f46000153f433d13c4244adc7` was pushed to `origin/main`. Vercel's Git integration automatically deployed both projects; no redundant CLI deployment was necessary. Both complete build logs identify that exact commit.
+
+| Project | Deployment | State | Function region | Canonical URL |
+|---|---|---|---|---|
+| Frontend | `dpl_D87GvTism7JZqybTP6cDBy8SXkzg` | Ready, completed 08:35:20 UTC | `sin1` | https://tech-content-frontend.vercel.app |
+| Backend | `dpl_GfKh5ko1uGn7YL7TM62b6n6PsKvN` | Ready, completed 08:34:19 UTC | `hnd1` | https://tech-content-backend.vercel.app |
+
+The frontend build completed on Next.js 16.3.5 with successful TypeScript. Vercel emitted a non-fatal pending install-script warning for the existing `unrs-resolver@1.11.1`; no additional script approval was granted. Backend Python 3.12 build completed with no routing rewrite changes. Build machines were in `iad1`, distinct from the function regions above.
+
+Live canonical-origin probes passed after deployment:
+- Frontend `/`, `/login`, `/research`, `/slide` and `/library`: 200.
+- `/api/auth/session`: 200, exact `{ "mode": "supabase" }`, matching mode header, `Cache-Control: no-store`, no Cookie issuance.
+- Inactive `/api/auth/jwks`: 503; GET magic-link issuance: 405; unexposed generic sign-in alias: 404.
+- Backend `/health`: 200 / status ok; unauthenticated POST `/chat/stream`: 401 before generation; unconfigured internal journal: 503.
+- Actual browser navigation to `/workspace` redirected to `/login?redirect=/workspace` and rendered the Japanese email form without a configuration error.
+
+No real mail, logged-in generation or Better Auth production login was tested. Existing Supabase remains the live login provider. The overall migration stays partial; deployment does not close the activation blockers above. A follow-up documentation commit records this evidence without changing the deployed application tree.
