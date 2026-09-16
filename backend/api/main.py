@@ -14,7 +14,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.routes import chat, cron, health, library
+from api.routes import auth_journal, chat, cron, health, library
 from core.logging import setup_logging
 
 log = logging.getLogger(__name__)
@@ -41,6 +41,7 @@ def create_app() -> FastAPI:
     app.include_router(library.router)
     app.include_router(chat.router)
     app.include_router(cron.router)
+    app.include_router(auth_journal.router)
     return app
 
 

@@ -31,6 +31,15 @@ class Settings(BaseSettings):
     SUPABASE_PROJECT_URL: str = ""
     SUPABASE_JWT_AUDIENCE: str = ""
 
+    AUTH_MODE: Literal["supabase", "better-auth"] = "supabase"
+    AUTH_ADMISSIONS_PAUSED: bool = False
+    AUTH_JWT_ISSUER: str = ""
+    AUTH_JWT_AUDIENCE: str = ""
+    AUTH_JWKS_URL: str = ""
+    AUTH_BRIDGE_SECRET: str = ""
+    AUTH_JOURNAL_TRANSPORT_SECRET: str = ""
+    AUTH_JOURNAL_ENVIRONMENT: str = ""
+
     RATE_LIMIT_DAILY_PER_USER: int = 0
     RATE_LIMIT_DAILY_GLOBAL: int = 300
 

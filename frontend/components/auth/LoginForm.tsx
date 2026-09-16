@@ -13,7 +13,7 @@ const MESSAGES = {
   submit: 'ログインリンクを送信',
   submitting: '送信中…',
   sentHeading: 'メールを送信しました',
-  sentBody: '受信箱のリンクを開くと、ログインが完了します。',
+  sentBody: '受信箱のリンクを開いて、ログインを続けてください。',
   resend: '別のアドレスで送信',
   sendError: '送信に失敗しました。しばらくしてからもう一度お試しください。',
   throttled: '送信回数の上限に達しました。しばらく待ってからお試しください。',
@@ -30,11 +30,11 @@ function redirectParam(): string {
   return safeRedirect(new URLSearchParams(window.location.search).get('redirect'))
 }
 
-export function LoginForm() {
+export function LoginForm({ mode = 'supabase' }: { mode?: 'supabase' | 'better-auth' }) {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<Status>('idle')
 
-  const configured = isSupabaseConfigured()
+  const configured = mode === 'better-auth' || isSupabaseConfigured()
   const isSubmitting = status === 'submitting'
   const canSubmit = configured && !isSubmitting && email.trim().length > 0
 
@@ -43,6 +43,20 @@ export function LoginForm() {
     if (!canSubmit) return
 
     setStatus('submitting')
+    if (mode === 'better-auth') {
+      try {
+        const response = await fetch('/api/auth/magic-link/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-TCW-Action': '1' },
+          body: JSON.stringify({ email: email.trim() }),
+          signal: AbortSignal.timeout(15000),
+        })
+        setStatus(response.ok ? 'sent' : response.status === 429 ? 'throttled' : 'error')
+      } catch {
+        setStatus('error')
+      }
+      return
+    }
     const redirectTo = redirectParam()
     const callback = `${window.location.origin}/auth/callback?redirect=${encodeURIComponent(redirectTo)}`
 

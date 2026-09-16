@@ -1,10 +1,11 @@
 'use client'
 
 import { LogOut, Settings } from 'lucide-react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
-import { useSupabaseSession } from '@/hooks/useSupabaseSession'
+import { useAuthSession } from '@/hooks/useAuthSession'
 import { NavTab } from './NavTab'
 
 const TABS = [
@@ -16,11 +17,17 @@ const TABS = [
 export function Navbar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { session, signOut } = useSupabaseSession()
+  const { session, signOut } = useAuthSession()
+  const [signOutError, setSignOutError] = useState<string | null>(null)
 
   const handleSignOut = async () => {
-    await signOut()
-    router.replace('/')
+    try {
+      await signOut()
+      setSignOutError(null)
+      if (pathname !== '/workspace') router.replace('/')
+    } catch {
+      setSignOutError('ログアウトできませんでした。しばらくしてからお試しください。')
+    }
   }
 
   const openSettings = () => {
@@ -51,6 +58,7 @@ export function Navbar() {
       </div>
 
       <div className="flex items-center">
+        {signOutError && <p role="alert" className="text-sm text-ink-text">{signOutError}</p>}
         <Button
           variant="ghost"
           className="app-settings-button"

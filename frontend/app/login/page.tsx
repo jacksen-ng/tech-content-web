@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { LoginForm } from '@/components/auth/LoginForm'
 
+export const dynamic = 'force-dynamic'
+
 export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-ink-bg px-6">
@@ -9,7 +11,7 @@ export default function LoginPage() {
           <span className="home-brand-mark">T</span>
           <span>Tech Content</span>
         </Link>
-        <LoginForm />
+        <LoginForm mode={process.env.AUTH_MODE === 'better-auth' ? 'better-auth' : 'supabase'} />
       </div>
     </main>
   )

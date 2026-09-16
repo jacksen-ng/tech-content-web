@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal'
 import { OutputColumn } from '@/components/output/OutputColumn'
 import { OverwriteConfirm } from '@/components/output/OverwriteConfirm'
 import { WorkflowPanel } from '@/components/workflow/WorkflowPanel'
 import { useChatStream } from '@/hooks/useChatStream'
-import { useSupabaseSession } from '@/hooks/useSupabaseSession'
+import { useAuthSession } from '@/hooks/useAuthSession'
+import { refreshAuth } from '@/lib/auth-session'
+import { LocalDrafts } from '@/components/auth/LocalDrafts'
 import { useUserProfile } from '@/hooks/useUserProfile'
 import type {
   ArticleBrief,
@@ -20,7 +23,6 @@ import type {
 
 type PendingPropose = { messageId: string; payload: ProposePayload } | null
 type BriefInputMode = 'idea' | 'fragments'
-const DRAFT_STORAGE_KEY = 'tech_content_drafts_v1'
 const LOADING_BRIEF = 'AI がブリーフ候補を作成中…'
 const LOADING_OUTLINE = 'AI が構成案を作成中…'
 const LOADING_ANALYZE = 'AI が内容を分析中…'
@@ -29,8 +31,33 @@ const LOADING_REGENERATE = '指示を反映して再生成中…'
 
 export default function WorkspacePage() {
   const router = useRouter()
-  const { session, isLoaded: isSessionLoaded } = useSupabaseSession()
-  const { profile, setProfile, isLoaded } = useUserProfile()
+  const { session, status } = useAuthSession()
+  const [ownerId, setOwnerId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!ownerId && status === 'signed-in' && session) {
+      const timer = window.setTimeout(() => setOwnerId(session.user.id), 0)
+      return () => window.clearTimeout(timer)
+    }
+  }, [ownerId, session, status])
+
+  useEffect(() => {
+    if (!ownerId && status === 'signed-out') router.replace('/login?redirect=/workspace')
+  }, [ownerId, status, router])
+
+  if (!ownerId) {
+    return (
+      <main className="flex min-h-full flex-col items-center justify-center gap-4">
+        <p className="text-sm text-ink-muted">{status === 'unavailable' ? '一時的にログインを確認できません。' : '読み込み中…'}</p>
+        {status === 'unavailable' && <button onClick={() => void refreshAuth()} className="text-sm text-accent underline">もう一度確認する</button>}
+      </main>
+    )
+  }
+  return <WorkspaceEditor ownerId={ownerId} authenticated={status === 'signed-in' && session?.user.id === ownerId} unavailable={status === 'unavailable'} />
+}
+
+function WorkspaceEditor({ ownerId, authenticated, unavailable }: { ownerId: string; authenticated: boolean; unavailable: boolean }) {
+  const { profile, setProfile, isLoaded } = useUserProfile(ownerId)
   const {
     conversation,
     draftOutput,
@@ -46,13 +73,7 @@ export default function WorkspacePage() {
     send,
     confirmPropose,
     declinePropose,
-  } = useChatStream()
-
-  const isSignedOut = isSessionLoaded && !session
-
-  useEffect(() => {
-    if (isSignedOut) router.replace('/login?redirect=/workspace')
-  }, [isSignedOut, router])
+  } = useChatStream(ownerId, authenticated)
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editorContent, setEditorContent] = useState('')
@@ -225,20 +246,28 @@ export default function WorkspacePage() {
   }
 
   const handleSaveDraft = () => {
-    if (!editorContent.trim()) return
-    const stored = window.localStorage.getItem(DRAFT_STORAGE_KEY)
-    const drafts = stored ? JSON.parse(stored) as unknown[] : []
-    const next = [
-      {
-        saved_at: new Date().toISOString(),
-        workflow,
-        article_brief: articleBrief,
-        content: editorContent,
-      },
-      ...drafts,
-    ].slice(0, 20)
-    window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(next))
-    setSaveStatus('このブラウザに保存しました')
+    if (!editorContent.trim()) return true
+    try {
+      const key = `tech_content_drafts_v2:${ownerId}`
+      const stored = window.localStorage.getItem(key)
+      const parsed = stored ? JSON.parse(stored) : []
+      const drafts = Array.isArray(parsed) ? parsed : []
+      const next = [
+        {
+          saved_at: new Date().toISOString(),
+          workflow,
+          article_brief: articleBrief,
+          content: editorContent,
+        },
+        ...drafts,
+      ].slice(0, 20)
+      window.localStorage.setItem(key, JSON.stringify(next))
+      setSaveStatus('このアカウントの下書きをブラウザーに保存しました')
+      return true
+    } catch {
+      setSaveStatus('保存できませんでした。内容をコピーしてください。')
+      return false
+    }
   }
 
   const handleRegenerate = async (feedback: string) => {
@@ -260,16 +289,28 @@ export default function WorkspacePage() {
     })
   }
 
-  if (!isSessionLoaded || !session) {
-    return (
-      <main className="flex min-h-full items-center justify-center">
-        <p className="text-sm text-ink-muted">読み込み中…</p>
-      </main>
-    )
-  }
-
   return (
     <main className="workspace-frame app-panel">
+      {!authenticated && (
+        <div role="status" className="absolute left-6 top-4 z-20 max-w-lg border border-ink-border bg-white p-4 text-sm text-ink-text shadow-sm">
+          <p>{unavailable ? '一時的にログインを確認できません。編集中の内容を保存して、しばらくしてからお試しください。' : 'ログイン状態が変更されました。編集中の内容を保存してから、ログインしてください。'}</p>
+          <div className="mt-2 flex gap-4">
+            <Link href="/login" target="_blank" rel="noopener noreferrer" className="underline">別のタブでログイン</Link>
+            <button className="underline" onClick={() => void refreshAuth()}>もう一度確認する</button>
+            <button className="underline" onClick={() => { if (handleSaveDraft()) window.location.reload() }}>保存してから再読み込み</button>
+          </div>
+        </div>
+      )}
+      <LocalDrafts
+        ownerId={ownerId}
+        disabled={isStreaming || !authenticated}
+        onProfile={setProfile}
+        onLoad={(text) => {
+          if (editorContent.trim() && !window.confirm('編集中の内容を下書きに置き換えますか？必要な内容は先に保存してください。')) return
+          setEditorContent(text)
+          setRightDirtyByUser(true)
+        }}
+      />
       <WorkflowPanel
         workflow={workflow}
         articleBrief={articleBrief}

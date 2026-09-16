@@ -1,7 +1,11 @@
 import { Suspense } from 'react'
 import { AuthCallback } from '@/components/auth/AuthCallback'
+import { MagicLinkCallback } from '@/components/auth/MagicLinkCallback'
+
+export const dynamic = 'force-dynamic'
 
 export default function AuthCallbackPage() {
+  if (process.env.AUTH_MODE === 'better-auth') return <MagicLinkCallback />
   return (
     <Suspense
       fallback={

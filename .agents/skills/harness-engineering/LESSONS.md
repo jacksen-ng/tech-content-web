@@ -3,6 +3,133 @@
 Self-maintained by the harness (Phase 0 reads, Phase 9 writes). Keep entries terse; the
 `rule:` line is what Phase 0 applies — imperative and checkable.
 
+## L-034 — Recovery must fence database instances, not merely equal identity rows
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: independent authentication recovery journals
+- symptom: a restored database and old live database could have equal user rows while retaining different session revocations; a successful restore also left extra tombstones absent from the journal.
+- root cause: identity-directory equality was treated as proof of an activated database state across two independently committed stores.
+- rule: claim an immutable intent before mutation, bind a durable database cursor to it, publish the resulting complete state before returning credentials, and check both state and cursor at admission. Advance the cursor on logout and restore too. Test equal-directory old-source rejection, lost publication responses, post-mutation failure and restored tombstones. Keep unresolved operations blocked rather than claiming atomic DB/object-store commits.
+
+## L-035 — Budget journal work across history, connection pools and transport cancellation
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: serverless recovery-journal admission paths
+- symptom: initial journal checks scanned all history, stopped forever at a low revision cap, and lock waiters consumed connections needed by the lock holder; frontend timeouts did not bound backend S3 calls.
+- root cause: local bounds were considered independently instead of accounting for the resources held across the entire request.
+- rule: use bounded authoritative head discovery, shared locks for concurrent readers, nonblocking exclusive mutation locks, capture on the held connection, and explicit provider connect/read/retry bounds. Test concurrent readers and writers under the actual small pool size; a frontend abort does not cancel a backend worker thread.
+
+## L-036 — Inspect local side effects of cloud provisioning CLIs
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: marketplace provisioning / local skill provenance
+- symptom: Vercel's Neon provisioning also installed official Neon skill files and changed skills-lock.json, beyond the expected cloud resource operation.
+- root cause: the integration command's transitive local behavior was not included in the initial change inventory.
+- rule: inspect the working-tree delta after provisioning commands, record auto-installed skill sources separately, and do not execute their suggested dependencies or silently delete their files. Prefer disabling optional skill installation when the CLI exposes such a control.
+
+## L-023 — Verify durable logout rather than trusting an upstream success response
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: tcw-frontend / authentication facade
+- symptom: the pinned Better Auth signOut path returned success after swallowing session-store errors; forwarding its Cookie clearing would leave a usable server session behind.
+- root cause: the facade trusted a library response without verifying the security property it promised.
+- rule: fault-inject persistent lookup and revocation failures; report logout success only after durable revocation is proven, and fail unavailable without discarding the user's Cookie when it cannot be proven.
+
+## L-024 — Idempotent identity import also needs monotonic source freshness
+- status: active
+- hits: 2
+- dates: 2026-09-16, 2026-09-16 (independent recovery replay initially omitted target-watermark checks)
+- surface: tcw-db / identity migration and recovery
+- symptom: replaying an older source export could restore active status after a newer export disabled the same identity.
+- root cause: record hashes detected target drift and repeats but did not order source snapshots.
+- rule: persist and enforce source snapshot watermarks even for unchanged records in both import and recovery; reject older or same-time conflicting snapshots, and test stale replay after a status restriction. Promotion to a migration/recovery check is proposed, not approved.
+
+## L-025 — Bind account-sensitive work to the exact credential used
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: tcw-frontend / account switching and chat admission
+- symptom: a legacy chat path checked the workspace owner, then fetched a bearer separately, allowing an intervening account switch to send the old draft with the new account's token.
+- root cause: identity validation and credential selection observed different session snapshots.
+- rule: compare the frozen workspace owner to the user on the exact session supplying the bearer; server Cookie bridges must compare the expectation to the real session before forwarding. A client expectation is never an authentication credential.
+
+## L-026 — Ground fixture expectations and isolate the intended rejection
+- status: active
+- hits: 2
+- dates: 2026-09-16, 2026-09-16 (restore fixture selected a random UUID-sorted row instead of the imported identity)
+- surface: authentication and migration tests
+- symptom: a JWT expected-claims list omitted the required issuer; a stale source timestamp later caused an import test to reject before reaching its intended local-status conflict.
+- root cause: fixture expectations and prerequisites drifted from the approved contract after adjacent guards changed.
+- rule: derive expected claims from the approved contract; select fixture identities by explicit ID, make unrelated preconditions valid when testing a specific rejection, and assert the exact reason as well as failure. Review affected fixtures whenever guard ordering changes. Promotion to a fixture-review check is proposed, not approved.
+
+## L-027 — Confirm dependency readiness before integration tests
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: container integration verification
+- symptom: ownership tests launched before the Redis image/service was ready and failed before exercising application behavior.
+- root cause: dependency startup was treated as completion rather than as an asynchronous prerequisite.
+- rule: complete image/startup operations and verify a bounded service readiness probe before dependent tests; record setup failures separately from application failures.
+
+## L-028 — Required account-switch warnings cannot depend on hydration timing
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: authentication confirmation UI
+- symptom: confirmation could become available before session hydration, omitting the existing-account/save warning.
+- root cause: an unknown asynchronous session state was treated as absence of an existing session.
+- rule: show a required account-switch/save warning unconditionally, or withhold confirmation until the relevant session state is authoritative; test delayed and unavailable session lookup.
+
+## L-029 — Complete the first action before the destructive half of a combined control
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: editor recovery UI
+- symptom: the save-and-reload button initially reloaded without saving the draft its label promised to preserve.
+- root cause: the handler implemented only the second half of a compound action.
+- rule: gate reload/navigation on successful durable save, keep the editor mounted on save failure, and verify exact content recovery through the UI after reloading.
+
+## L-030 — A processed retrospect queue is not an unfinished-work backlog
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: harness Phase 9 / stop hooks
+- symptom: already-recorded findings were left in the queue because the overall migration was incomplete, so the stop hook correctly reported them as unprocessed again.
+- root cause: failure-processing state was conflated with acceptance/release completion state.
+- rule: map every queued finding to its lesson or explicit disposition, persist that mapping in the spec, then clear the processed queue at the checkpoint. Keep unfinished acceptance criteria and the active goal open independently; clearing the queue never marks the project complete.
+- application: spec 042's sixth checkpoint records the registry helper's module-mode correction as a tooling disposition, without inventing another product failure or incrementing this lesson's hit count.
+
+## L-031 — Validate persisted identity and record contracts before recovery or reuse
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: tcw-backend / persisted chat schema; tcw-db / restore mappings
+- symptom: incomplete chat records became default empty state, JSON arrays were classified as foreign owners, and restore replay initially lacked a reverse identity-mapping check.
+- root cause: persisted input was trusted or defaulted before validating the complete schema and identity relation.
+- rule: require mandatory persisted fields and validate owner shape before comparing ownership; reject inconsistent source-to-user mappings before restore writes. On malformed input, fail unavailable without replacing stored bytes, and prove transaction rollback after a prior valid write.
+
+## L-032 — Preserve domain-specific failures through a shared transport
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: tcw-frontend / chat bridge and authentication errors
+- symptom: the new bridge translated daily generation-budget exhaustion into the authentication cooldown message and a 60-second retry instruction.
+- root cause: a shared HTTP status was treated as a shared product meaning across endpoints.
+- rule: map errors using the upstream endpoint's contract as well as status; keep daily budgets distinct from short authentication cooldowns, and assert both message and retry headers without forwarding arbitrary upstream text.
+
+## L-033 — Preserve Node dependency resolution layout in isolated builds
+- status: active
+- hits: 1
+- dates: 2026-09-16
+- surface: frontend container verification
+- symptom: symlinking the build's node_modules to a volume mounted at /deps made Next unable to resolve sibling styled-jsx despite the package being present.
+- root cause: Node resolves a package's real path and searches parent node_modules directories; a /deps package tree does not preserve that layout.
+- rule: mount the approved dependency volume directly at the isolated build's node_modules path; do not relocate its real path through a symlink to an arbitrary directory. Distinguish setup failure from application build failure.
+
 **Hygiene (applied at every Phase 9):**
 - Same root cause → bump `hits` on the existing entry; never duplicate.
 - `hits ≥ 2` → propose promotion (Tier 1) to a CLAUDE.md red line or a hook → `status: promoted`.
@@ -16,12 +143,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 
 ## L-001 — Run frontend build/lint in the container, not the host
 - status: promoted           <!-- now a CLAUDE.md §5 rule -->
-- hits: 1
-- dates: 2026-06-22
+- hits: 2
+- dates: 2026-06-22, 2026-09-16 (spec 042 initial Node 22 proof did not match the live frontend's Node 24 major)
 - surface: tcw-frontend / tcw-cloud-infra
 - symptom: ran `npm run build` / `npm run lint` on the host; user flagged "你有在 docker 里 build 吗".
-- root cause: treated the "tooling in Docker" rule as Python-only; host `node_modules` is the wrong arch vs the linux deploy image, so a host build proves nothing about deploy.
-- rule: run frontend build/lint inside the container (`docker compose build` / the Dockerfile `builder` stage), never on the host.
+- root cause: verification was assumed representative of deployment despite architecture or runtime-version differences; the original incident treated the container rule as Python-only.
+- rule: run frontend build/lint inside the container (`docker compose build` / the Dockerfile `builder` stage), never on the host; ground the actual deployment runtime and verify its major version too. The container-only rule is already promoted; runtime-parity enforcement is proposed, not an unapproved change to always-on rules.
 
 ## L-002 — `build` ≠ `run`: recreate the container to see a code change
 - status: promoted           <!-- now a CLAUDE.md §5 rule -->
@@ -33,7 +160,7 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - rule: to verify a code change in the running app, recreate the container — `docker compose up -d --build <service>` — then hard-refresh. A passing build is not a running app.
 
 ## L-003 — `docker run` needs `-i` to consume a heredoc script
-- status: active
+- status: expired (2026-09-16: oldest non-recurring active entry; 30-entry cap, history retained)
 - hits: 1
 - dates: 2026-06-22
 - surface: tcw-backend (verification tooling)
@@ -42,7 +169,7 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - rule: when piping a heredoc/stdin script into `docker run`, always pass `-i` (`docker run --rm -i …`); confirm real output before trusting the exit code.
 
 ## L-004 — Don't leave entity/vendor attribution to the model; ground it or lock it
-- status: active
+- status: expired (2026-09-16: oldest non-recurring entry at 30-entry cap; history retained)
 - hits: 1
 - dates: 2026-07-10
 - surface: tcw-backend (agents / prompts / grounding gate)
@@ -59,8 +186,10 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - root cause: drafting the results table from the testing.md template invites filling every row in one pass — anticipated outcomes leak into cells whose method has not executed; a plausible-looking table then reads as evidence.
 - rule: a testresults row may be written as PASS/FAIL only after its stated method has actually run; everything else is recorded as PENDING with who owns the check. Draft the table with statuses, never with anticipated results. Cross-project: applies to any repo with a verify-then-report loop.
 
+- application: 2026-09-16 compatibility release retains expanded lint's three existing failures separately from focused checks. Checks skipped by a failed shell chain must actually run before reporting outcomes; unittest discovery does not execute plain-assert module runners. No new root-cause recurrence is claimed.
+
 ## L-007 — Env changes for a Cloud Run service must cover EVERY workflow that deploys it
-- status: active
+- status: expired (2026-09-16: retired Cloud Run surface and active-entry cap; history retained)
 - hits: 1
 - dates: 2026-07-17
 - surface: tcw-cloud-infra / .github/workflows
@@ -87,7 +216,7 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - rule: guard displayed totals with `round(sum(rounded), 1) != target`, and derive significance/direction annotations from the stats JSON (p-values, coefficient signs) — never hardcode them next to live-loaded numbers.
 
 ## L-010 — JP copy punctuation width must be normalized deterministically
-- status: active
+- status: expired (2026-09-16: oldest remaining non-recurring entry at 30-entry cap; history retained)
 - hits: 1
 - dates: 2026-07-18
 - surface: results.md / figure scripts / frontend JP copy
@@ -151,8 +280,9 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 
 ## L-017 — Verify a property by its behavior, not by grepping for a string in a build artifact
 - status: active
-- hits: 1
+- hits: 2
 - dates: 2026-08-13
+- recurrence: 2026-09-16, Neon pg_stat_ssl describes the proxy/database leg, so its false value did not establish an unencrypted client connection. The pg socket proved TLSv1.3 with an authorized peer certificate under verify-full. Verify the actual boundary whose property is being claimed. Promotion to a boundary-specific evidence check is proposed, not approved.
 - surface: harness Phase 6 / tcw-cloud-infra / any deploy verification
 - symptom: spec 038 produced two false NEGATIVES in a row. (1) After writing four env vars to Vercel, comparing them against the local `.env` reported `matches local: NO` for all three — because `vercel env pull` writes the literal placeholder `"[SENSITIVE]"` for encrypted variables, so the comparison could never succeed. (2) Grepping 12 `/_next/static/chunks/*.js` files from the production login page for the Supabase project ref reported `NO`, suggesting the build had shipped without its config. Both looked like real deploy failures; both were sound systems and broken measurements.
 - root cause: the property ("this value reached the deployed artifact") was probed by searching for a string inside an artifact the toolchain is free to mask, minify, split, or relocate. A grep over build output measures the *shape of the toolchain*, not the property. Both times the behavioral probe settled it instantly and unambiguously: a 401-vs-503 discriminator deliberately built into the auth dependency proved the backend variable was set, and intercepting the deployed page's real outbound request proved the frontend variable was inlined AND pointed at the right project.
@@ -169,12 +299,13 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 
 ## L-016 — A testing.md method must be able to FAIL under the failure mode it guards
 - status: active                <!-- hits >= 2: promotion proposed to user (spec 036 report) -->
-- hits: 2
+- hits: 3
 - dates: 2026-08-02, 2026-08-11 (spec 036: the `core/gcs.py` → `core/object_store.py` rename criteria used "the six importers import cleanly" as proof of a correct rename. Import only resolves the `import` line; a missed `gcs.` call site inside a function body raises `NameError` only when that line executes, and the crawl executes it once a day. Caught while explaining the risk to the user, BEFORE implementing — added three criteria that actually execute the call sites: a repo-wide `grep "gcs"` returning zero, `list_slugs` run for all six sources, and `inspect.getsource(save_post)` asserted clean. Same root cause: the method was written from "how do I see it work" rather than "what wrong implementation must this go red on")
 - surface: harness Phase 2 (testing.md authoring) / any spec
 - symptom: spec 035 slice 3's original criterion "two curl calls against local compose share history" would have PASSED with the old in-memory store too — one warm process serves both calls, so the method could not falsify the very property (cross-instance survival) it claimed to verify. Caught at execution time and strengthened to write-in-process-A / read-in-fresh-process-B.
 - root cause: the method was written from the happy path ("how do I see it work") instead of from the failure mode ("what wrong implementation must this go red on").
 - rule: when writing a testing.md method, name the failure mode it must distinguish and mentally kill the property — if the method still passes, it is not a method. Same honesty family as L-006/L-011. Cross-project: applies to any verify-then-report loop.
+- recurrence: 2026-09-16, spec 042 stale-token proof initially stopped the output timer before injecting a late token, hiding an incorrectly queued token. Delivering the old token while a new stream's timer is active exposes contamination; the same scenario yields `Fresh` with guards and `STALEFresh` when guards are removed in memory. Negative controls must exercise buffered state as well as direct setters. Existing promotion proposal remains pending.
 
 ## L-019 — Ground ambiguous navigation controls before scripting a browser path
 - status: active

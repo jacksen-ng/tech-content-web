@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>Local legacy storage fixture</title>
+<h1>以前の下書きの移行検証</h1>
+<p>localhost:3420 の使い捨て検証専用です。</p>
+<button id="seed">テスト用の以前のデータを準備</button>
+<button id="inspect">元のデータが保持されているか確認</button>
+<p id="result" role="status"></p>
+<a href="/workspace">ワークスペースで確認</a>
+<script>
+  const draft = JSON.stringify([{ content: '# 以前の Codex 下書き\n\n移行前の文章を保持する。', saved_at: '2026-08-01T00:00:00Z' }])
+  const profile = JSON.stringify({ level: 'intermediate', role: 'student', ai_coding_tools: ['OpenAI Codex'], interest_topics: ['harness engineering'] })
+  const entries = [['tech_content_drafts_v1', draft], ['user_profile_v1', profile]]
+  const result = document.getElementById('result')
+  const allowed = () => location.origin === 'http://localhost:3420'
+  document.getElementById('seed').onclick = () => {
+    if (!allowed()) throw new Error('Local fixture only')
+    if (entries.some(([key]) => localStorage.getItem(key) !== null)) {
+      result.textContent = '既存のデータがあるため書き込みませんでした。'
+      return
+    }
+    for (const [key, value] of entries) localStorage.setItem(key, value)
+    result.textContent = 'テスト用の以前のデータを準備しました。'
+  }
+  document.getElementById('inspect').onclick = () => {
+    if (!allowed()) throw new Error('Local fixture only')
+    result.textContent = entries.every(([key, value]) => localStorage.getItem(key) === value) ? '元の2つのデータは同じ内容のまま保持されています。' : '元のデータが一致しません。'
+  }
+</script>
+</html>

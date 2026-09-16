@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { chat } from '@/lib/api'
 import { parseSseStream } from '@/lib/sse'
 import type {
@@ -33,7 +33,7 @@ type SendOptions = {
   assistantPresentation?: ChatMessage['presentation']
 }
 
-export function useChatStream() {
+export function useChatStream(ownerId: string, authenticated: boolean) {
   const [conversation, setConversation] = useState<ChatMessage[]>([])
   const [draftOutput, setDraftOutput] = useState('')
   const [draftSession, setDraftSession] = useState(0)
@@ -54,6 +54,8 @@ export function useChatStream() {
   const sessionIdRef = useRef<string | null>(null)
   const activeModeRef = useRef<ChatMode>('chat')
   const assistantMessageIdRef = useRef<string | null>(null)
+  const controllerRef = useRef<AbortController | null>(null)
+  const requestEpoch = useRef(0)
 
   const removeEmptyAssistantPlaceholder = useCallback(() => {
     const assistantId = assistantMessageIdRef.current
@@ -89,6 +91,26 @@ export function useChatStream() {
     doneRef.current = false
   }, [])
 
+  useEffect(() => {
+    if (!authenticated) {
+      requestEpoch.current += 1
+      controllerRef.current?.abort()
+      stopFlushing()
+      sessionIdRef.current = null
+      const timer = window.setTimeout(() => {
+        setIsStreaming(false)
+        setActionLabel(null)
+      }, 0)
+      return () => window.clearTimeout(timer)
+    }
+  }, [authenticated, ownerId, stopFlushing])
+
+  useEffect(() => () => {
+    requestEpoch.current += 1
+    controllerRef.current?.abort()
+    stopFlushing()
+  }, [stopFlushing])
+
   const startFlushing = useCallback(() => {
     if (flushTimer.current) return
     flushTimer.current = setInterval(() => {
@@ -122,6 +144,14 @@ export function useChatStream() {
   const send = useCallback(
     async (req: ChatRequest, options: SendOptions = {}) => {
       if (isStreaming) return
+      if (!authenticated) {
+        setError('編集中の内容を保存してから、再度ログインしてください。')
+        return
+      }
+      controllerRef.current?.abort()
+      const controller = new AbortController()
+      controllerRef.current = controller
+      const epoch = ++requestEpoch.current
 
       const mode = req.mode ?? 'chat'
       const showUserMessage = options.showUserMessage ?? true
@@ -165,12 +195,6 @@ export function useChatStream() {
             workflowStage: req.stage ?? null,
           },
         ])
-      } else {
-        setDraftOutput('')
-        setSources([])
-        setPhases([])
-        setDraftWorkflow(req.workflow ?? null)
-        setDraftSession((n) => n + 1)
       }
 
       setError(null)
@@ -184,11 +208,20 @@ export function useChatStream() {
           ...req,
           mode,
           session_id: req.session_id ?? sessionIdRef.current,
-        })
+        }, { signal: controller.signal, ownerId })
+        if (epoch !== requestEpoch.current || controller.signal.aborted) return
         if (!response.body) throw new Error('ReadableStream not supported')
+        if (mode !== 'chat') {
+          setDraftOutput('')
+          setSources([])
+          setPhases([])
+          setDraftWorkflow(req.workflow ?? null)
+          setDraftSession((n) => n + 1)
+        }
         startFlushing()
 
         for await (const event of parseSseStream(response.body)) {
+          if (epoch !== requestEpoch.current || controller.signal.aborted) break
           switch (event.type) {
             case 'session':
               sessionIdRef.current = event.session_id
@@ -282,6 +315,7 @@ export function useChatStream() {
           }
         }
       } catch (e) {
+        if (epoch !== requestEpoch.current || controller.signal.aborted) return
         stopFlushing()
         if (activeModeRef.current === 'chat') {
           removeEmptyAssistantPlaceholder()
@@ -292,6 +326,8 @@ export function useChatStream() {
       }
     },
     [
+      authenticated,
+      ownerId,
       isStreaming,
       newMessageId,
       removeEmptyAssistantPlaceholder,

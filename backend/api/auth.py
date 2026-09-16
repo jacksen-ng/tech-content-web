@@ -1,4 +1,8 @@
-"""Supabase access-token verification for the metered chat endpoint.
+"""Authentication mode selection for the metered chat endpoint.
+
+Spec 042 selects strict application JWT verification behind the Next.js
+bridge in better-auth mode. The remaining functions implement the
+preparation-stage Supabase verifier, selected exclusively in legacy mode.
 
 The frontend signs in through Supabase Auth (email magic link) and sends
 the resulting access token as `Authorization: Bearer <token>`. This
@@ -56,9 +60,8 @@ def _issuer() -> str:
 def _get_jwk_client() -> PyJWKClient:
     """Lazily build the JWKS client, caching the key set for its lifespan.
 
-    Caching bounds how often an unknown `kid` can trigger an outbound
-    fetch, so a stream of bogus tokens cannot turn this endpoint into a
-    request amplifier against Supabase.
+    This is the retained legacy cache. The new application-token verifier
+    has its own explicit unknown-key refresh cooldown.
     """
     global _jwk_client
     if _jwk_client is None:
@@ -90,7 +93,16 @@ def _log_claims_once(claims: dict) -> None:
     )
 
 
-def require_user(authorization: str | None = Header(default=None)) -> AuthenticatedUser:
+def require_user(
+    authorization: str | None = Header(default=None),
+    x_auth_bridge: str | None = Header(default=None),
+) -> AuthenticatedUser:
+    if settings.AUTH_ADMISSIONS_PAUSED:
+        raise HTTPException(status_code=503, detail=SERVICE_UNAVAILABLE_MESSAGE)
+    if settings.AUTH_MODE == "better-auth":
+        from api.better_auth import verify_application_user
+
+        return verify_application_user(authorization, x_auth_bridge)
     if not settings.SUPABASE_PROJECT_URL:
         log.error("SUPABASE_PROJECT_URL is unset; refusing to serve an unauthenticated endpoint")
         raise HTTPException(status_code=503, detail=SERVICE_UNAVAILABLE_MESSAGE)
