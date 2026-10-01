@@ -5,6 +5,10 @@ description: Backend domain context for tech-content-web. Load when working on F
 
 # tcw-backend
 
+## Spec 042 update (2026-09-16)
+
+The local backend selects one verifier by `AUTH_MODE`. Better Auth mode requires the private bridge secret plus strict short-lived ES256 JWTs. `chat:v2:` sessions enforce ownership atomically before TTL/read/save, quota and agent construction; old ownerless records are not read. See `.agents/skills/tcw-backend/SKILL.md` and spec 042 for pending recovery/release checks. Production switched to Better Auth on 2026-09-23 (spec 043); Supabase remains only as the rollback target selected by removing `AUTH_MODE`.
+
 > **Snapshot — verify before trusting.** Paths/symbols below are point-in-time. Per harness-engineering Phase 3.5, Read/Grep the live file before editing or citing it; if it has drifted, the code wins — update this skill.
 > **Ground-truth anchors:** routes `backend/api/routes/{health,chat,library}.py` · wiring `backend/api/main.py` (app + CORS) · DI `backend/api/deps.py` · schemas `backend/api/schemas/{chat,library}.py` · agents `backend/agents/{main_agent,content_agent,analysis_agent,knowledge_agent,style_agent}.py` + `contracts.py`,`tools.py`,`prompts.py`,`profile_prompt.py`,`article_structure.py`,`tool_facts.py` (spec 010 tool-facts guardrail; tests `backend/tests/test_tool_facts.py`) · providers `backend/agents/providers/{base,gemini,openai_provider,fallback,schema,errors}.py` · sessions `backend/chat/session_store.py` · search/library `backend/search/serper.py`,`backend/library/{index,search,publishers}.py`.
 

@@ -5,6 +5,10 @@ description: Frontend domain context for tech-content-web. Load when working on 
 
 # tcw-frontend
 
+## Authentication migration preparation (spec 042)
+
+Better Auth is live in production since 2026-09-23 (spec 043). `AUTH_MODE` selects legacy Supabase or new server Cookie auth. Ground `lib/auth-session.ts`, `lib/server/auth-*.ts`, explicit `app/api/auth/*` routes and `app/api/chat/stream/route.ts`; no generic auth catch-all is exposed. Magic-link confirmation uses a fragment cleared before an explicit POST. Only `/workspace` requires login. The mounted editor freezes its owner, aborts generation on auth loss/account change and preserves copy/save. New storage is account-scoped; legacy import/export is explicit and never deletes old keys. See spec 042 testresults for unverified browser/recovery cases, not just a passing build.
+
 > **Snapshot — verify before trusting.** Component/hook paths below are point-in-time. Per harness-engineering Phase 3.5, Read the live file before editing or citing it; if it has drifted, the code wins — update this skill.
 > **Ground-truth anchors:** page `frontend/app/page.tsx` (+ `layout.tsx`, `globals.css`, `app/library/`, `app/style-guide/`) · components `frontend/components/{intent,output,onboarding,shell,ui,critique,library,style-guide}/` · hooks `frontend/hooks/{useChatStream,useStickyAutoscroll,useStageMachine}.ts` · lib `frontend/lib/{api,sse,types}.ts`. (Note: a `components/critique/` dir already exists even though CriticalAgent is deferred — verify its wiring before assuming the critique feature is live.)
 

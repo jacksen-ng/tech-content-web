@@ -5,6 +5,10 @@ description: Backend domain context for tech-content-web. Load when working on F
 
 # tcw-backend
 
+## Authentication migration preparation (spec 042)
+
+`api/auth.py` selects one verifier by `AUTH_MODE`; new mode uses `api/better_auth.py` and requires both the server bridge secret and ES256 JWT with fixed issuer/audience and a maximum 60-second lifetime. `AUTH_ADMISSIONS_PAUSED` is independent. `api/routes/chat.py` verifies ownership before quota and agent construction. `chat/session_store.py` stores owner-bound `chat:v2:` records with atomic owner-conditional read/TTL/save; unknown IDs receive fresh server IDs and old ownerless keys are unread. Whole-document writes from the same owner still have the previous concurrency limitation. Production cutover completed on 2026-09-23 (spec 043); a status-restricted rollback remains unrehearsed; see specs 042/043 evidence.
+
 > **Snapshot — verify before trusting.** Paths/symbols below are point-in-time. Per harness-engineering Phase 3.5, Read/Grep the live file before editing or citing it; if it has drifted, the code wins — update this skill.
 > **Ground-truth anchors:** routes `backend/api/routes/{health,chat,library}.py` · wiring `backend/api/main.py` (app + CORS) · DI `backend/api/deps.py` · schemas `backend/api/schemas/{chat,library}.py` · agents `backend/agents/{main_agent,content_agent,analysis_agent,knowledge_agent,style_agent}.py` + `contracts.py`,`tools.py`,`prompts.py`,`profile_prompt.py`,`article_structure.py`,`tool_facts.py` (spec 010 tool-facts guardrail; tests `backend/tests/test_tool_facts.py`) · providers `backend/agents/providers/{base,gemini,openai_provider,fallback,schema,errors}.py` · sessions `backend/chat/session_store.py` · search/library `backend/search/serper.py`,`backend/library/{index,search,publishers}.py`.
 

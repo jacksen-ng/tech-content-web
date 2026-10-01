@@ -9,7 +9,7 @@ description: Cloud and deployment domain context for tech-content-web. Load when
 > **Ground-truth anchors:** `backend/vercel.json` · `backend/main.py` (zero-config entry) · CORS allow-list `backend/api/main.py` · `backend/core/object_store.py` · `backend/chat/session_store.py` · `docker-compose.yml` · `scripts/analyze.sh` · spec `docs/specs/035-vercel-migration/`.
 
 ## Platform
-**Vercel** (org `jacksens-projects`), region **`hnd1` (Tokyo)**, two projects deployed from this one repo:
+**Vercel** (org `jacksens-projects`), two projects deployed from this one repo. Live inspection on 2026-09-16 found the latest frontend deployment's functions in **`iad1`**, while the backend's FastAPI function is in **`hnd1` (Tokyo)**. Do not assume a shared region when selecting the authentication database. The frontend project currently selects **Node.js 24.x**; spec 042 has additional Node 24 container verification, alongside its initial Node 22 proof.
 
 | Project | Root | What it is |
 |---|---|---|
@@ -23,7 +23,7 @@ Storage and state live outside Vercel:
 | Raw corpus + heartbeat | **Cloudflare R2**, bucket `tech-content-web-raw` | `backend/core/object_store.py` — boto3 against the S3 API, explicit `S3_*` credentials, **no ambient cloud identity** |
 | Chat sessions | **Upstash Redis** (REST) | `backend/chat/session_store.py` — JSON per session, sliding 30-min TTL, native `EXPIRE`, no reaper |
 
-**No database.** Persistence is objects in R2 plus Redis sessions. Relational state is reintroduced only if it becomes necessary (see tcw-db).
+**Auth database (specs 042/043).** Neon PostgreSQL holds Better Auth identity/session state and Resend sends mail. Code is opt-in through `AUTH_MODE=better-auth`, which is set on both production projects since 2026-09-23 (spec 043); removing it selects the retained Supabase path as rollback. Corpus and chat persistence stay on R2/Redis. See tcw-db and `docs/specs/042-better-auth-migration/operations.md` for runtime-only secrets, matched frontend/backend settings and pending recovery/release gates. Do not mistake the preparation legacy mode for a rehearsed rollback.
 
 GCP is gone entirely — all four projects were deleted 2026-08-10/11 and the billing account has zero linked projects. Nothing in this repo may reintroduce a GCP dependency without a new spec (spec 035 migrated off it; spec 036 removed the residue).
 

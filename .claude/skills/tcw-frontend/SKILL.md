@@ -5,6 +5,10 @@ description: Frontend domain context for tech-content-web. Load when working on 
 
 # tcw-frontend
 
+## Spec 042 update (2026-09-16)
+
+The code selects Supabase or Better Auth through `AUTH_MODE`. Production switched to Better Auth on 2026-09-23 (spec 043); Supabase remains only as the rollback target selected by removing `AUTH_MODE`. See `.agents/skills/tcw-frontend/SKILL.md`, `lib/auth-session.ts`, `lib/server/` and spec 042. New auth uses explicit server facades, Cookie sessions and a server chat bridge. The workspace freezes its owner and preserves editor/save access after auth loss; new local storage is account-scoped and legacy import is explicit. Recovery and several browser scenarios remain unverified.
+
 > **Snapshot — verify before trusting.** Component/hook paths below are point-in-time. Per harness-engineering Phase 3.5, Read the live file before editing or citing it; if it has drifted, the code wins — update this skill.
 > **Ground-truth anchors:** routes `frontend/app/{page.tsx (homepage),workspace,research,library,slide,style-guide}/` (+ `layout.tsx`, `globals.css`) · components `frontend/components/{home,research,workflow,intent,output,onboarding,shell,ui,critique,library,style-guide}/` · hooks `frontend/hooks/{useChatStream,useStickyAutoscroll,useStageMachine,useUserProfile}.ts` · lib `frontend/lib/{api,sse,types}.ts`. `AppShell` bypasses navbar chrome for `/` and `/research` (they use `MarketingNavigation`). (Note: a `components/critique/` dir already exists even though CriticalAgent is deferred — verify its wiring before assuming the critique feature is live.)
 

@@ -1,12 +1,16 @@
 ---
 name: tcw-db
-description: Relational-database domain context for tech-content-web. Load ONLY when DB/persistence work is actually requested. v1 uses NO relational database — persistence is objects in Cloudflare R2 plus Upstash Redis sessions. This skill records that shape and the platform-agnostic connection rules to apply IF and WHEN relational state is reintroduced.
+description: Relational-database domain context for tech-content-web. Load ONLY when DB/persistence work is actually requested. Authentication identity and sessions live in Neon PostgreSQL via Better Auth (specs 042/043, production since 2026-09-23); the corpus stays in Cloudflare R2 and chat sessions in Upstash Redis. Records that shape and the connection rules for managed Postgres from serverless.
 ---
 
 # tcw-db
 
-> **Snapshot — verify before trusting.** This skill is mostly a future-reference pattern; v1 has no relational DB. Per harness-engineering Phase 3.5, confirm the current persistence shape in the live code before acting.
-> **Ground-truth anchors:** current persistence `backend/chat/session_store.py` (Upstash Redis) · config `backend/core/config.py` · object storage `backend/core/object_store.py`. No SQL / ORM / connector code should exist yet — `Grep` to confirm before assuming a DB layer is present.
+## Spec 042 update (2026-09-16)
+
+The earlier no-database/open-engine guidance below is superseded for authentication by the user's approved Better Auth + Neon PostgreSQL + Resend migration. Production switched to Better Auth on 2026-09-23 (spec 043); Supabase remains only as the rollback target selected by removing `AUTH_MODE`. Use `.agents/skills/tcw-db/SKILL.md` and `docs/specs/042-better-auth-migration/operations.md` for current schema/import/environment details. Corpus stays in R2 and chat stays owner-checked in Redis. Independent status journaling and recovery/rollback rehearsals remain incomplete; do not infer readiness from local tests or reuse another project's Neon database.
+
+> **Snapshot — verify before trusting.** The only relational database is the Better Auth identity store in Neon; everything else is R2 or Redis. Per harness-engineering Phase 3.5, confirm the current persistence shape in the live code before acting.
+> **Ground-truth anchors:** current persistence `backend/chat/session_store.py` (Upstash Redis) · config `backend/core/config.py` · object storage `backend/core/object_store.py`. Auth SQL lives under `frontend/lib/server/auth-*.ts`, `frontend/auth/migrations/` and `frontend/auth-tools/`; the backend has no SQL layer — `Grep` to confirm before assuming otherwise.
 
 ## Status: no relational DB in v1
 Persistence is:

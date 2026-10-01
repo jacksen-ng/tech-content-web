@@ -5,6 +5,10 @@ description: Cloud and deployment domain context for tech-content-web. Load when
 
 # tcw-cloud-infra
 
+## Spec 042 update (2026-09-16)
+
+Better Auth + Neon + Resend supersedes the earlier no-relational-database description for auth only. Production switched to Better Auth on 2026-09-23 (spec 043); Supabase remains only as the rollback target selected by removing `AUTH_MODE`. See `.agents/skills/tcw-cloud-infra/SKILL.md` and spec 042 operations/testresults for server-only env ownership, matched deployment settings and pending release/recovery gates. No paid resource, production env change, DNS write or release has occurred under the local implementation scope.
+
 > **Snapshot — verify before trusting.** Resource names, flags, and file paths below are point-in-time, and cloud state can change outside the repo. Per harness-engineering Phase 3.5, Read the live config (and, when it matters, confirm with `vercel env ls` / a live probe) before acting; if it has drifted, the live config wins — update this skill.
 > **Ground-truth anchors:** `backend/vercel.json` · `backend/main.py` (zero-config entry) · CORS allow-list `backend/api/main.py` · `backend/core/object_store.py` · `backend/chat/session_store.py` · `docker-compose.yml` · `scripts/analyze.sh` · spec `docs/specs/035-vercel-migration/`.
 
