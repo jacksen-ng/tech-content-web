@@ -59,8 +59,8 @@ Self-maintained by the harness (Phase 0 reads, Phase 9 writes). Keep entries ter
 
 ## L-026 — Ground fixture expectations and isolate the intended rejection
 - status: active
-- hits: 2
-- dates: 2026-09-16, 2026-09-16 (restore fixture selected a random UUID-sorted row instead of the imported identity)
+- hits: 3
+- dates: 2026-09-16, 2026-09-16 (restore fixture selected a random UUID-sorted row instead of the imported identity), 2026-09-23 (spec 043 T4 expected the session body `{"mode":"better-auth"}`, which only the Supabase-mode route returns; better-auth mode answers 401 and carries the mode in `X-TCW-Auth-Mode`)
 - surface: authentication and migration tests
 - symptom: a JWT expected-claims list omitted the required issuer; a stale source timestamp later caused an import test to reject before reaching its intended local-status conflict.
 - root cause: fixture expectations and prerequisites drifted from the approved contract after adjacent guards changed.
@@ -342,3 +342,21 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: GPT-5.6 Luna rejected the deprecated Chat Completions `max_tokens` field, then rejected the provider interface's custom `temperature` value, then rejected function tools with the default reasoning effort on Chat Completions.
 - root cause: the provider adapter treated shared-interface and legacy Chat Completions parameters as universally supported instead of translating and capability-gating them for the selected model family.
 - rule: before adopting a new model family, live-probe text, streaming, tools, and structured output through the real provider adapter; translate neutral token limits to the API's current field and omit unsupported sampling controls across generate, stream, and JSON paths while preserving verified behavior for older model families. Cross-project: applies to every multi-model provider adapter.
+
+## L-037 — Sensitive hosting variables are write-only; plan the operator's copy before storing
+- status: active
+- hits: 1
+- dates: 2026-09-23
+- surface: tcw-cloud-infra / any secret that a local tool must also use
+- symptom: spec 043 slices 1-2 stored the journal key and transport secret as Vercel sensitive variables; slice 3's local journal tool then could not obtain them, because `vercel env pull` returns only a placeholder for sensitive values. Both had to be regenerated and overwritten, and the backend redeployed, before initialization could run.
+- root cause: the plan treated the hosting store as a place values could be read back from, instead of a write-only sink. L-017 records the same placeholder as a verification hazard; this is its planning consequence.
+- rule: before writing a secret to a write-only store, list every consumer outside the platform (local admin tools, scripts, a second project) and decide where the operator's copy lives for the duration of the task (untracked, mode-600, removed at closure). If no outside consumer exists, generate it straight into the store. Rotation is safe only while nothing depends on the old value; check that first. Cross-project: applies to Vercel sensitive variables and any secret manager without read-back.
+
+## L-038 — Plan production-touching steps as user-run scripts with agent verification
+- status: active
+- hits: 1
+- dates: 2026-09-23
+- surface: harness Phase 2 (implementation.md) / Phase 5 for any production cutover
+- symptom: the agent's auto-mode classifier refused secret-store writes, production redeploys and production-backed tool runs during spec 043 slices 3-4. The slices stalled until they were reworked into reviewed scratchpad scripts for the user to run, with the agent verifying afterwards.
+- root cause: implementation.md assumed the agent would execute every step itself, although the environment blocks production mutations from the agent.
+- rule: when a slice mutates production (secret writes, redeploys, database or object writes), write it from the start as a short script the user runs (`! bash <script>`), with an inspect-first / refuse-unless-precondition guard inside the script, and keep the verification on the agent side. Record in testresults who ran each step.
