@@ -360,3 +360,30 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: the agent's auto-mode classifier refused secret-store writes, production redeploys and production-backed tool runs during spec 043 slices 3-4. The slices stalled until they were reworked into reviewed scratchpad scripts for the user to run, with the agent verifying afterwards.
 - root cause: implementation.md assumed the agent would execute every step itself, although the environment blocks production mutations from the agent.
 - rule: when a slice mutates production (secret writes, redeploys, database or object writes), write it from the start as a short script the user runs (`! bash <script>`), with an inspect-first / refuse-unless-precondition guard inside the script, and keep the verification on the agent side. Record in testresults who ran each step.
+
+## L-039 — A required output element must be enforced in code, not only requested in the prompt
+- status: active
+- hits: 1
+- dates: 2026-10-02
+- surface: tcw-backend (generation prompts / any LLM output contract)
+- symptom: spec 044 asked the model in the prompt to write この手順の確認方法は著者が未確認です。 when the author gave no verification method. In 3/3 live generations the model instead wrote generic verification steps and omitted the sentence; the unit tests had passed because they only checked that the rule text reached the prompt.
+- root cause: a must-always-appear output element was treated as a prompt instruction, and verification stopped at "the instruction was sent" instead of "the output contains it".
+- rule: when an output element is mandatory (a notice, a section, a disclaimer), enforce it deterministically after generation (insert or repair in code) and test the post-processor directly; keep the prompt rule as a quality aid only. Any prompt-rule test must be paired with a live output check before claiming the behavior. Cross-project: applies to every LLM output contract.
+
+## L-040 — A new prompt rule must be checked against existing higher-precedence rules
+- status: active
+- hits: 1
+- dates: 2026-10-02
+- surface: tcw-backend (prompt composition: system vs user prompt blocks)
+- symptom: spec 044 told the model in the user prompt to state the author's environment verbatim, but the system prompt's evidence block already forbade any version number absent from the grounded evidence. The model obeyed the system rule and rewrote "macOS 15.4 / Node.js 24.1" as 「macOSの指定環境」.
+- root cause: the new rule was written without grepping the composed prompt for existing rules on the same subject; the older system-prompt rule silently won.
+- rule: before adding a prompt rule, grep every block that composes the final system and user prompts for rules on the same subject (versions, numbers, claims, tone). If they conflict, state the exception explicitly at the same or higher precedence (system prompt) and verify with a live generation that exercises the conflict. Cross-project: applies to any layered prompt.
+
+## L-041 — A new invariant on a field must hold on every path that copies or merges that field
+- status: active
+- hits: 1
+- dates: 2026-10-02
+- surface: tcw-frontend (workspace brief state) / any field with an ownership rule
+- symptom: spec 044 made five brief fields author-only and blocked AI suggestions from filling them, but the Phase 7 review found two older state paths that broke the rule. `runPropose` replaced the brief with the outline-time snapshot, discarding values typed afterwards; `withSuggestedDefaults` let a stale suggested copy resurrect a field the author had cleared. A third path treated whitespace as a value on the backend but as empty on the frontend.
+- root cause: the invariant was enforced where the new feature wrote the field (the suggestion merge on the backend), not on every pre-existing path that snapshots, merges or normalizes the same state.
+- rule: when a field gains an invariant (author-only, never stale, never blank), grep every place the containing object is copied, merged, snapshotted or normalized on both sides of the wire, and make each path honor it; normalize blank values identically in frontend and backend. Same family as L-012 (a guard must cover every path). Cross-project: applies to any state with ownership or freshness rules.

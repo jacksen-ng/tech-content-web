@@ -98,3 +98,11 @@ revocation. If a later change touches logout or session lookup, run T7 as writte
 are write-only, so plan for the operator's copy before storing) and L-038 (plan production-touching
 steps as user-run reviewed scripts with agent verification).
 
+## Post-closure finding (2026-10-02)
+While testing spec 044 locally, the Supabase project host no longer resolved in DNS (the
+`supabase.co` apex resolved normally), which matches the free-plan pause after inactivity once
+production moved to Better Auth on 2026-09-23. T9's rollback-availability result was true on
+2026-09-23 but no longer holds: removing `AUTH_MODE` today would select an unreachable provider.
+`fallback.md`'s Supabase rollback is unavailable until the project is restored or the rollback
+plan changes. Local development (`AUTH_MODE=supabase` in `.env`) is blocked for the same reason.
+
