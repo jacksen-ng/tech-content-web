@@ -55,6 +55,11 @@ class ArticleBrief(BaseModel):
     code_strategy: str | None = Field(default=None, max_length=200)
     visual_plan: str | None = Field(default=None, max_length=200)
     outline: str | None = Field(default=None, max_length=3000)
+    prerequisites: str | None = Field(default=None, max_length=1000)
+    environment: str | None = Field(default=None, max_length=1000)
+    verification_method: str | None = Field(default=None, max_length=1000)
+    actual_result: str | None = Field(default=None, max_length=1000)
+    limitations: str | None = Field(default=None, max_length=1000)
 
 
 class ChatRequest(BaseModel):

@@ -61,6 +61,14 @@ export type UserProfile = {
 
 export type LlmProvider = 'gemini' | 'openai' | 'claude' | 'auto'
 
+export const PRACTICE_KEYS = [
+  'prerequisites',
+  'environment',
+  'verification_method',
+  'actual_result',
+  'limitations',
+] as const
+
 export type ArticleBrief = {
   topic?: string | null
   content_type?: string | null
@@ -73,6 +81,11 @@ export type ArticleBrief = {
   code_strategy?: string | null
   visual_plan?: string | null
   outline?: string | null
+  prerequisites?: string | null
+  environment?: string | null
+  verification_method?: string | null
+  actual_result?: string | null
+  limitations?: string | null
 }
 
 export type ProposePayload = {

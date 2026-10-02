@@ -76,7 +76,20 @@ _FIELD_LABELS = {
     "code_strategy": "コード方針",
     "visual_plan": "図解方針",
     "outline": "構成案",
+    "prerequisites": "前提知識",
+    "environment": "実行環境・バージョン",
+    "verification_method": "確認方法",
+    "actual_result": "実際の結果",
+    "limitations": "適用できない条件",
 }
+
+PRACTICE_FIELDS = (
+    "prerequisites",
+    "environment",
+    "verification_method",
+    "actual_result",
+    "limitations",
+)
 
 
 def normalize_brief(
@@ -91,6 +104,9 @@ def normalize_brief(
         out["topic"] = _first_line(message)
     tools = out.get("tools_used") or []
     out["tools_used"] = [str(t).strip() for t in tools if str(t).strip()]
+    for key in PRACTICE_FIELDS:
+        value = out.get(key)
+        out[key] = str(value).strip() or None if value is not None else None
     return out
 
 
@@ -245,6 +261,7 @@ def brief_context(brief: dict[str, Any]) -> str:
         "code_strategy",
         "visual_plan",
         "outline",
+        *PRACTICE_FIELDS,
     ):
         value = brief.get(key)
         if isinstance(value, list):
@@ -254,14 +271,14 @@ def brief_context(brief: dict[str, Any]) -> str:
     return "\n".join(rows)
 
 
-def outline_from_brief(brief: dict[str, Any]) -> str:
+def outline_from_brief(brief: dict[str, Any], with_verification: bool = True) -> str:
     topic = _value(brief.get("topic"), "AI コーディングの実践")
     problem = _value(brief.get("problem"), "読者がつまずきやすいポイント")
     solution = _value(brief.get("solution"), "実際に試した解決方法")
     outcome = _value(brief.get("reader_outcome"), infer_reader_outcome(brief))
     code = _value(brief.get("code_strategy"), "必要な箇所だけ短いコード例を入れる")
     visual = _value(brief.get("visual_plan"), "必要ならワークフロー図で補う")
-    return "\n".join([
+    sections = [
         f"# {topic}",
         "",
         "## はじめに",
@@ -270,9 +287,11 @@ def outline_from_brief(brief: dict[str, Any]) -> str:
         f"## 解決アプローチ: {solution}",
         f"## 実装・手順: {code}",
         f"## 図解・補足: {visual}",
-        f"## 読後にできること: {outcome}",
-        "## まとめ",
-    ])
+    ]
+    if with_verification:
+        sections.append("## 確認方法")
+    sections.extend([f"## 読後にできること: {outcome}", "## まとめ"])
+    return "\n".join(sections)
 
 
 def analysis_for_existing_content(existing_content: str, brief: dict[str, Any]) -> str:
@@ -383,7 +402,9 @@ def outline_support_prompt(brief: dict[str, Any]) -> str:
         "構成案（outline）の要件:",
         "- 記事タイプに合った見出し構成にする（例: トラブルシュートなら 症状→再現→調査→解決→検証→注意点、チュートリアルなら 前提→環境→手順→結果→限界→次の一歩）。",
         "- Markdownの見出し（# と ##）で表現し、各見出しは内容が推測できる具体的な文言にする。",
-        "- 読者が再現・再利用するために必要な観点（実行環境、ツール・モデルのバージョン、検証した日付、期待と実際の結果、限界）を、ブリーフに無ければ見出しとして補う。",
+        "- 必ず「確認方法」の見出しを入れる。",
+        "- 実行環境・バージョン、実際の結果、適用できない条件の見出しは、ブリーフにその情報がある場合だけ入れる。",
+        "- ブリーフに無いバージョン、日付、実行結果を見出しや本文の前提として創作しない。",
         "",
         "助言（suggestions）の要件:",
         "- タイトル、導入、本文の並べ方、コードの見せ方、結びについて、このブリーフに固有の具体的な助言を数行で返す。",

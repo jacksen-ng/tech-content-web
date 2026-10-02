@@ -20,6 +20,7 @@ import type {
   UserProfile,
   WorkflowKind,
 } from '@/lib/types'
+import { PRACTICE_KEYS } from '@/lib/types'
 
 type PendingPropose = { messageId: string; payload: ProposePayload } | null
 type BriefInputMode = 'idea' | 'fragments'
@@ -226,7 +227,9 @@ function WorkspaceEditor({ ownerId, authenticated, unavailable }: { ownerId: str
   }
 
   const runPropose = async (messageId: string, payload: ProposePayload) => {
-    const nextBrief = payload.article_brief ?? articleBrief
+    const nextBrief = payload.article_brief
+      ? { ...payload.article_brief, ...practiceFields(articleBrief) }
+      : articleBrief
     setArticleBrief(nextBrief)
     await confirmPropose(messageId, payload, profile, {
       workflow: payload.workflow ?? workflow ?? 'generate_new',
@@ -390,5 +393,9 @@ function withSuggestedDefaults(
       next[key] = value as never
     }
   }
-  return next
+  return { ...next, ...practiceFields(current) }
+}
+
+function practiceFields(brief: ArticleBrief): Pick<ArticleBrief, typeof PRACTICE_KEYS[number]> {
+  return Object.fromEntries(PRACTICE_KEYS.map((key) => [key, brief[key] ?? null]))
 }

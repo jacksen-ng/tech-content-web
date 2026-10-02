@@ -21,6 +21,7 @@ posture: lock the names, then apply the voice.
 """
 
 import logging
+import re
 
 from agents.analysis_agent import AnalysisAgent, PublisherStats
 from agents.article_structure import build_related_article_context
@@ -36,6 +37,8 @@ from agents.prompts import (
     EVIDENCE_RECENCY_FRESH,
     EVIDENCE_RECENCY_HEDGE,
     PLAYBOOK_BY_PUBLISHER,
+    PRACTICE_INFO_RULES,
+    UNVERIFIED_NOTICE,
     PUBLISHER_BLOCK_TEMPLATE,
     STYLE_BLOCK_TEMPLATE,
 )
@@ -76,6 +79,7 @@ class ContentAgent:
         article_brief: dict | None = None,
         source_content: str | None = None,
         revision_feedback: str | None = None,
+        practice_guard: bool = False,
     ) -> str:
         stats = self._analysis.get_publisher_stats(publisher) if publisher else None
         publisher_display = display_name_for(publisher) if publisher else "業界横断"
@@ -110,6 +114,9 @@ class ContentAgent:
             revision_feedback=_revision_feedback_block(revision_feedback),
             outline_info=f"\n構成案:\n{outline}" if outline else "",
         )
+        if practice_guard:
+            system_prompt += PRACTICE_INFO_RULES
+            user_prompt += PRACTICE_INFO_RULES
 
         log.info(
             f"content_agent generating: provider={provider.name} topic='{topic[:60]}' "
@@ -124,7 +131,10 @@ class ContentAgent:
             tools=None,
             temperature=0.7,
         )
-        return step.text.strip()
+        text = step.text.strip()
+        if practice_guard and not str((article_brief or {}).get("verification_method") or "").strip():
+            text = ensure_unverified_notice(text)
+        return text
 
     def process_topic(
         self,
@@ -320,6 +330,29 @@ def _format_outlines(outlines: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+_VERIFICATION_HEADING_RE = re.compile(r"^#{2,3}\s.*確認方法.*$", re.MULTILINE)
+_SUMMARY_HEADING_RE = re.compile(r"^##\s.*まとめ.*$", re.MULTILINE)
+
+
+def ensure_unverified_notice(text: str) -> str:
+    """Guarantee the unverified-verification notice when the author gave no method (spec-044).
+
+    The prompt asks for the notice, but the model does not reliably comply, so the
+    guard is enforced here: insert it directly under the first verification heading,
+    or add a verification section before the summary (or at the end) when none exists.
+    """
+    if UNVERIFIED_NOTICE in text:
+        return text
+    heading = _VERIFICATION_HEADING_RE.search(text)
+    if heading:
+        return f"{text[:heading.end()]}\n\n{UNVERIFIED_NOTICE}{text[heading.end():]}"
+    section = f"## 確認方法\n\n{UNVERIFIED_NOTICE}\n\n"
+    summary = _SUMMARY_HEADING_RE.search(text)
+    if summary:
+        return f"{text[:summary.start()]}{section}{text[summary.start():]}"
+    return f"{text.rstrip()}\n\n{section.rstrip()}\n"
+
+
 def _brief_block(brief: dict | None) -> str:
     if not brief:
         return ""
@@ -333,6 +366,11 @@ def _brief_block(brief: dict | None) -> str:
         "solution": "解決",
         "code_strategy": "コード方針",
         "visual_plan": "図解方針",
+        "prerequisites": "前提知識",
+        "environment": "実行環境・バージョン",
+        "verification_method": "確認方法",
+        "actual_result": "実際の結果",
+        "limitations": "適用できない条件",
     }
     lines: list[str] = []
     for key, label in labels.items():

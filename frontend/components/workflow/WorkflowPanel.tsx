@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowRight, Code2, FileText, Image as ImageIcon, ListChecks, LoaderCircle, PenLine, Sparkles } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ArticleBrief, BriefSuggestions, ChatMessage, LlmProvider, ProposePayload, WorkflowKind } from '@/lib/types'
 import { ConversationList } from '@/components/intent/ConversationList'
 import { ModelSelector } from '@/components/workflow/ModelSelector'
@@ -9,6 +9,8 @@ import { MessageSources } from '@/components/output/MessageSources'
 import { PromptProposalCard } from '@/components/intent/PromptProposalCard'
 
 type BriefInputMode = 'idea' | 'fragments'
+
+type PracticeKey = 'prerequisites' | 'environment' | 'verification_method' | 'actual_result' | 'limitations'
 
 interface WorkflowPanelProps {
   workflow: WorkflowKind | null
@@ -42,6 +44,16 @@ const CONTENT_TYPES = [
   'プロジェクト紹介',
   '比較記事',
 ]
+
+const PRACTICE_FIELDS: { key: PracticeKey; label: string; placeholder: string }[] = [
+  { key: 'prerequisites', label: '前提知識', placeholder: '例: Git と npm の基本操作ができる' },
+  { key: 'environment', label: '実行環境・バージョン', placeholder: '例: macOS 15 / Node.js 24 / Claude Code 2.1' },
+  { key: 'verification_method', label: '確認方法', placeholder: '例: npm test を実行し、すべてのテストが通ることを確認する' },
+  { key: 'actual_result', label: '実際の結果', placeholder: '例: 12 件のテストがすべて成功した' },
+  { key: 'limitations', label: '適用できない条件', placeholder: '例: Windows では未検証' },
+]
+
+const FOLLOW_UP_KEYS: PracticeKey[] = ['environment', 'verification_method']
 
 const AUDIENCE_OPTIONS = [
   'AI 開発を始めたエンジニア',
@@ -393,6 +405,31 @@ function GeneratePanel({
   onSuggestBrief: () => void
   onGenerateOutline: () => void
 }) {
+  const [followUpOpen, setFollowUpOpen] = useState(false)
+  const [followUpAcknowledged, setFollowUpAcknowledged] = useState(false)
+  const missingFollowUp = FOLLOW_UP_KEYS.filter((key) => !articleBrief[key]?.trim())
+  const outlineBlocked = isStreaming || (!topicNotes.trim() && !articleBrief.topic?.trim())
+
+  const handleOutlineClick = () => {
+    if (missingFollowUp.length > 0 && !followUpAcknowledged) {
+      setFollowUpOpen(true)
+      return
+    }
+    onGenerateOutline()
+  }
+
+  const handleFillIn = () => {
+    setFollowUpOpen(false)
+    const target = missingFollowUp[0]
+    if (target) document.getElementById(`practice-${target}`)?.focus()
+  }
+
+  const handleProceedUnverified = () => {
+    setFollowUpOpen(false)
+    setFollowUpAcknowledged(true)
+    onGenerateOutline()
+  }
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 rounded-xl bg-black/[0.045] p-1">
@@ -435,10 +472,35 @@ function GeneratePanel({
         onBriefChange={onBriefChange}
         disabled={isStreaming}
       />
+      {followUpOpen && (
+        <div className="space-y-3 rounded-xl border border-app-line bg-white/85 p-4">
+          <p className="text-sm leading-relaxed text-ink-text">
+            実行環境と確認方法が未入力です。読者が同じ結果を再現できるよう、分かる範囲で入力してください。
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleFillIn}
+              disabled={isStreaming}
+              className="pressable rounded-full bg-ink-text px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-black disabled:opacity-60"
+            >
+              入力する
+            </button>
+            <button
+              type="button"
+              onClick={handleProceedUnverified}
+              disabled={outlineBlocked}
+              className="pressable rounded-full border border-app-line bg-white px-4 py-2 text-xs font-medium text-ink-text shadow-sm hover:bg-ink-surface disabled:opacity-50"
+            >
+              未確認のまま進む
+            </button>
+          </div>
+        </div>
+      )}
       <button
         type="button"
-        onClick={onGenerateOutline}
-        disabled={isStreaming || (!topicNotes.trim() && !articleBrief.topic?.trim())}
+        onClick={handleOutlineClick}
+        disabled={outlineBlocked || followUpOpen}
         className="pressable w-full rounded-full bg-ink-text px-4 py-2.5 text-xs font-medium text-white shadow-sm hover:bg-black disabled:bg-ink-muted disabled:opacity-60"
       >
         {actionLabel === LOADING_OUTLINE ? LOADING_OUTLINE : '構成案を作る'}
@@ -590,6 +652,21 @@ function BriefFields({
             multiline
             onChange={(value) => update('solution', value)}
           />
+          <div className="space-y-3 pt-2">
+            <span className="block text-xs font-semibold tracking-wide text-ink-text">実践情報</span>
+            {PRACTICE_FIELDS.map((field) => (
+              <Field key={field.key} label={field.label}>
+                <textarea
+                  id={`practice-${field.key}`}
+                  value={articleBrief[field.key] ?? ''}
+                  onChange={(e) => update(field.key, e.target.value)}
+                  disabled={disabled}
+                  placeholder={field.placeholder}
+                  className="field-input min-h-20 resize-none leading-relaxed"
+                />
+              </Field>
+            ))}
+          </div>
           <Field label="コード方針" icon={<Code2 size={13} />}>
             <select
               value={articleBrief.code_strategy ?? ''}
