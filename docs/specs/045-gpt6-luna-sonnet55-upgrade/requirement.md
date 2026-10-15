@@ -1,6 +1,6 @@
 # Requirement — GPT-6 Luna and Claude Sonnet 5.5 upgrade
 
-- **Status:** approved
+- **Status:** implemented
 - **Spec:** 045-gpt6-luna-sonnet55-upgrade
 
 ## Problem / why now
