@@ -47,10 +47,10 @@ class Settings(BaseSettings):
     SERPER_API_KEY: str = ""
 
     OPENAI_API_KEY: str = ""
-    OPENAI_MODEL: str = "gpt-5.6-luna"
+    OPENAI_MODEL: str = "gpt-6-luna"
 
     ANTHROPIC_API_KEY: str = ""
-    ANTHROPIC_MODEL: str = "claude-sonnet-5"
+    ANTHROPIC_MODEL: str = "claude-sonnet-5-5"
 
     LLM_PROVIDER_DEFAULT: Literal["gemini", "openai", "claude", "auto"] = "openai"
     LLM_FALLBACK_ENABLED: bool = True

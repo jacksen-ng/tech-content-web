@@ -387,3 +387,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: spec 044 made five brief fields author-only and blocked AI suggestions from filling them, but the Phase 7 review found two older state paths that broke the rule. `runPropose` replaced the brief with the outline-time snapshot, discarding values typed afterwards; `withSuggestedDefaults` let a stale suggested copy resurrect a field the author had cleared. A third path treated whitespace as a value on the backend but as empty on the frontend.
 - root cause: the invariant was enforced where the new feature wrote the field (the suggestion merge on the backend), not on every pre-existing path that snapshots, merges or normalizes the same state.
 - rule: when a field gains an invariant (author-only, never stale, never blank), grep every place the containing object is copied, merged, snapshotted or normalized on both sides of the wire, and make each path honor it; normalize blank values identically in frontend and backend. Same family as L-012 (a guard must cover every path). Cross-project: applies to any state with ownership or freshness rules.
+
+## L-042 — Never bind-mount a single file into a path that sits inside another host bind mount
+- status: active
+- hits: 1
+- dates: 2026-10-15
+- surface: container verification (docker compose services that mount the source tree)
+- symptom: spec 045's live probe ran `docker compose run -v <scratchpad>/probe_models.py:/app/probe_models.py` on the backend service, whose compose file already mounts `./backend:/app`. Docker created a 0-byte `backend/probe_models.py` mount point in the repo; `/code-review` flagged it as an untracked file that `git add -A` would commit and Vercel would deploy.
+- root cause: the nested file mount's target lay inside an existing host bind mount, so Docker materialized the mount point on the host source tree. The plan said "scratchpad only" without checking the service's existing mounts.
+- rule: before adding `-v` to a compose service, read its `volumes:`; mount ad-hoc scripts at a path outside every host bind mount (e.g. `/probe/x.py`) and run them with `PYTHONPATH=/app`, or pipe the script on stdin (`python -`). Run `git status --porcelain` after any container check and stage commits by explicit path. Cross-project: applies to any Docker workflow with a source-tree bind mount.

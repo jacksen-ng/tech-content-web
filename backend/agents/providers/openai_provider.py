@@ -33,7 +33,7 @@ from .schema import to_openai
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gpt-5.6-luna"
+DEFAULT_MODEL = "gpt-6-luna"
 
 
 class OpenAIProvider(LLMProvider):
@@ -77,7 +77,7 @@ class OpenAIProvider(LLMProvider):
         if tools:
             kwargs["tools"] = [to_openai(t) for t in tools]
             kwargs["tool_choice"] = "auto"
-            if self._model.startswith("gpt-5.6"):
+            if _is_reasoning_chat_model(self._model):
                 kwargs["reasoning_effort"] = "none"
         response = self._client.chat.completions.create(**kwargs)
         choice = response.choices[0]
@@ -251,6 +251,14 @@ def _ensure_strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+_REASONING_CHAT_PREFIXES = ("gpt-5.6", "gpt-6")
+
+
+def _is_reasoning_chat_model(model: str) -> bool:
+    """Return whether the model needs the GPT-5.6+ Chat Completions parameter set."""
+    return model.startswith(_REASONING_CHAT_PREFIXES)
+
+
 def _supports_custom_temperature(model: str) -> bool:
     """Return whether Chat Completions accepts non-default temperature."""
-    return not model.startswith("gpt-5.6")
+    return not _is_reasoning_chat_model(model)

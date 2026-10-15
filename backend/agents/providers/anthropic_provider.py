@@ -1,14 +1,14 @@
-"""AnthropicProvider — wraps anthropic.Anthropic (Claude Sonnet 5).
+"""AnthropicProvider — wraps anthropic.Anthropic (Claude Sonnet 5.5).
 
 Translates neutral Message lists into Anthropic Messages API shapes.
 Three Claude-specific constraints shape this implementation:
 
-- Claude Sonnet 5 rejects non-default sampling parameters with HTTP 400,
+- Claude Sonnet 5.5 rejects non-default sampling parameters with HTTP 400,
   so the `temperature` argument accepted by the LLMProvider interface is
   deliberately never forwarded to the API.
 - `max_tokens` is a required parameter on the Messages API (optional on
   OpenAI), so DEFAULT_MAX_TOKENS applies whenever the caller passes None.
-- The `thinking` parameter is omitted entirely: Sonnet 5 runs adaptive
+- The `thinking` parameter is omitted entirely: Sonnet 5.5 runs adaptive
   thinking by default, and an explicit config would need re-tuning per
   model generation.
 
@@ -45,7 +45,7 @@ from .schema import to_anthropic
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "claude-sonnet-5"
+DEFAULT_MODEL = "claude-sonnet-5-5"
 DEFAULT_MAX_TOKENS = 16000
 
 _REFUSAL_TEXT = "リクエストは安全性の観点から処理できませんでした。表現を変えてもう一度お試しください。"

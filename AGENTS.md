@@ -110,11 +110,13 @@ For these, propose 2–3 options with tradeoffs and wait for direction:
 1. **Performance-Prediction thesis position** — case A (drop Performance from the quality definition, keep as post-hoc validation only) vs case B (keep as a third axis with explicit "prediction not measurement" framing). UI implications differ — don't render assuming either is settled.
 2. **Audience-Fit target** — currently self-declared `UserProfile.level` from onboarding. The thesis acknowledges it should eventually be "implied audience extracted from the article's opening." Self-declared is fine for v1; flag if implementing the extracted version.
 
-**Current OpenAI baseline (spec 041):** the online OpenAI default is the exact model id
-`gpt-5.6-luna`, selected explicitly through `OPENAI_MODEL` in production. The provider remains on
-Chat Completions: neutral token limits map to `max_completion_tokens`, GPT-5.6 calls omit custom
-`temperature`, and only GPT-5.6 requests that expose function tools send
-`reasoning_effort=none`. Keep API keys in local/hosting secrets only; never write or print them.
+**Current model baseline (spec 045, superseding spec 041):** the online OpenAI default is the exact
+model id `gpt-6-luna`, selected explicitly through `OPENAI_MODEL` in production; the Claude default is
+`claude-sonnet-5-5` (code default, `ANTHROPIC_MODEL` unset in production). The OpenAI provider remains
+on Chat Completions: neutral token limits map to `max_completion_tokens`, GPT-5.6 / GPT-6 calls omit
+custom `temperature`, and only GPT-5.6 / GPT-6 requests that expose function tools send
+`reasoning_effort=none`. The Anthropic provider never sends `temperature`, `thinking`, or a forced
+`tool_choice` (Sonnet 5.5 rejects non-default sampling, `thinking: disabled`, and forced `tool_choice`). Keep API keys in local/hosting secrets only; never write or print them.
 
 Settled decisions (6 locked data sources, daily 23:00 UTC crawl, FastAPI + SSE, CriticalAgent deferred, KnowledgeAgent + Grounding Gate, StyleAgent sidecars, multi-provider abstraction, AI-proposed guided writing flow with brief suggestions and outline confirmation, silent internal prompts with action-specific loading states, Qiita-study engagement levers wired into the content prompts as prompt-only, number-free, associational Japanese editorial heuristics with **no visible engagement-scoring surface** — rendering one reopens §8.1, Vercel deploy via the Git integration with Vercel Cron for the daily crawl, Cloudflare R2 for the corpus, Upstash Redis for sessions (spec 035 — it superseded the earlier Cloud Run deploy, per-target GitHub Actions workflow split and SA-key CI; spec 036 removed the residue), CORS lockdown, **magic-link** auth with open signup gating `/workspace` only — Better Auth + Neon Postgres + Resend in production since 2026-09-23 (specs 042/043), the backend accepting only ES256 bridge JWTs with fixed issuer/audience and at most 60-second lifetime plus the server-only bridge secret, and Supabase (spec 038) retained solely as the rollback target selected by removing `AUTH_MODE`, and a **global daily request fuse** in Upstash bounds spend and **fails closed** (503) when the counter store is unreachable, with a per-user cap coded but disabled at `RATE_LIMIT_DAILY_PER_USER=0` (spec 038)) are documented in their respective skills and in git history — don't reopen them without cause.
 

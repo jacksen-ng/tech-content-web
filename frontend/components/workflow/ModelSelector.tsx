@@ -14,8 +14,8 @@ type ModelOption = {
 }
 
 const OPTIONS: ModelOption[] = [
-  { value: 'openai', label: 'OpenAI GPT-5.6 Luna', Icon: BsOpenai },
-  { value: 'claude', label: 'Claude Sonnet 5', Icon: SiClaude },
+  { value: 'openai', label: 'OpenAI GPT-6 Luna', Icon: BsOpenai },
+  { value: 'claude', label: 'Claude Sonnet 5.5', Icon: SiClaude },
 ]
 
 interface ModelSelectorProps {

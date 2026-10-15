@@ -1,4 +1,4 @@
-"""Dependency-free checks for GPT-5.6 Chat Completions compatibility."""
+"""Dependency-free checks for GPT-5.6 / GPT-6 Chat Completions compatibility."""
 
 import json
 from types import SimpleNamespace
@@ -53,8 +53,11 @@ def _tool() -> ToolDecl:
     )
 
 
-def check_gpt56_tool_parameters() -> None:
-    provider, completions = _provider("gpt-5.6-luna")
+_REASONING_MODELS = ("gpt-6-luna", "gpt-5.6-luna")
+
+
+def check_reasoning_tool_parameters(model: str) -> None:
+    provider, completions = _provider(model)
     result = provider.generate(
         messages=_message("Call echo_value"),
         system="Use the tool.",
@@ -70,8 +73,8 @@ def check_gpt56_tool_parameters() -> None:
     assert result.function_calls[0].args == {"value": "Luna"}
 
 
-def check_gpt56_text_parameters() -> None:
-    provider, completions = _provider("gpt-5.6-luna")
+def check_reasoning_text_parameters(model: str) -> None:
+    provider, completions = _provider(model)
     result = provider.generate(
         messages=_message(),
         system="Return text.",
@@ -85,8 +88,8 @@ def check_gpt56_text_parameters() -> None:
     assert "reasoning_effort" not in kwargs
 
 
-def check_gpt56_stream_and_json_parameters() -> None:
-    provider, completions = _provider("gpt-5.6-luna")
+def check_reasoning_stream_and_json_parameters(model: str) -> None:
+    provider, completions = _provider(model)
     streamed = "".join(provider.stream(
         messages=_message(),
         system="Return text.",
@@ -130,19 +133,29 @@ def check_older_model_keeps_temperature() -> None:
     assert "reasoning_effort" not in kwargs
 
 
+_MODEL_CHECKS = [
+    check_reasoning_tool_parameters,
+    check_reasoning_text_parameters,
+    check_reasoning_stream_and_json_parameters,
+]
+
 _CHECKS = [
-    check_gpt56_tool_parameters,
-    check_gpt56_text_parameters,
-    check_gpt56_stream_and_json_parameters,
     check_older_model_keeps_temperature,
 ]
 
 
 def main() -> None:
+    count = 0
+    for model in _REASONING_MODELS:
+        for check in _MODEL_CHECKS:
+            check(model)
+            count += 1
+            print(f"PASS: {check.__name__}[{model}]")
     for check in _CHECKS:
         check()
+        count += 1
         print(f"PASS: {check.__name__}")
-    print(f"ALL {len(_CHECKS)} OPENAI-PROVIDER CHECKS PASSED")
+    print(f"ALL {count} OPENAI-PROVIDER CHECKS PASSED")
 
 
 if __name__ == "__main__":
