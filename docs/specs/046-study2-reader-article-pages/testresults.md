@@ -2,7 +2,7 @@
 
 - **Spec:** 046-study2-reader-article-pages
 - **Run date:** 2026-10-16
-- **Result:** pre-deploy criteria passed; production criteria PENDING until after push
+- **Result:** all passed
 
 ## Per criterion
 | Slice / criterion | Method | Result | Evidence |
@@ -13,8 +13,8 @@
 | 2 / no horizontal scroll at 390 px | headless Chrome with each page in a 390 px iframe, `scrollWidth` vs `clientWidth` | pass | all four: sw=375, cw=375 (390 minus scrollbar). Headless window cannot go below about 485 px, so the iframe probe was used instead. |
 | 2 / build + lint in container | `npm run build`, `npx eslint .` in `node:24-slim` with `tcw-auth042-node-modules` mounted at `/app/node_modules`, on a scratch copy of `frontend/` | pass (build) / pre-existing lint findings | build compiled and generated 12 pages. Lint: 8 errors + 2 warnings, all in untouched React files (`app/workspace/page.tsx`, `OnboardingModal`, `GenerationTimeline`, `OutputEditor`, `ModelSelector`, `useUserProfile`, critique components); none in `public/r/`. Residual: the volume holds Next 16.1.3 while `package.json` pins 16.3.5. |
 | 2 / files tracked by git | `git status --short`, `git check-ignore -v` | pass | `?? frontend/public/r/` listed; `check-ignore` exit 1 (not ignored). |
-| 2 / production 200 + text/html | `curl -sI` after deploy | PENDING | runs after push |
-| 2 / existing public pages 200 | `curl` on `/`, `/research`, `/slide`, `/library` | PENDING | runs after push |
+| 2 / production 200 + text/html | `curl -sI` after deploy of ce5824f | pass | `/r/1.html`-`/r/4.html`: HTTP/2 200, `text/html; charset=utf-8`, served about 20 s after push; each body byte-identical (`cmp`) to the committed file. |
+| 2 / existing public pages 200 | `curl` on `/`, `/research`, `/slide`, `/library` | pass | all 200 after deploy. |
 
 ## Gate (Phase 7)
 `/code-review` and `/security-review` were not run: the change is four generated static HTML

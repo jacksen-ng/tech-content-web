@@ -1,6 +1,6 @@
 # Requirement — Study 2 reader article pages
 
-- **Status:** approved (2026-10-16); implemented pending production check
+- **Status:** implemented (2026-10-16, ce5824f)
 - **Spec:** 046-study2-reader-article-pages
 
 ## Problem / why now
