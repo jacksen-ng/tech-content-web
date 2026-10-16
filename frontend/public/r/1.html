@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>記事 1</title>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #ffffff; color: #222222; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; }
+  .label { font-size: 13px; color: #666666; letter-spacing: 0.05em; margin: 0 0 12px; }
+  article { max-width: 680px; margin: 0 auto; padding: 28px 16px 56px; font-size: 16.5px; line-height: 1.8; overflow-wrap: anywhere; }
+  h1 { font-size: 24px; line-height: 1.45; margin: 0 0 24px; }
+  h2 { font-size: 20px; line-height: 1.5; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #dddddd; }
+  h3 { font-size: 17.5px; margin: 28px 0 8px; }
+  p { margin: 0 0 16px; }
+  ul, ol { padding-left: 24px; margin: 0 0 16px; }
+  li { margin: 4px 0; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 14px; background: #f1f1f1; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #f6f6f6; border: 1px solid #e3e3e3; border-radius: 6px; padding: 12px 14px; margin: 0 0 18px; white-space: pre-wrap; word-break: break-all; }
+  pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.65; }
+  blockquote { margin: 0 0 18px; padding: 4px 14px; border-left: 4px solid #cccccc; color: #444444; }
+  table { border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; width: 100%; }
+  th, td { border: 1px solid #dddddd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f6f6f6; }
+  a { color: #0b66c3; }
+</style>
+</head>
+<body>
+<article>
+<p class="label">記事 1</p>
+<h1>AIにバグ修正を頼むときは、テストとエラー文をセットで渡そう</h1>
+<p>「このバグを直して」とAIに頼んでも、期待した修正にならないことがあります。原因の手がかりが足りず、AIが問題の場所や本来の仕様を取り違えるためです。修正案がそれらしく見えても、実際に不具合が解消したとは限りません。</p>
+<p>この記事では、再現できるテスト、期待する動作、エラー文、関連コードをまとめてAIに渡し、修正後にpytestで確かめる流れを紹介します。短いPythonの例を使い、依頼文の作り方から確認までを順に見ていきましょう。</p>
+<h2>AIへの依頼が曖昧だと起きること</h2>
+<p>たとえば、「メールアドレスの小文字化が動かない。直して」とだけ伝えたとします。この依頼では、AIには次のことが分かりません。</p>
+<ul>
+<li>どの入力で問題が起きるのか</li>
+<li>どのような結果を期待しているのか</li>
+<li>実際にはどのような結果になるのか</li>
+<li>関連する実装やエラーは何か</li>
+</ul>
+<p>情報が不足すると、AIは原因や仕様を推測して修正することになります。推測が外れれば、根本原因を直せないまま別の変更を加えたり、期待する動作とは違う仕様に寄せたりする可能性があります。</p>
+<p>そこで、まず「失敗を再現するテスト」を用意し、期待値と実際の結果を明示します。テストは、AIへの説明を具体化するだけでなく、修正後に問題が解消したかを確かめる基準にもなります。</p>
+<h2>バグを再現するテストを用意する</h2>
+<p>今回の例では、メールアドレスを小文字に変換する関数を考えます。プロジェクトの構成は次のとおりです。</p>
+<pre><code class="language-text">project/
+├── email_utils.py
+└── tests/
+    └── test_email_utils.py
+</code></pre>
+<p>実装ファイル <code>email_utils.py</code> には、次の関数があるとします。</p>
+<pre><code class="language-python">def normalize_email(email):
+    return email
+</code></pre>
+<p>この実装は入力をそのまま返します。小文字に変換する仕様に対しては不十分です。</p>
+<p>テストファイル <code>tests/test_email_utils.py</code> では、入力と期待する結果を次のように示します。</p>
+<pre><code class="language-python">from email_utils import normalize_email
+
+
+def test_normalize_email_converts_to_lowercase():
+    assert normalize_email("User@Example.com") == "user@example.com"
+</code></pre>
+<p>ここでは、<code>"User@Example.com"</code> を渡したときに <code>"user@example.com"</code> が返ることを期待しています。テストのポイントは、処理を説明するだけでなく、「この入力なら、この値になる」という形で期待する動作をはっきり書くことです。</p>
+<p>テストは、期待する動作をコードで表現したものです。AIに修正を頼む際も、テストがあれば「正しい修正」の判断基準を共有できます。</p>
+<h2>エラー文と期待する動作を添えた依頼文を作る</h2>
+<p>テストが失敗したら、エラー文だけでなく、テストが何を確認しているかと関連コードも一緒に渡します。依頼文は、たとえば次のように組み立てられます。</p>
+<blockquote>
+<p><code>normalize_email</code> のバグを修正してください。</p>
+<p><strong>期待する動作:</strong> <code>User@Example.com</code> を渡すと <code>user@example.com</code> を返す。<br><strong>実際の動作:</strong> 入力の <code>User@Example.com</code> がそのまま返る。<br><strong>実行したテスト:</strong> <code>tests/test_email_utils.py</code> の <code>test_normalize_email_converts_to_lowercase</code></p>
+<p><strong>実装 (<code>email_utils.py</code>):</strong></p>
+<pre><code class="language-python">def normalize_email(email):
+    return email
+</code></pre>
+<p><strong>テスト (<code>tests/test_email_utils.py</code>):</strong></p>
+<pre><code class="language-python">from email_utils import normalize_email
+
+
+def test_normalize_email_converts_to_lowercase():
+    assert normalize_email("User@Example.com") == "user@example.com"
+</code></pre>
+<p><strong>pytestの出力（抜粋）:</strong></p>
+<pre><code class="language-text">AssertionError: assert 'User@Example.com' == 'user@example.com'
+1 failed in 0.01s
+</code></pre>
+<p>テストが示す期待する動作を満たすよう、実装を修正してください。テストファイルは変更せず、変更したファイルと修正理由を説明してください。</p>
+</blockquote>
+<p>実際の依頼では、利用しているツールが出したエラー出力をできるだけ省略せずに貼ると、AIが状況を判断する材料になります。ここでは、確認できたAssertionErrorとテスト結果を抜粋して示しています。</p>
+<p>また、「テストファイルは変更しない」と明記しておくのも有効です。テスト自体を書き換えて失敗を見えなくするのではなく、実装を期待する動作に合わせて修正するためです。</p>
+<h2>AIの修正案を確認する</h2>
+<p>この例では、実装が入力をそのまま返していることが原因です。修正後の関数は、次のようになります。</p>
+<pre><code class="language-python">def normalize_email(email):
+    return email.lower()
+</code></pre>
+<p>AIの説明や差分を見て、変更が依頼した範囲に収まっているか、テストの期待値を変えていないかを確認します。たとえば、テストファイルが変更されていたら、なぜ変更したのかを確認し、意図しない変更であれば戻す判断が必要です。</p>
+<p>AIの説明が正しそうに見えることと、修正が正しく動くことは別です。コードレビューに加えて、次の手順でテストを実行します。</p>
+<h2>pytestを実行し、結果に応じて追加で依頼する</h2>
+<p>プロジェクトのルートディレクトリで、次のコマンドを実行します。</p>
+<pre><code class="language-bash">python -m pytest
+</code></pre>
+<p>テストが成功すれば、pytestはテストが通ったことを表示します。今回の実行では、修正前に次の失敗がありました。</p>
+<pre><code class="language-text">AssertionError: assert 'User@Example.com' == 'user@example.com'
+1 failed in 0.01s
+</code></pre>
+<p>AIに期待する動作・実装・テスト・pytestの出力を渡して修正を依頼したところ、AIは原因を「入力をそのまま返している」と説明し、<code>return email.lower()</code> に修正しました。修正後に同じテストを実行すると、結果は次のとおりでした。</p>
+<pre><code class="language-text">1 passed in 0.01s
+</code></pre>
+<p>修正前後でテストファイルが変更されていないことは、<code>shasum</code> の出力を比較して確認できます。修正前に実行して結果を控え、修正後にも同じコマンドを実行します。</p>
+<pre><code class="language-bash">shasum tests/test_email_utils.py
+</code></pre>
+<p>2回の結果が同じであれば、ハッシュ値の比較上、テストファイルは変わっていません。今回の確認ではテストファイルに変更はありませんでした。</p>
+<p>もしpytestが失敗した場合は、失敗したテスト名、エラー出力、修正後のコードをAIに渡し、追加の修正を依頼します。その際も、期待する動作は変えずに伝えましょう。テストが失敗したからといって、期待値を実装に合わせて書き換えると、問題を見えなくするだけになりかねません。</p>
+<h2>確認方法</h2>
+<p>確認には、Docker の <code>python:3.12-slim</code> コンテナ（Linux）を使用しました。環境は Python 3.12.13、pytest 9.1.1 で、修正依頼に使ったAIは GPT-6 Luna（OpenAI API）です。確認日は 2026-10-16 です。</p>
+<p>プロジェクトのルートで <code>python -m pytest</code> を実行し、テストファイルを変更しないまま全テストが passed になることを確認しました。テストファイルに変更がないことは、修正前後に <code>shasum tests/test_email_utils.py</code> を実行してハッシュを比較しています。実際の結果は、修正前が <code>1 failed in 0.01s</code>、修正後が <code>1 passed in 0.01s</code> でした。</p>
+<h2>依頼前に確認する項目</h2>
+<p>AIに修正を頼む前に、次の項目をそろえておくと、依頼の曖昧さを減らせます。</p>
+<ul>
+<li><strong>再現手順:</strong> どの入力や操作で問題が起きるか</li>
+<li><strong>期待する動作:</strong> 本来、どんな結果になるべきか</li>
+<li><strong>実際の動作:</strong> 現在はどんな結果になるか</li>
+<li><strong>エラー文:</strong> pytestなどが出した出力</li>
+<li><strong>関連コード:</strong> 問題の関数と、それを確認するテスト</li>
+<li><strong>変更の条件:</strong> テストを変更しないなど、守ってほしい制約</li>
+</ul>
+<p>「動くように直して」だけで依頼するのではなく、テストを使って期待する動作を示し、実行結果で修正を確かめるのが基本です。</p>
+<h2>まとめ</h2>
+<p>AIにバグ修正を頼むときは、再現できるテスト、期待する動作、実際の動作、エラー文、関連コードをひとまとめにして渡します。これにより、AIが推測に頼る範囲を小さくできます。</p>
+<p>修正案を受け取ったら、コードと差分を確認したうえでpytestを実行し、結果を見て判断しましょう。今回の例では、テストが小文字化の期待を明示し、修正後に同じテストが成功したことで、変更がその要件を満たすことを確認できました。</p>
+<p>ただし、今回確認したのは1件のテストだけです。空文字や前後の空白など、ほかの入力については確認していません。また、macOSやWindowsのローカル環境では未確認です。実務では、対象とする入力パターンや環境に合わせてテストを追加し、修正の範囲を確かめることが大切です。</p>
+</article>
+</body>
+</html>

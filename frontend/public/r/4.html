@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>記事 4</title>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #ffffff; color: #222222; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; }
+  .label { font-size: 13px; color: #666666; letter-spacing: 0.05em; margin: 0 0 12px; }
+  article { max-width: 680px; margin: 0 auto; padding: 28px 16px 56px; font-size: 16.5px; line-height: 1.8; overflow-wrap: anywhere; }
+  h1 { font-size: 24px; line-height: 1.45; margin: 0 0 24px; }
+  h2 { font-size: 20px; line-height: 1.5; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #dddddd; }
+  h3 { font-size: 17.5px; margin: 28px 0 8px; }
+  p { margin: 0 0 16px; }
+  ul, ol { padding-left: 24px; margin: 0 0 16px; }
+  li { margin: 4px 0; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 14px; background: #f1f1f1; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #f6f6f6; border: 1px solid #e3e3e3; border-radius: 6px; padding: 12px 14px; margin: 0 0 18px; white-space: pre-wrap; word-break: break-all; }
+  pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.65; }
+  blockquote { margin: 0 0 18px; padding: 4px 14px; border-left: 4px solid #cccccc; color: #444444; }
+  table { border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; width: 100%; }
+  th, td { border: 1px solid #dddddd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f6f6f6; }
+  a { color: #0b66c3; }
+</style>
+</head>
+<body>
+<article>
+<p class="label">記事 4</p>
+<h1>AIが提案したPythonライブラリを、<code>pip install</code>する前にPyPIで確認する方法</h1>
+<p>AIに「この処理にはどのライブラリを使えばいい？」と聞くと、便利そうなパッケージ名をすぐに提案してくれます。しかし、その名前が実在しなかったり、似た名前の別パッケージを指していたりすることがあります。提案をそのまま <code>pip install</code> に渡す前に、PyPIで名前と用途を確認するひと手間を入れましょう。</p>
+<p>この記事では、PyPIのプロジェクトページと <code>pip index versions</code>、さらに <code>curl</code> を使って、インストール前にパッケージを確認する手順を紹介します。例では <code>requests</code> と、存在しない名前として確認した <code>requests-auto-retry-helper</code> を使います。</p>
+<h2>AIのライブラリ提案をそのまま使うリスク</h2>
+<p>AIが提示したパッケージ名が、必ずしもPyPIに存在するとは限りません。名前が誤っていればインストールに失敗します。また、似た名前のパッケージが見つかったとしても、それがAIの説明した用途に合うとは限りません。</p>
+<p>特に注意したいのは、<strong>「PyPIに登録されている」ことと「目的に合っている」「安全で公式である」ことは別</strong>だという点です。存在確認だけで判断せず、プロジェクト名や説明を確認してから導入しましょう。</p>
+<h2>PyPIでパッケージ名を検索する</h2>
+<p>まず、AIが提案した名前をPyPIのサイトで検索します。</p>
+<ul>
+<li><a href="https://pypi.org/">PyPI</a> の検索欄にパッケージ名を入力する</li>
+<li>検索結果から候補を開く</li>
+<li>表示されたプロジェクト名と説明を確認する</li>
+</ul>
+<p>検索結果に似た名前の候補が複数表示された場合は、名前が近いという理由だけで選ばないでください。AIに「このライブラリのPyPI上の正確な名前と、公式プロジェクトページを示して」と聞き直す方法もあります。ただし、回答されたURLもPyPI上で改めて確認します。</p>
+<h2>プロジェクトページで名前と説明を確認する</h2>
+<p>プロジェクトページでは、少なくとも次の点を見ます。</p>
+<ul>
+<li>PyPIに表示されているプロジェクト名が、AIの提案した名前と一致するか</li>
+<li>説明に書かれた用途が、導入したい機能と合っているか</li>
+<li>説明中のリンクやプロジェクト情報に、判断を助ける情報があるか</li>
+</ul>
+<p>パッケージ名と説明が一致していても、それだけで信頼性や安全性が保証されるわけではありません。用途や提供元に不明点があれば、すぐにインストールせず、追加で確認します。</p>
+<h2><code>curl</code>でPyPIへの登録を確認する</h2>
+<p>ブラウザーで確認するほかに、PyPIのJSON APIへリクエストしてHTTPステータスコードを見る方法があります。次のコマンドでは、パッケージ名を変数に入れて確認できます。</p>
+<pre><code class="language-bash">PACKAGE=requests
+curl -s -o /dev/null -w "%{http_code}" \
+  "https://pypi.org/pypi/${PACKAGE}/json"
+</code></pre>
+<p><code>200</code> が返れば、その名前のプロジェクト情報をPyPIから取得できています。<code>404</code> が返れば、その名前のプロジェクトはPyPI上で見つかりません。</p>
+<p>この方法で確認した結果は次のとおりです。</p>
+<table>
+<thead>
+<tr>
+<th>パッケージ名</th>
+<th align="right">HTTPステータス</th>
+<th>PyPIで確認できた情報</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>requests</code></td>
+<td align="right"><code>200</code></td>
+<td><code>name=requests</code>、<code>version=2.34.2</code>、<code>summary=Python HTTP for Humans.</code></td>
+</tr>
+<tr>
+<td><code>requests-auto-retry-helper</code></td>
+<td align="right"><code>404</code></td>
+<td>本文は <code>{"message": "Not Found"}</code></td>
+</tr>
+</tbody></table>
+<p><code>200</code> が返った場合も、プロジェクトページで名前と概要を確認してください。HTTPステータスだけでは、目的に合っているか、安全か、公式のパッケージかまでは判断できません。</p>
+<h2><code>pip index versions</code>で配布状況を調べる</h2>
+<p><code>pip index versions</code> を使うと、指定したパッケージ名について、インデックス上で利用可能なバージョンを調べられます。</p>
+<pre><code class="language-bash">pip index versions requests
+</code></pre>
+<p>候補の名前で確認したい場合は、<code>requests</code> をそのパッケージ名に置き換えます。このコマンドは配布状況を確認する補助として使い、出力にバージョンが表示された場合も、PyPIのプロジェクトページで名前と説明を確認しましょう。</p>
+<h2>確認後に<code>pip install</code>する</h2>
+<p>PyPI上でプロジェクトが見つかり、名前と説明が目的に合っていると判断できたら、インストールします。</p>
+<pre><code class="language-bash">pip install requests
+</code></pre>
+<p>このコマンドは、確認後に実行する例です。上記の確認ではPyPI上の情報を調べており、<code>pip install</code> 自体を実行した結果を示すものではありません。</p>
+<p>また、インストールする際は、確認した名前とコマンドに書く名前が一致していることを見直してください。名前を少し変えてインストールすると、意図しないパッケージを選ぶ可能性があります。</p>
+<h2>見つからない場合や情報が合わない場合の対処</h2>
+<p>パッケージが見つからない、または説明がAIの提案と合わない場合は、いったんインストールを止めます。</p>
+<p>次のように切り分けるとよいでしょう。</p>
+<ol>
+<li>AIにパッケージ名の綴りを確認する</li>
+<li>PyPIで同じ用途の候補を探し、名前と説明を比較する</li>
+<li>AIに候補の根拠や公式プロジェクトページを尋ねる</li>
+<li>判断できない場合は、候補を導入しない</li>
+</ol>
+<p>なお、ここで紹介した確認方法はPyPIを対象にしています。社内のパッケージリポジトリやcondaなど、PyPI以外の配布先では確認していません。また、<code>200</code> が返ってもパッケージが安全で公式のものかまでは分かりません。Windowsでの確認も行っていません。</p>
+<h2>確認方法</h2>
+<p>確認環境は、macOS 26.6.2、curl 8.7.1です。確認日は2026-10-16です。</p>
+<p>インストール前に、次の形式でPyPIのJSON APIへリクエストしました。<code>&lt;パッケージ名&gt;</code> は確認したいパッケージ名に置き換えます。</p>
+<pre><code class="language-bash">curl -s -o /dev/null -w "%{http_code}" \
+  https://pypi.org/pypi/&lt;パッケージ名&gt;/json
+</code></pre>
+<p><code>requests</code> では <code>200</code> が返り、PyPIの情報は <code>name=requests</code>、<code>version=2.34.2</code>、<code>summary=Python HTTP for Humans.</code> でした。<code>requests-auto-retry-helper</code> では <code>404</code> が返り、本文は <code>{"message": "Not Found"}</code> でした。</p>
+<p>存在しない名前での <code>pip install</code> は試していません。PyPIの情報が見つかった場合も、ページ上で名前と概要を確認することが重要です。</p>
+<h2>まとめ</h2>
+<p>AIが提案したライブラリは、インストール前にPyPIで実在と名前を確認しましょう。プロジェクトページで説明が用途に合っているかを見て、必要に応じて <code>pip index versions</code> や <code>curl</code> で配布状況を調べます。</p>
+<p>ただし、PyPIに存在することは、安全性や公式性の証明ではありません。<strong>存在確認、用途の確認、導入判断を分ける</strong>ことで、AIの提案をそのまま信頼せずに、意図したパッケージを選びやすくなります。</p>
+</article>
+</body>
+</html>

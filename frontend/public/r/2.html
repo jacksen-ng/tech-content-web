@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>記事 2</title>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #ffffff; color: #222222; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; }
+  .label { font-size: 13px; color: #666666; letter-spacing: 0.05em; margin: 0 0 12px; }
+  article { max-width: 680px; margin: 0 auto; padding: 28px 16px 56px; font-size: 16.5px; line-height: 1.8; overflow-wrap: anywhere; }
+  h1 { font-size: 24px; line-height: 1.45; margin: 0 0 24px; }
+  h2 { font-size: 20px; line-height: 1.5; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #dddddd; }
+  h3 { font-size: 17.5px; margin: 28px 0 8px; }
+  p { margin: 0 0 16px; }
+  ul, ol { padding-left: 24px; margin: 0 0 16px; }
+  li { margin: 4px 0; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 14px; background: #f1f1f1; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #f6f6f6; border: 1px solid #e3e3e3; border-radius: 6px; padding: 12px 14px; margin: 0 0 18px; white-space: pre-wrap; word-break: break-all; }
+  pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.65; }
+  blockquote { margin: 0 0 18px; padding: 4px 14px; border-left: 4px solid #cccccc; color: #444444; }
+  table { border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; width: 100%; }
+  th, td { border: 1px solid #dddddd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f6f6f6; }
+  a { color: #0b66c3; }
+</style>
+</head>
+<body>
+<article>
+<p class="label">記事 2</p>
+<h1>AIがおすすめしたPythonライブラリ、<code>pip install</code>する前に確認しよう</h1>
+<p>AIに「この用途に使えるPythonライブラリは？」と聞くと、便利そうなパッケージ名を教えてくれることがあります。</p>
+<p>でも、その名前が実在するとは限りません。AIが名前を取り違えたり、似た名前の別パッケージを紹介したりする可能性もあります。名前が実在していても、公式のライブラリとは無関係なパッケージかもしれません。</p>
+<p>この記事では、AIがおすすめしたライブラリをインストールする前に、<strong>そのパッケージがPyPIに存在するかを確認する手順</strong>を紹介します。</p>
+<h2>まず確認したいこと</h2>
+<p>Pythonでは、<code>pip install</code>に指定する名前と、コードで<code>import</code>する名前が異なることがあります。</p>
+<p>たとえば、次のような例があります。</p>
+<table>
+<thead>
+<tr>
+<th><code>pip install</code>で指定する名前</th>
+<th><code>import</code>する名前</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Pillow</code></td>
+<td><code>PIL</code></td>
+</tr>
+<tr>
+<td><code>beautifulsoup4</code></td>
+<td><code>bs4</code></td>
+</tr>
+</tbody></table>
+<p>そのため、AIが示した<code>import</code>文だけを見て、同じ名前のパッケージをインストールしようとするのは避けましょう。<strong>インストールするパッケージ名（distribution name）を確認する</strong>のが第一歩です。</p>
+<h2>手順1：PyPIでパッケージ名を検索する</h2>
+<p>まずは、<a href="https://pypi.org/">PyPI</a>でパッケージ名を検索します。</p>
+<p>検索結果が見つからない場合は、AIに次のように聞いて、正確なパッケージ名や公式ドキュメントを確認するのも手です。</p>
+<blockquote>
+<p>このライブラリのPyPI上の正確なパッケージ名と、公式ドキュメントのURLを教えてください。推測ではなく、確認できる根拠も示してください。</p>
+</blockquote>
+<p>ただし、AIの回答をそのまま信じるのではなく、リンク先を自分でも確認します。</p>
+<h2>手順2：PyPIのJSON APIで存在を確認する</h2>
+<p>PyPIは、パッケージ情報を取得するJSON APIを提供しています。</p>
+<pre><code class="language-text">https://pypi.org/pypi/パッケージ名/json
+</code></pre>
+<p>たとえば<code>example-package</code>を調べる場合は、次のURLを開きます。</p>
+<pre><code class="language-text">https://pypi.org/pypi/example-package/json
+</code></pre>
+<p>ターミナルからHTTPステータスコードを確認する方法もあります。</p>
+<pre><code class="language-bash">curl -sS -o /dev/null -w "%{http_code}\n" \
+  https://pypi.org/pypi/example-package/json
+</code></pre>
+<ul>
+<li><code>200</code>：その名前のプロジェクト情報がPyPIにある</li>
+<li><code>404</code>：その名前のプロジェクトが見つからない</li>
+</ul>
+<p><code>200</code>は「PyPIに登録されている」ことを示すだけで、<strong>安全性や公式性を保証するものではありません</strong>。</p>
+<h3>パッケージ情報も確認する</h3>
+<p><code>jq</code>がインストールされていれば、概要やプロジェクトURLを表示できます。</p>
+<pre><code class="language-bash">curl -fsS https://pypi.org/pypi/example-package/json |
+  jq '.info | {
+    name,
+    version,
+    summary,
+    home_page,
+    project_urls
+  }'
+</code></pre>
+<p>表示された名前、説明、ホームページ、ソースコードのURLが、AIの説明や公式ドキュメントと一致しているか確認しましょう。</p>
+<h2>手順3：<code>pip index versions</code>でバージョンを確認する</h2>
+<p><code>pip</code>からPyPI上のバージョンを調べる方法もあります。</p>
+<pre><code class="language-bash">python -m pip index versions example-package \
+  --index-url https://pypi.org/simple/
+</code></pre>
+<p><code>--index-url</code>を指定すると、公開PyPIを明示して確認できます。社内用のパッケージインデックスなどを設定している環境では、参照先がPyPI以外になっている場合があるためです。</p>
+<p>このコマンドでバージョンが表示されても、安全性が確認できたわけではありません。あくまで、公開PyPI上の候補を調べるために使います。</p>
+<h2>手順4：名前が合っているだけで安心しない</h2>
+<p>パッケージが存在したら、インストール前に次の点も確認します。</p>
+<ul>
+<li><strong>公式ドキュメントから、そのPyPIページにリンクされているか</strong></li>
+<li><strong>PyPIの説明やプロジェクトURLが、公式サイトやソースコードと一致しているか</strong></li>
+<li><strong>最近のリリースや更新履歴が、プロジェクトの状況と合っているか</strong></li>
+<li><strong>パッケージ名にタイプミスや紛らわしい表記がないか</strong></li>
+<li><strong>AIが紹介した機能が、実際のREADMEやドキュメントに記載されているか</strong></li>
+</ul>
+<p>PyPIに存在するパッケージでも、目的のライブラリとは別物かもしれません。似た名前のパッケージを誤って選んだり、悪意のあるパッケージをインストールしたりするリスクもあります。</p>
+<h2>確認後は仮想環境にインストールする</h2>
+<p>利用すると判断したら、まず仮想環境を作って、その中にインストールすると扱いやすくなります。</p>
+<pre><code class="language-bash">python -m venv .venv
+</code></pre>
+<p>仮想環境を有効にしてから、確認したパッケージをインストールします。</p>
+<pre><code class="language-bash"># macOS / Linux
+source .venv/bin/activate
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+</code></pre>
+<pre><code class="language-bash">python -m pip install example-package
+</code></pre>
+<p>仮想環境は、システム全体のPython環境と依存関係を分けるためのものです。<strong>仮想環境を使えば、悪意のあるパッケージの実行まで防げるわけではありません</strong>。信頼できる配布元かどうかの確認は、インストール前に行いましょう。</p>
+<h2>インストール前チェックリスト</h2>
+<ul>
+<li><input disabled="" type="checkbox"> <code>pip install</code>する正確なパッケージ名を確認した</li>
+<li><input disabled="" type="checkbox"> PyPI上にそのパッケージが存在することを確認した</li>
+<li><input disabled="" type="checkbox"> PyPIの説明やURLを公式ドキュメントと照合した</li>
+<li><input disabled="" type="checkbox"> 目的のライブラリと、名前の似た別パッケージを取り違えていない</li>
+<li><input disabled="" type="checkbox"> 仮想環境など、影響を限定できる環境で試す</li>
+</ul>
+<h2>まとめ</h2>
+<p>AIが教えてくれたパッケージ名を、確認せずにそのまま<code>pip install</code>するのは避けましょう。</p>
+<p>まずPyPIで実在を確認し、次に公式ドキュメントやソースコードと照らし合わせる。<strong>「PyPIにあること」と「安心して使えること」は別</strong>だと意識するのが大切です。</p>
+</article>
+</body>
+</html>
