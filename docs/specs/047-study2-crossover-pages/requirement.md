@@ -1,6 +1,6 @@
 # Requirement — Study 2 crossover reader pages
 
-- **Status:** approved (2026-10-19)
+- **Status:** implemented (2026-10-19, 31caf03)
 - **Spec:** 047-study2-crossover-pages
 
 ## Problem / why now
