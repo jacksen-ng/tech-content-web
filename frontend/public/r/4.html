@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>記事 4</title>
+<title>記事</title>
 <style>
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: #ffffff; color: #222222; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; }
-  .label { font-size: 13px; color: #666666; letter-spacing: 0.05em; margin: 0 0 12px; }
   article { max-width: 680px; margin: 0 auto; padding: 28px 16px 56px; font-size: 16.5px; line-height: 1.8; overflow-wrap: anywhere; }
   h1 { font-size: 24px; line-height: 1.45; margin: 0 0 24px; }
   h2 { font-size: 20px; line-height: 1.5; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #dddddd; }
@@ -28,7 +27,6 @@
 </head>
 <body>
 <article>
-<p class="label">記事 4</p>
 <h1>AIが提案したPythonライブラリを、<code>pip install</code>する前にPyPIで確認する方法</h1>
 <p>AIに「この処理にはどのライブラリを使えばいい？」と聞くと、便利そうなパッケージ名をすぐに提案してくれます。しかし、その名前が実在しなかったり、似た名前の別パッケージを指していたりすることがあります。提案をそのまま <code>pip install</code> に渡す前に、PyPIで名前と用途を確認するひと手間を入れましょう。</p>
 <p>この記事では、PyPIのプロジェクトページと <code>pip index versions</code>、さらに <code>curl</code> を使って、インストール前にパッケージを確認する手順を紹介します。例では <code>requests</code> と、存在しない名前として確認した <code>requests-auto-retry-helper</code> を使います。</p>

@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>記事 1</title>
+<title>記事</title>
 <style>
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: #ffffff; color: #222222; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; }
-  .label { font-size: 13px; color: #666666; letter-spacing: 0.05em; margin: 0 0 12px; }
   article { max-width: 680px; margin: 0 auto; padding: 28px 16px 56px; font-size: 16.5px; line-height: 1.8; overflow-wrap: anywhere; }
   h1 { font-size: 24px; line-height: 1.45; margin: 0 0 24px; }
   h2 { font-size: 20px; line-height: 1.5; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #dddddd; }
@@ -28,7 +27,6 @@
 </head>
 <body>
 <article>
-<p class="label">記事 1</p>
 <h1>AIにバグ修正を頼むときは、テストとエラー文をセットで渡そう</h1>
 <p>「このバグを直して」とAIに頼んでも、期待した修正にならないことがあります。原因の手がかりが足りず、AIが問題の場所や本来の仕様を取り違えるためです。修正案がそれらしく見えても、実際に不具合が解消したとは限りません。</p>
 <p>この記事では、再現できるテスト、期待する動作、エラー文、関連コードをまとめてAIに渡し、修正後にpytestで確かめる流れを紹介します。短いPythonの例を使い、依頼文の作り方から確認までを順に見ていきましょう。</p>
