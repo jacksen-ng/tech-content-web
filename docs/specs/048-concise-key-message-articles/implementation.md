@@ -1,6 +1,6 @@
 # Implementation — Concise, key-message-first articles in the new-article flow
 
-- **Status:** approved (2026-10-20)
+- **Status:** implemented (2026-10-20, b60b63a)
 - **Spec:** 048-concise-key-message-articles
 - **Branch:** none proposed; recent specs landed on `main`. Every Git action waits for the user's
   explicit approval.

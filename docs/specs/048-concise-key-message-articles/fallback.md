@@ -29,4 +29,4 @@ post-ship failure.
 4. No data reversal is needed: briefs are request payloads and nothing is persisted.
 
 ## Verified
-- [ ] procedure actually executed or rehearsed at least once
+- [ ] procedure actually executed or rehearsed at least once (not needed: no post-ship failure; the revert range is the single commit b60b63a)

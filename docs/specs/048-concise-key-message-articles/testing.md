@@ -1,6 +1,6 @@
 # Testing — Concise, key-message-first articles in the new-article flow
 
-- **Status:** approved (2026-10-20)
+- **Status:** implemented (2026-10-20, b60b63a)
 - **Spec:** 048-concise-key-message-articles
 
 Phase 6 runs this file top to bottom. Runtime checks run in containers, never on the host. Per L-006
