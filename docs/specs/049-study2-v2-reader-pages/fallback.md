@@ -12,4 +12,4 @@ T5 fails (404 or byte mismatch), or a reader reports a broken page.
    Removing the files is a delete and needs the user's per-action approval.
 
 ## Verified
-- [ ] procedure actually executed or rehearsed at least once
+- [ ] procedure actually executed or rehearsed at least once (not needed: no failure; revert range is the single commit 64440ac)

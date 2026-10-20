@@ -1,6 +1,6 @@
 # Requirement — Study 2 v2 reader pages
 
-- **Status:** approved (2026-10-20)
+- **Status:** implemented (2026-10-20, 64440ac)
 - **Spec:** 049-study2-v2-reader-pages
 
 ## Problem / why now

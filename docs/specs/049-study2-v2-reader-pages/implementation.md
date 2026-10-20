@@ -1,6 +1,6 @@
 # Implementation — Study 2 v2 reader pages
 
-- **Status:** approved (2026-10-20)
+- **Status:** implemented (2026-10-20, 64440ac)
 - **Spec:** 049-study2-v2-reader-pages
 - **Branch:** none; commit to `main` as in specs 046/047, only with the user's approval for this task.
 - **Domain skill:** tcw-frontend (static files only).
