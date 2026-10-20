@@ -141,6 +141,7 @@ function WorkspaceEditor({ ownerId, authenticated, unavailable }: { ownerId: str
     const nextBrief = {
       ...withSuggestedDefaults(articleBrief, briefSuggestions),
       topic: articleBrief.topic || briefSuggestions?.article_brief?.topic || firstLine(topicNotes),
+      outline: null,
     }
     setArticleBrief(nextBrief)
     await send({

@@ -16,11 +16,13 @@ BRIEF_SUGGESTION_SCHEMA = {
         "solutions": {"type": "array", "items": {"type": "string"}},
         "target_readers": {"type": "array", "items": {"type": "string"}},
         "tools_used": {"type": "array", "items": {"type": "string"}},
+        "key_messages": {"type": "array", "items": {"type": "string"}},
         "article_brief": {
             "type": "object",
             "additionalProperties": False,
             "properties": {
                 "topic": {"type": "string"},
+                "key_message": {"type": "string"},
                 "content_type": {"type": "string"},
                 "target_readers": {"type": "string"},
                 "purpose": {"type": "string"},
@@ -30,10 +32,10 @@ BRIEF_SUGGESTION_SCHEMA = {
                 "solution": {"type": "string"},
                 "code_strategy": {"type": "string"},
                 "visual_plan": {"type": "string"},
-                "outline": {"type": "string"},
             },
             "required": [
                 "topic",
+                "key_message",
                 "content_type",
                 "target_readers",
                 "purpose",
@@ -43,7 +45,6 @@ BRIEF_SUGGESTION_SCHEMA = {
                 "solution",
                 "code_strategy",
                 "visual_plan",
-                "outline",
             ],
         },
     },
@@ -54,6 +55,7 @@ BRIEF_SUGGESTION_SCHEMA = {
         "solutions",
         "target_readers",
         "tools_used",
+        "key_messages",
         "article_brief",
     ],
 }
@@ -66,6 +68,7 @@ BRIEF_SUGGESTION_SYSTEM = (
 
 _FIELD_LABELS = {
     "topic": "トピック",
+    "key_message": "一番伝えたいこと",
     "content_type": "記事タイプ",
     "target_readers": "想定読者",
     "purpose": "目的",
@@ -149,6 +152,7 @@ def brief_suggestion_prompt(
         "- solutions: 解決アプローチ候補を最大3件",
         "- target_readers: 想定読者候補を最大4件",
         "- tools_used: 入力から読み取れるツール名候補",
+        "- key_messages: 読者に一番伝えたいことを一文で表した候補を最大3件（記事全体がこの一文を支える形になるもの）",
         "- article_brief: 最も自然な候補を1つ選んだブリーフ",
         "",
         "空欄が必要な場合は空文字または空配列で返してください。",
@@ -169,11 +173,13 @@ def parse_brief_suggestions(raw: str, current_brief: dict[str, Any], fallback_te
         "solutions": _clean_list(data.get("solutions")),
         "target_readers": _clean_list(data.get("target_readers")),
         "tools_used": _clean_list(data.get("tools_used")),
+        "key_messages": _clean_list(data.get("key_messages"))[:3],
     }
     article_brief = data.get("article_brief") if isinstance(data.get("article_brief"), dict) else {}
     merged = dict(current_brief)
     for key in (
         "topic",
+        "key_message",
         "content_type",
         "target_readers",
         "purpose",
@@ -182,7 +188,6 @@ def parse_brief_suggestions(raw: str, current_brief: dict[str, Any], fallback_te
         "solution",
         "code_strategy",
         "visual_plan",
-        "outline",
     ):
         if not _has_value(merged.get(key)) and _has_value(article_brief.get(key)):
             merged[key] = str(article_brief[key]).strip()
@@ -217,6 +222,7 @@ def fallback_brief_suggestions(current_brief: dict[str, Any], source_text: str) 
         "solutions": _unique([solution]),
         "target_readers": _unique([readers, "個人開発者", "フロントエンド開発者"]),
         "tools_used": tools,
+        "key_messages": [],
         "article_brief": brief,
     }
 
@@ -251,6 +257,7 @@ def brief_context(brief: dict[str, Any]) -> str:
     rows: list[str] = []
     for key in (
         "topic",
+        "key_message",
         "content_type",
         "target_readers",
         "purpose",
@@ -271,11 +278,29 @@ def brief_context(brief: dict[str, Any]) -> str:
     return "\n".join(rows)
 
 
-def outline_from_brief(brief: dict[str, Any], with_verification: bool = True) -> str:
+def outline_from_brief(
+    brief: dict[str, Any],
+    with_verification: bool = True,
+    concise: bool = False,
+) -> str:
     topic = _value(brief.get("topic"), "AI コーディングの実践")
     problem = _value(brief.get("problem"), "読者がつまずきやすいポイント")
     solution = _value(brief.get("solution"), "実際に試した解決方法")
     outcome = _value(brief.get("reader_outcome"), infer_reader_outcome(brief))
+    if concise:
+        sections = [f"# {topic}"]
+        key_message = _value(brief.get("key_message"), "")
+        if key_message:
+            sections.append(f"伝えたいこと: {key_message}")
+        sections.extend([
+            "",
+            f"## 問題: {problem}",
+            f"## 解決: {solution}",
+            f"## 読後にできること: {outcome}",
+        ])
+        if _has_value(brief.get("verification_method")):
+            sections.append("## 確認方法")
+        return "\n".join(sections)
     code = _value(brief.get("code_strategy"), "必要な箇所だけ短いコード例を入れる")
     visual = _value(brief.get("visual_plan"), "必要ならワークフロー図で補う")
     sections = [
@@ -374,7 +399,7 @@ def content_analysis_prompt(existing_content: str, brief: dict[str, Any]) -> str
 
 OUTLINE_SUPPORT_SYSTEM = (
     "あなたはAIコーディング / vibe codingの記事構成を設計する編集者です。"
-    "ブリーフに基づき、読者が課題を再現・再利用できる構成案と、執筆時の具体的な助言を日本語で作成してください。"
+    "ブリーフに基づき、一番伝えたいことを軸に要点を絞った短い記事の構成案と、執筆時の具体的な助言を日本語で作成してください。"
     "数字による品質評価、いいね予測、係数、p値、R2は絶対に出さないでください。"
 )
 
@@ -391,23 +416,31 @@ OUTLINE_SUPPORT_SCHEMA = {
 
 def outline_support_prompt(brief: dict[str, Any]) -> str:
     content_type = _value(brief.get("content_type"), "未設定")
+    key_message = _value(brief.get("key_message"), "")
+    key_line = (
+        f"一番伝えたいこと: {key_message}"
+        if key_message
+        else "一番伝えたいこと: 未設定（ブリーフから、読者に一番伝えたいことを一文で決めてください）"
+    )
     return "\n".join([
-        "次のブリーフに基づいて、記事の構成案と執筆の助言を作成してください。",
+        "次のブリーフに基づいて、短く焦点の絞れた記事の構成案と執筆の助言を作成してください。",
         "",
         "ブリーフ:",
         brief_context(brief) or "未設定",
         "",
         f"記事タイプ: {content_type}",
+        key_line,
         "",
         "構成案（outline）の要件:",
-        "- 記事タイプに合った見出し構成にする（例: トラブルシュートなら 症状→再現→調査→解決→検証→注意点、チュートリアルなら 前提→環境→手順→結果→限界→次の一歩）。",
-        "- Markdownの見出し（# と ##）で表現し、各見出しは内容が推測できる具体的な文言にする。",
-        "- 必ず「確認方法」の見出しを入れる。",
-        "- 実行環境・バージョン、実際の結果、適用できない条件の見出しは、ブリーフにその情報がある場合だけ入れる。",
+        "- 記事は 700 字程度の短い記事になる。量ではなく、一番伝えたいことを支える要点だけを選ぶ。",
+        "- 1 行目は # のタイトル、2 行目は「伝えたいこと: 」に続けて一番伝えたいことを一文で書く。",
+        "- 要点は ## の見出しで 3つまで。各見出しの直後に、その節の結論を一文で書く。",
+        "- 最後の行に「今回は扱わないこと: 」として、今回あえて書かない内容を短く書く。",
+        "- 確認方法の見出しは、ブリーフに確認方法がある場合か、テーマにコマンドやコードの手順が必要な場合だけ入れる。",
         "- ブリーフに無いバージョン、日付、実行結果を見出しや本文の前提として創作しない。",
         "",
         "助言（suggestions）の要件:",
-        "- タイトル、導入、本文の並べ方、コードの見せ方、結びについて、このブリーフに固有の具体的な助言を数行で返す。",
+        "- 記事を短く焦点の絞れたものにするための、このブリーフに固有の具体的な助言を 3 行以内で返す。",
         "- 一般論ではなく、上のブリーフの内容に触れて書く。",
         "",
         "outlineはMarkdown文字列、suggestionsはプレーンテキストで返してください。",
@@ -434,7 +467,7 @@ def contains_forbidden_score(text: str) -> bool:
 
 
 def _static_outline_support(brief: dict[str, Any]) -> tuple[str, str]:
-    return support_suggestions(brief), outline_from_brief(brief)
+    return support_suggestions(brief), outline_from_brief(brief, concise=True)
 
 
 def parse_outline_support(raw: str, brief: dict[str, Any]) -> tuple[str, str]:
@@ -449,7 +482,7 @@ def parse_outline_support(raw: str, brief: dict[str, Any]) -> tuple[str, str]:
     suggestions_text = str(suggestions).strip() if _has_value(suggestions) else support_suggestions(brief)
     outline_text = str(outline).strip() if _has_value(outline) else ""
     if "#" not in outline_text:
-        outline_text = outline_from_brief(brief)
+        outline_text = outline_from_brief(brief, concise=True)
     return suggestions_text, outline_text
 
 

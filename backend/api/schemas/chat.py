@@ -45,6 +45,7 @@ class UserProfile(BaseModel):
 
 class ArticleBrief(BaseModel):
     topic: str | None = Field(default=None, max_length=500)
+    key_message: str | None = Field(default=None, max_length=300)
     content_type: str | None = Field(default=None, max_length=100)
     target_readers: str | None = Field(default=None, max_length=200)
     purpose: str | None = Field(default=None, max_length=300)
@@ -121,6 +122,7 @@ class BriefSuggestions(BaseModel):
     solutions: list[str] = Field(default_factory=list)
     target_readers: list[str] = Field(default_factory=list)
     tools_used: list[str] = Field(default_factory=list)
+    key_messages: list[str] = Field(default_factory=list)
     article_brief: ArticleBrief | None = None
 
 

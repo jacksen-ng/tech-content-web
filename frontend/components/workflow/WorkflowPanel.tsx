@@ -585,6 +585,17 @@ function BriefFields({
           onChange={(value) => update('topic', value)}
         />
       )}
+      {!compact && (
+        <CandidateField
+          label="一番伝えたいこと"
+          value={articleBrief.key_message ?? ''}
+          suggestions={briefSuggestions?.key_messages}
+          disabled={disabled}
+          multiline
+          placeholder="例: AI に頼む前に、誰のどんな困りごとを解決するかを一文で決める"
+          onChange={(value) => update('key_message', value)}
+        />
+      )}
       <Field label="記事タイプ" icon={<ListChecks size={13} />}>
         <select
           value={articleBrief.content_type ?? ''}

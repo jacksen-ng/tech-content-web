@@ -590,7 +590,9 @@ class MainAgent:
         user_profile: dict | None,
     ) -> str:
         outline = brief.get("outline") or outline_from_brief(
-            brief, with_verification=workflow == "generate_new"
+            brief,
+            with_verification=workflow == "generate_new",
+            concise=workflow == "generate_new",
         )
         topic_text = topic_for_generation(brief, message)
         if workflow == "improve_existing" and not brief.get("topic"):
@@ -610,6 +612,7 @@ class MainAgent:
             source_content=source_content,
             revision_feedback=revision_feedback,
             practice_guard=workflow == "generate_new",
+            concise=workflow == "generate_new",
         )
 
 

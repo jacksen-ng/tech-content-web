@@ -31,7 +31,10 @@ from agents.prompts import (
     CONTENT_ADVICE_USER_TEMPLATE,
     CONTENT_GENERATION_SYSTEM_PROMPT,
     CONTENT_GENERATION_USER_TEMPLATE,
+    CONTENT_GENERATION_USER_TEMPLATE_CONCISE,
+    CONCISE_ARTICLE_RULES,
     ENGAGEMENT_LEVERS_BLOCK,
+    ENGAGEMENT_LEVERS_BLOCK_CONCISE,
     EVIDENCE_BLOCK_TEMPLATE,
     EVIDENCE_EMPTY_FACTS,
     EVIDENCE_RECENCY_FRESH,
@@ -80,6 +83,7 @@ class ContentAgent:
         source_content: str | None = None,
         revision_feedback: str | None = None,
         practice_guard: bool = False,
+        concise: bool = False,
     ) -> str:
         stats = self._analysis.get_publisher_stats(publisher) if publisher else None
         publisher_display = display_name_for(publisher) if publisher else "業界横断"
@@ -97,14 +101,15 @@ class ContentAgent:
             tool_facts_block=build_tool_facts_block(),
             style_block=_style_block(style, topic),
             playbook_block=_playbook_block(publisher),
-            engagement_block=ENGAGEMENT_LEVERS_BLOCK,
+            engagement_block=ENGAGEMENT_LEVERS_BLOCK_CONCISE if concise else ENGAGEMENT_LEVERS_BLOCK,
             related_block=build_related_article_context(related),
             avg_title_chars=avg_title_chars,
             avg_h2_count=avg_h2_count,
             avg_code_blocks=avg_code_blocks,
             avg_body_chars=avg_body_chars,
         )
-        user_prompt = CONTENT_GENERATION_USER_TEMPLATE.format(
+        user_template = CONTENT_GENERATION_USER_TEMPLATE_CONCISE if concise else CONTENT_GENERATION_USER_TEMPLATE
+        user_prompt = user_template.format(
             publisher_display=publisher_display,
             topic=topic,
             audience_info=f"\n対象読者: {target_audience}" if target_audience else "",
@@ -117,6 +122,9 @@ class ContentAgent:
         if practice_guard:
             system_prompt += PRACTICE_INFO_RULES
             user_prompt += PRACTICE_INFO_RULES
+        if concise:
+            system_prompt += CONCISE_ARTICLE_RULES
+            user_prompt += CONCISE_ARTICLE_RULES
 
         log.info(
             f"content_agent generating: provider={provider.name} topic='{topic[:60]}' "
@@ -132,7 +140,9 @@ class ContentAgent:
             temperature=0.7,
         )
         text = step.text.strip()
-        if practice_guard and not str((article_brief or {}).get("verification_method") or "").strip():
+        if concise and not has_procedure_block(text):
+            text = strip_unverified_notice(text)
+        elif practice_guard and not str((article_brief or {}).get("verification_method") or "").strip():
             text = ensure_unverified_notice(text)
         return text
 
@@ -334,6 +344,50 @@ _VERIFICATION_HEADING_RE = re.compile(r"^#{2,3}\s.*確認方法.*$", re.MULTILIN
 _SUMMARY_HEADING_RE = re.compile(r"^##\s.*まとめ.*$", re.MULTILINE)
 
 
+_FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
+_NON_PROCEDURE_FENCES = {"text", "txt", "plaintext", "mermaid", "markdown", "md"}
+
+
+def has_procedure_block(text: str) -> bool:
+    """True if the article holds a fenced block that is a command or code, not a diagram (spec-048).
+
+    Fences may be indented (inside list items) and use backticks or tildes; a closing fence must
+    repeat the opening character at least as many times. A block whose info string is empty or
+    names a language counts, while text-like or diagram fences (text, mermaid, markdown) do not.
+    """
+    open_fence = ""
+    for line in (text or "").splitlines():
+        match = _FENCE_RE.match(line)
+        if not match:
+            continue
+        fence, info = match.group(1), match.group(2).strip()
+        if open_fence:
+            if fence[0] == open_fence[0] and len(fence) >= len(open_fence) and not info:
+                open_fence = ""
+            continue
+        open_fence = fence
+        if info.split(" ")[0].lower() not in _NON_PROCEDURE_FENCES:
+            return True
+    return False
+
+
+def strip_unverified_notice(text: str) -> str:
+    """Remove the unverified notice from an article without a procedure (spec-048).
+
+    The model sometimes copies the spec-044 notice into conceptual articles. The notice only
+    applies to procedures, so it is removed here together with a 確認方法 heading that held
+    nothing but the notice, or an inline 確認方法： label in front of it.
+    """
+    if UNVERIFIED_NOTICE not in text:
+        return text
+    notice = re.escape(UNVERIFIED_NOTICE)
+    text = re.sub(rf"^#{{2,3}}[^\n]*確認方法[^\n]*\n\s*{notice}[ \t]*\n?", "", text, flags=re.MULTILINE)
+    text = re.sub(rf"\s*確認方法[：:]\s*{notice}", "", text)
+    text = re.sub(rf"^[ \t]*{notice}[ \t]*\n?", "", text, flags=re.MULTILINE)
+    text = text.replace(UNVERIFIED_NOTICE, "")
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
 def ensure_unverified_notice(text: str) -> str:
     """Guarantee the unverified-verification notice when the author gave no method (spec-044).
 
@@ -357,6 +411,7 @@ def _brief_block(brief: dict | None) -> str:
     if not brief:
         return ""
     labels = {
+        "key_message": "一番伝えたいこと",
         "content_type": "記事タイプ",
         "target_readers": "想定読者",
         "purpose": "目的",

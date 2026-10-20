@@ -108,7 +108,9 @@ def check_suggestions_cannot_fill_practice_fields() -> None:
 def check_outline_prompt_no_fill_instruction() -> None:
     prompt = outline_support_prompt({"topic": "X"})
     assert "ブリーフに無ければ見出しとして補う" not in prompt, "old fill instruction must be gone"
-    assert "「確認方法」の見出し" in prompt, "outline must require a verification heading"
+    assert "確認方法の見出しは、ブリーフに確認方法がある場合か" in prompt, (
+        "outline must keep a verification heading for procedural briefs (spec-048 made it conditional)"
+    )
     assert "創作しない" in prompt, "outline must forbid inventing versions or results"
     assert "## 確認方法" in outline_from_brief({"topic": "X"}), "static outline needs the heading"
     assert "## 確認方法" not in outline_from_brief({"topic": "X"}, with_verification=False), (
@@ -149,9 +151,13 @@ def check_guard_reaches_only_generate_new() -> None:
     )
     agent._generate_workflow_article(workflow="generate_new", **common)
     assert recorder.kwargs["practice_guard"] is True, "generate_new must enable the guard"
-    assert "## 確認方法" in recorder.kwargs["outline"], "generate_new static outline has the heading"
+    assert recorder.kwargs["concise"] is True, "generate_new must enable concise mode (spec-048)"
+    assert "## 確認方法" not in recorder.kwargs["outline"], (
+        "generate_new concise static outline omits the heading without a method (spec-048)"
+    )
     agent._generate_workflow_article(workflow="improve_existing", **common)
     assert recorder.kwargs["practice_guard"] is False, "improve_existing must not enable the guard"
+    assert recorder.kwargs["concise"] is False, "improve_existing must not enable concise mode"
     assert "## 確認方法" not in recorder.kwargs["outline"], "improve_existing outline unchanged"
 
 

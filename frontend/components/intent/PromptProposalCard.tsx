@@ -39,6 +39,9 @@ export function PromptProposalCard({
 
       <div className="mt-2.5 space-y-1.5 text-ink-muted">
         <Row label="トピック" value={payload.topic} />
+        {payload.article_brief?.key_message && (
+          <Row label="伝えたいこと" value={payload.article_brief.key_message} />
+        )}
         {payload.article_brief?.content_type && (
           <Row label="記事タイプ" value={payload.article_brief.content_type} />
         )}

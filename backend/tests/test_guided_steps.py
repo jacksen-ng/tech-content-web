@@ -137,21 +137,21 @@ def check_outline_support_fallback_on_quota_error() -> None:
         brief=brief,
     )
     assert suggestions == support_suggestions(brief), "suggestions should fall back to static"
-    assert outline == outline_from_brief(brief), "outline should fall back to static"
+    assert outline == outline_from_brief(brief, concise=True), "outline should fall back to static"
 
 
 def check_parse_outline_support_bad_json() -> None:
     brief = {"topic": "X"}
     suggestions, outline = parse_outline_support("not valid json", brief)
     assert suggestions == support_suggestions(brief), "bad JSON -> static suggestions"
-    assert outline == outline_from_brief(brief), "bad JSON -> static outline"
+    assert outline == outline_from_brief(brief, concise=True), "bad JSON -> static outline"
 
 
 def check_parse_outline_support_missing_keys() -> None:
     brief = {"topic": "X"}
     suggestions, outline = parse_outline_support(json.dumps({"suggestions": ""}), brief)
     assert suggestions == support_suggestions(brief), "empty suggestions -> static"
-    assert outline == outline_from_brief(brief), "missing outline -> static"
+    assert outline == outline_from_brief(brief, concise=True), "missing outline -> static"
 
 
 def check_analysis_reraises_provider_switch() -> None:
@@ -192,7 +192,7 @@ def check_outline_support_drops_forbidden_score() -> None:
     brief = {"topic": "X"}
     suggestions, outline = _agent()._suggest_outline_and_support(provider=_ScoreProvider(), brief=brief)
     assert suggestions == support_suggestions(brief), "forbidden score in suggestions -> static"
-    assert outline == outline_from_brief(brief), "forbidden score -> static outline"
+    assert outline == outline_from_brief(brief, concise=True), "forbidden score -> static outline"
 
 
 def check_parse_outline_support_non_heading_falls_back() -> None:
@@ -201,7 +201,7 @@ def check_parse_outline_support_non_heading_falls_back() -> None:
         json.dumps({"suggestions": "良い助言", "outline": "見出しの無い散文です"}), brief
     )
     assert suggestions == "良い助言", "valid suggestions preserved"
-    assert outline == outline_from_brief(brief), "outline without '#' must fall back to static structure (finding [4])"
+    assert outline == outline_from_brief(brief, concise=True), "outline without '#' must fall back to static structure (finding [4])"
 
 
 _CHECKS = [

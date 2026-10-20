@@ -372,12 +372,13 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 
 ## L-040 — A new prompt rule must be checked against existing higher-precedence rules
 - status: active
-- hits: 1
-- dates: 2026-10-02
+- hits: 2
+- dates: 2026-10-02, 2026-10-20
 - surface: tcw-backend (prompt composition: system vs user prompt blocks)
 - symptom: spec 044 told the model in the user prompt to state the author's environment verbatim, but the system prompt's evidence block already forbade any version number absent from the grounded evidence. The model obeyed the system rule and rewrote "macOS 15.4 / Node.js 24.1" as 「macOSの指定環境」.
 - root cause: the new rule was written without grepping the composed prompt for existing rules on the same subject; the older system-prompt rule silently won.
 - rule: before adding a prompt rule, grep every block that composes the final system and user prompts for rules on the same subject (versions, numbers, claims, tone). If they conflict, state the exception explicitly at the same or higher precedence (system prompt) and verify with a live generation that exercises the conflict. Cross-project: applies to any layered prompt.
+- hit 2 (spec 048, 2026-10-20): the new concise rule made 確認方法 conditional, but a sibling sentence in the same `PRACTICE_INFO_RULES` block still said 「ブリーフに確認方法が無い場合は、その節に…未確認です。と書き」 unconditionally; the model wrote the notice into 2 of 6 conceptual articles. Grep the edited block itself for sentences on the same subject, not only the other blocks.
 
 ## L-041 — A new invariant on a field must hold on every path that copies or merges that field
 - status: active
@@ -396,3 +397,22 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: spec 045's live probe ran `docker compose run -v <scratchpad>/probe_models.py:/app/probe_models.py` on the backend service, whose compose file already mounts `./backend:/app`. Docker created a 0-byte `backend/probe_models.py` mount point in the repo; `/code-review` flagged it as an untracked file that `git add -A` would commit and Vercel would deploy.
 - root cause: the nested file mount's target lay inside an existing host bind mount, so Docker materialized the mount point on the host source tree. The plan said "scratchpad only" without checking the service's existing mounts.
 - rule: before adding `-v` to a compose service, read its `volumes:`; mount ad-hoc scripts at a path outside every host bind mount (e.g. `/probe/x.py`) and run them with `PYTHONPATH=/app`, or pipe the script on stdin (`python -`). Run `git status --porcelain` after any container check and stage commits by explicit path. Cross-project: applies to any Docker workflow with a source-tree bind mount.
+
+## L-043 — Commands handed to the user must survive terminal copy-paste wrapping
+- status: active
+- hits: 1
+- dates: 2026-10-15
+- surface: harness Phase 5/8 user-run steps (L-038 scripts and one-off commands)
+- symptom: spec 045 gave the user two long one-line commands (a scratchpad script path, then `vercel redeploy ... --cwd <path>`). Both wrapped when copied from the terminal: the first started a bare interactive `bash`, the second ran `--cwd` without a value and then tried to execute the path. Each cost a round trip; nothing was changed by the failed attempts.
+- root cause: the instructions assumed a long line pastes as one line; terminal rendering inserts hard line breaks into copied text.
+- rule: keep every command handed to the user under ~80 characters. Split it into `cd <dir>` plus a short command, rely on the linked project instead of long flags, or place the script at a short path. State what the success line looks like so a silent mis-paste is noticed. Cross-project: applies to any command the user copies from terminal output.
+
+## L-044 — Budget LLM output length by structure, not by character count
+- status: active
+- hits: 2
+- dates: 2026-10-20, 2026-10-20 (Phase 7)
+- surface: tcw-backend (generation prompts / any length-bounded LLM output)
+- symptom: spec 048 asked GPT-6 Luna for 「600 字前後、700 字を超えない」 Japanese articles; live runs ranged 592-808 visible characters, and lowering the target to 500-600 still gave 636-730. A conceptual article also drew its flow as a ```text block, which the "code fence = procedure" heuristic misread and answered with the unverified notice.
+- root cause: models do not count Japanese characters reliably, so a numeric limit is only a loose aim; and the procedure check keyed on syntax (any fence) instead of meaning (a command or code language).
+- rule: express a length limit as a structural budget the model can follow (sentences per section, number of sections, list items), keep the character figure only as a target, and verify against the limit on several live samples. When code classifies model output, key on the semantic marker (fence info string, language) rather than raw syntax, and test the diagram/text case. Cross-project: applies to any LLM output with a length or format budget.
+- hit 2 (spec 048 Phase 7): the fixed `has_procedure_block` still matched only column-0 backtick fences, so indented list-item fences and `~~~` fences were missed and a procedural article could lose its notice. Parse the full syntax family (indented, tilde, paired open/close) before classifying.

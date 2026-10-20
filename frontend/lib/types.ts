@@ -71,6 +71,7 @@ export const PRACTICE_KEYS = [
 
 export type ArticleBrief = {
   topic?: string | null
+  key_message?: string | null
   content_type?: string | null
   target_readers?: string | null
   purpose?: string | null
@@ -105,6 +106,7 @@ export type BriefSuggestions = {
   solutions?: string[]
   target_readers?: string[]
   tools_used?: string[]
+  key_messages?: string[]
   article_brief?: ArticleBrief | null
 }
 
