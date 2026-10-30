@@ -2,7 +2,7 @@
 
 - **Spec:** 050-slide-study2-results
 - **Run date:** 2026-10-30
-- **Result:** T1-T5 passed (T5 after one fix cycle); T6 runs after push
+- **Result:** all passed (T5 after one fix cycle)
 
 ## Per criterion
 | Slice / criterion | Method | Result | Evidence |
@@ -12,7 +12,7 @@
 | T3 wording sweep | same script + re-read of slides 1, 4, 9, 15 | PASS | no 同等 / 優れ / 上回 / p = / 今後 / 計画 in new slides, no emoji codepoints in the page; slides 9 and 15 make no claim the results contradict |
 | T4 build and lint | `npx eslint app/slide/page.tsx` and `npm run build` in `node:24-slim` with `tcw-auth042-node-modules` on a scratch copy | PASS | slide file lint clean; build compiled, `/slide` static. Full `npm run lint` reports 8 errors / 2 warnings, all in untouched files (workspace page, OnboardingModal, GenerationTimeline, OutputEditor, ModelSelector, useUserProfile, critique) - pre-existing, not introduced here |
 | T5 render | headless Chrome via CDP (`render_slides.mjs`) against `next start` in a container, 1280 x 800, ArrowRight x 14 | PASS (2nd run) | label reaches `15 / 15`; no horizontal page overflow on any slide; slides 12-15 card heights 560 / 564 / 560 / 560 px, in line with existing slides (560; slide 6 is 580). First run: slides 13 / 14 were 596 / 628 px and clipped the card top -> fixed (deviation log) |
-| T6 production | curl after push | pending | - |
+| T6 production | curl after push of b9464cf | PASS | new title in `/slide` HTML about 50 s after push; slide 13 copy found in the production JS chunk; `/slide`, `/`, `/research`, `/library`, `/r/7.html` all 200 |
 
 ## Gate (Phase 7)
 - `/code-review low` ran on the diff: no findings.
