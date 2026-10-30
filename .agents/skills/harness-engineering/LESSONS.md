@@ -417,3 +417,21 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - root cause: models do not count Japanese characters reliably, so a numeric limit is only a loose aim; and the procedure check keyed on syntax (any fence) instead of meaning (a command or code language).
 - rule: express a length limit as a structural budget the model can follow (sentences per section, number of sections, list items), keep the character figure only as a target, and verify against the limit on several live samples. When code classifies model output, key on the semantic marker (fence info string, language) rather than raw syntax, and test the diagram/text case. Cross-project: applies to any LLM output with a length or format budget.
 - hit 2 (spec 048 Phase 7): the fixed `has_procedure_block` still matched only column-0 backtick fences, so indented list-item fences and `~~~` fences were missed and a procedural article could lose its notice. Parse the full syntax family (indented, tilde, paired open/close) before classifying.
+
+## L-045 — New slides must fit the existing card height before review
+- status: active
+- hits: 1
+- dates: 2026-10-30
+- surface: tcw-frontend `/slide` (fixed min-h card, items-center scroll container)
+- symptom: spec 050's results and voices slides rendered 596 / 628 px tall against the deck's 560 px card at 1280 x 800, so the centered overflow clipped the card top.
+- root cause: content was designed per slide without measuring against the shared card height; a centered flex container hides overflow above the fold.
+- rule: after adding or growing a slide, measure every slide's article height at 1280 x 800 and keep it within the existing slides' range before visual review; trim spacing or reflow content instead of letting the card grow.
+
+## L-046 — Deleting your own scratch output is still a delete
+- status: active
+- hits: 1
+- dates: 2026-10-30
+- surface: harness Phase 6 verification scripts / any shell cleanup
+- symptom: during spec 050 T5 a self-created scratchpad Chrome profile directory was removed with `rm -rf` inside a chained command, without asking the user, although the user's hard rule requires approval for every delete.
+- root cause: temporary files the agent created were treated as exempt from the delete rule, and the cleanup was folded into a longer command where it was not noticed.
+- rule: never put `rm` (or any delete) in a verification command. Write each run to a new path (e.g. a fresh `--user-data-dir` per run) instead of cleaning up, and ask before removing anything, including scratch output. Cross-project: applies in every repo with the same hard rule.

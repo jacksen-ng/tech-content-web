@@ -1,9 +1,9 @@
 'use client'
 
-import { ArrowLeft, ArrowRight, BarChart3, BookOpenText, CircleHelp, Layers3, ListTree, Presentation, Route, Target, Workflow } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BarChart3, BookOpenText, CircleHelp, Layers3, ListTree, MessageSquareText, Presentation, Route, Target, Users, Workflow } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
-type SlideKind = 'title' | 'bullets' | 'analysis' | 'decomposition' | 'breakdown' | 'unexplained' | 'system' | 'workflow' | 'closing'
+type SlideKind = 'title' | 'bullets' | 'analysis' | 'decomposition' | 'breakdown' | 'unexplained' | 'system' | 'workflow' | 'experiment' | 'evaluation' | 'voices' | 'closing'
 
 type Slide = {
   eyebrow: string
@@ -17,9 +17,9 @@ type Slide = {
 const slides: Slide[] = [
   {
     eyebrow: '研究テーマ',
-    title: 'AIコーディング領域における技術記事のエンゲージメント要因分析と執筆支援システム',
-    subtitle: 'Qiita記事の分析から、生成AIによる執筆支援へ',
-    body: 'AIコーディング・Vibe Codingに関する技術記事を対象に、コミュニティ反応に影響する要因を分析し、その知見を執筆支援システムへ接続する。',
+    title: 'AIコーディング記事のコミュニティ反応分析と執筆支援',
+    subtitle: 'Qiita記事の分析から、生成AIによる執筆支援と読者評価へ',
+    body: 'AIコーディング・Vibe Codingに関する技術記事を対象に、コミュニティ反応に影響する要因を分析し、その知見を執筆支援システムへ接続する。さらに、システムで書いた記事を読者に評価してもらい、効果を確かめる。',
     kind: 'title',
   },
   {
@@ -49,6 +49,7 @@ const slides: Slide[] = [
       'Qiitaに投稿されたAIコーディング・Vibe Coding関連の記事を対象にする。',
       '外的要因と記事内容特徴が「いいね数」に与える影響を検討する。',
       '得られた知見を、生成AIを活用した技術記事執筆支援システムへ接続する。',
+      '執筆支援システムで書いた記事と、一般的な生成AIで書いた記事を、読者による評価で比較する。',
     ],
     kind: 'bullets',
   },
@@ -98,6 +99,24 @@ const slides: Slide[] = [
     title: 'アイデアからMarkdown下書きまでを段階的に支援する',
     subtitle: 'ユーザーは自由入力だけに頼らず、ブリーフ候補、構成案、編集の流れで記事化を進める。',
     kind: 'workflow',
+  },
+  {
+    eyebrow: '評価実験',
+    title: '支援システムの記事と、生成AIに一文で依頼した記事を読み比べる',
+    subtitle: '読者30人が、3つのテーマについて1本ずつ読み、両方の書き方の記事を必ず読む。',
+    kind: 'experiment',
+  },
+  {
+    eyebrow: '評価実験の結果',
+    title: '読者の評価に、はっきりした差は見られなかった',
+    subtitle: '30人の平均。どの指標も差は小さく、統計的に意味のある差はない。',
+    kind: 'evaluation',
+  },
+  {
+    eyebrow: '読者の声',
+    title: '本システムは「見やすさ」、生成AIは「短さ」が評価された',
+    subtitle: '自由記述の主な感想（要約）',
+    kind: 'voices',
   },
   {
     eyebrow: '研究の意義',
@@ -208,6 +227,56 @@ const workflowSteps = [
   { label: '構成案', detail: '見出しと流れを確認' },
   { label: 'Markdown下書き', detail: '記事本文を生成' },
   { label: '編集・再生成', detail: '著者の声に合わせて調整' },
+]
+
+const methodColors = {
+  system: '#2563EB',
+  gpt: '#0F766E',
+}
+
+const experimentConditions = [
+  {
+    label: '本システム',
+    color: methodColors.system,
+    detail: 'タイトルを入力し、構成案と見出しを含む約600字の記事を生成',
+    model: 'モデル：GPT-6 Luna',
+  },
+  {
+    label: '一般的な生成AI',
+    color: methodColors.gpt,
+    detail: '「〜というテーマで、700字以内の記事を書いてください」と一文で依頼',
+    model: 'モデル：GPT-6 Luna（同じモデル）',
+  },
+]
+
+const experimentFacts = [
+  { label: 'テーマ', detail: '考え方を扱う3テーマ（コードなし）' },
+  { label: '読者', detail: '30人（2つのフォームに15人ずつ）' },
+  { label: '評価', detail: '分かりやすさ・自分でも試せるか・良い記事か（5段階）、理解度テスト、一番良かった記事' },
+]
+
+const evaluationMetrics = [
+  { label: '分かりやすさ', scale: '5段階', max: 5, system: 3.44, gpt: 3.44 },
+  { label: '自分でも試せる', scale: '5段階', max: 5, system: 3.33, gpt: 3.24 },
+  { label: '良い記事', scale: '5段階', max: 5, system: 3.49, gpt: 3.36 },
+  { label: '理解度テスト', scale: '2問中の正答数', max: 2, system: 1.51, gpt: 1.6 },
+]
+
+const bestArticle = { system: 13, total: 30, expected: 15 }
+
+const readerVoices = [
+  {
+    label: '本システム',
+    color: methodColors.system,
+    good: ['見出しや箇条書きで見やすい', '要点ごとに分かれている'],
+    concern: ['少し長い', '具体例が少ない'],
+  },
+  {
+    label: '一般的な生成AI',
+    color: methodColors.gpt,
+    good: ['短くて端的', '最後まで読みやすい'],
+    concern: ['見出しがなく、文字が続いて読みにくい'],
+  },
 ]
 
 export default function SlidePage() {
@@ -491,6 +560,120 @@ function SlideContent({ slide }: { slide: Slide }) {
     )
   }
 
+  if (slide.kind === 'experiment') {
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 gap-4">
+          {experimentConditions.map((condition) => (
+            <section
+              key={condition.label}
+              className="rounded-lg border border-ink-border bg-ink-surface p-6"
+              style={{ borderLeft: `4px solid ${condition.color}` }}
+            >
+              <h3 className="text-lg font-semibold" style={{ color: condition.color }}>{condition.label}</h3>
+              <p className="mt-3 text-base leading-relaxed text-ink-text">{condition.detail}</p>
+              <p className="mt-3 text-sm text-ink-muted">{condition.model}</p>
+            </section>
+          ))}
+        </div>
+        <div className="grid grid-cols-3 gap-4">
+          {experimentFacts.map((fact) => (
+            <div key={fact.label} className="border-l-2 border-accent/30 pl-4">
+              <p className="text-sm font-semibold text-accent">{fact.label}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-text">{fact.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (slide.kind === 'evaluation') {
+    const bars = [
+      { key: 'system' as const, label: '本システム', color: methodColors.system },
+      { key: 'gpt' as const, label: '一般的な生成AI', color: methodColors.gpt },
+    ]
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center gap-6 text-sm text-ink-text">
+          {bars.map((bar) => (
+            <span key={bar.key} className="inline-flex items-center gap-2">
+              <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: bar.color }} />
+              {bar.label}
+            </span>
+          ))}
+        </div>
+        <div className="space-y-3">
+          {evaluationMetrics.map((metric) => (
+            <div key={metric.label} className="grid grid-cols-[180px_1fr] items-center gap-4">
+              <div>
+                <p className="text-base font-semibold text-ink-text">{metric.label}</p>
+                <p className="text-xs text-ink-muted">{metric.scale}</p>
+              </div>
+              <div className="space-y-1">
+                {bars.map((bar) => (
+                  <div key={bar.key} className="flex items-center gap-3">
+                    <div className="h-3.5 flex-1 overflow-hidden rounded-full bg-ink-surface">
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${(metric[bar.key] / metric.max) * 100}%`, backgroundColor: bar.color }}
+                      />
+                    </div>
+                    <span className="w-10 shrink-0 text-right text-sm font-semibold text-ink-text">
+                      {metric[bar.key].toFixed(1)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-lg border border-accent/20 bg-accent-soft px-4 py-2.5 text-base leading-relaxed text-ink-text">
+          一番良かった記事に本システムを選んだ人：{bestArticle.system}人 / {bestArticle.total}人（ランダムに選んだ場合の期待値は{bestArticle.expected}人）
+        </div>
+      </div>
+    )
+  }
+
+  if (slide.kind === 'voices') {
+    return (
+      <div className="space-y-5">
+        <div className="grid grid-cols-2 gap-4">
+          {readerVoices.map((voice) => (
+            <section
+              key={voice.label}
+              className="rounded-lg border border-ink-border bg-ink-surface p-5"
+              style={{ borderLeft: `4px solid ${voice.color}` }}
+            >
+              <h3 className="text-lg font-semibold" style={{ color: voice.color }}>{voice.label}</h3>
+              <div className="mt-3 grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-ink-text">良かった点</p>
+                  <ul className="mt-2 space-y-1.5 text-base leading-relaxed text-ink-text">
+                    {voice.good.map((item) => (
+                      <li key={item} className="border-l-2 border-accent/30 pl-3">{item}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-ink-text">気になった点</p>
+                  <ul className="mt-2 space-y-1.5 text-base leading-relaxed text-ink-muted">
+                    {voice.concern.map((item) => (
+                      <li key={item} className="border-l-2 border-ink-border pl-3">{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+          ))}
+        </div>
+        <div className="rounded-lg border border-accent/20 bg-accent-soft px-4 py-3 text-base leading-relaxed text-ink-text">
+          同じモデルにタイトル以外の情報を与えずに書いたため、内容はほぼ同じになった。見出しによる読みやすさと、長さの負担が打ち消し合ったと考えられる。
+        </div>
+      </div>
+    )
+  }
+
   if (slide.kind === 'system') {
     return (
       <div className="grid grid-cols-[1.1fr_0.9fr] gap-6">
@@ -554,6 +737,9 @@ function SlideIcon({ kind }: { kind: SlideKind }) {
     unexplained: CircleHelp,
     system: Target,
     workflow: Workflow,
+    experiment: Users,
+    evaluation: BarChart3,
+    voices: MessageSquareText,
     closing: Presentation,
   }[kind]
 
