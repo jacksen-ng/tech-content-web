@@ -1,6 +1,6 @@
 # Requirement — Study 3 template comparison (three templates, two topics)
 
-- **Status:** approved (2026-11-12)
+- **Status:** implemented (2026-11-12, 86d79f7)
 - **Spec:** 052-study3-template-comparison
 
 ## Problem / why now

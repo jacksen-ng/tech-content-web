@@ -12,4 +12,4 @@ T7 fails, or a reader reports a broken page.
    re-running the previous script (`output/study3/build_form.gs`).
 
 ## Verified
-- [ ] procedure actually executed or rehearsed at least once
+- [ ] procedure actually executed or rehearsed at least once (not needed: no failure; revert range is the single commit 86d79f7)

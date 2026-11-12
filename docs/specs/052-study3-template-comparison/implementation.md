@@ -1,6 +1,6 @@
 # Implementation — Study 3 template comparison
 
-- **Status:** approved (2026-11-12)
+- **Status:** implemented (2026-11-12, 86d79f7)
 - **Spec:** 052-study3-template-comparison
 - **Branch:** none; commit to `main` as in specs 046-051, only with the user's approval for this task.
 - **Domain skills:** tcw-backend (read-only generation), tcw-frontend (static files).

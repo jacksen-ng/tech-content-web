@@ -444,3 +444,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: spec 051's fidelity check failed pages 13 and 14 by 3 and 9 characters although the pages were correct; the spec 049 checker had only seen articles without code and counted fence info strings while stripping `#` comments inside code as headings.
 - root cause: a checker proven on one content shape (prose only) was reused on a new shape (fenced code) without a case for that shape.
 - rule: before reusing a checker, list the content shapes the new input adds (code fences, tables, links) and confirm the checker handles each; when a check fails by a small count, locate the exact differing characters before touching the content.
+
+## L-048 — Under the no-Docker rule, check that the host can run a check before planning it
+- status: active
+- hits: 1
+- dates: 2026-11-12
+- surface: harness Phase 2 (testing.md) / Phase 6 on the host
+- symptom: spec 052 planned a host `npm run build`, which failed on `Can't resolve 'better-auth'`; the backend generation script also hit a missing `markdownify`. The up-to-date dependencies exist only in Docker images and volumes.
+- root cause: testing.md methods were carried over from the Docker era without checking the host environment after the user's 2026-11-12 no-Docker rule.
+- rule: before writing a host check into testing.md, probe that its dependencies import or resolve on the host; if they do not, record the check as UNAVAILABLE (never PASS), name the substitute evidence (for example the Vercel deploy), and ask the user whether to install or allow Docker instead of installing silently.
