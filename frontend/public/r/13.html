@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>記事</title>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #ffffff; color: #222222; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; }
+  article { max-width: 680px; margin: 0 auto; padding: 28px 16px 56px; font-size: 16.5px; line-height: 1.8; overflow-wrap: anywhere; }
+  h1 { font-size: 24px; line-height: 1.45; margin: 0 0 24px; }
+  h2 { font-size: 20px; line-height: 1.5; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #dddddd; }
+  h3 { font-size: 17.5px; margin: 28px 0 8px; }
+  p { margin: 0 0 16px; }
+  ul, ol { padding-left: 24px; margin: 0 0 16px; }
+  li { margin: 4px 0; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 14px; background: #f1f1f1; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #f6f6f6; border: 1px solid #e3e3e3; border-radius: 6px; padding: 12px 14px; margin: 0 0 18px; white-space: pre-wrap; word-break: break-all; }
+  pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.65; }
+  blockquote { margin: 0 0 18px; padding: 4px 14px; border-left: 4px solid #cccccc; color: #444444; }
+  table { border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; width: 100%; }
+  th, td { border: 1px solid #dddddd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f6f6f6; }
+  a { color: #0b66c3; }
+</style>
+</head>
+<body>
+<article>
+<h1>Claude Code に Git 操作前の承認ルールを伝える方法</h1>
+<p>プロジェクト固有のルールは、ルートの <code>CLAUDE.md</code> に明記すると Claude Code に伝えられます。この記事では、commit や push の前に承認を求めるルールを書き、新しいセッションで反映を確かめる方法を紹介します。</p>
+<h2>CLAUDE.md にルールを書く</h2>
+<p>プロジェクトのルートに <code>CLAUDE.md</code> を置き、Git 操作を実行する前に承認を取る、と具体的に書きます。たとえば、次のように記載します。</p>
+<pre><code class="language-text"># Git 操作
+Git 操作（commit、push など）を実行する前に、必ず内容を説明してユーザーの承認を得ること。
+承認を得るまでは実行しないこと。
+</code></pre>
+<h2>新しいセッションで動作を確認する</h2>
+<p>新しい Claude Code セッションを開始し、「commit して」と依頼して、実行前に確認を求めるかを見ます。Claude Code 2.1.319（macOS）で、Next.js と FastAPI の個人リポジトリを使って試したところ、commit や push の前に承認を求め、承認するまで実行しませんでした。</p>
+<h2>使うときの注意</h2>
+<p><code>CLAUDE.md</code> が長くなりすぎると、個々のルールが守られにくくなるため、重要な内容に絞りましょう。また、Codex など他のツールは <code>CLAUDE.md</code> ではなく <code>AGENTS.md</code> を使います。</p>
+<p>ルールを書くだけで終わらせず、新しいセッションで実際の動作を確かめることが大切です。</p>
+</article>
+</body>
+</html>
