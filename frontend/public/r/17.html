@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>記事</title>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #ffffff; color: #222222; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; }
+  article { max-width: 680px; margin: 0 auto; padding: 28px 16px 56px; font-size: 16.5px; line-height: 1.8; overflow-wrap: anywhere; }
+  h1 { font-size: 24px; line-height: 1.45; margin: 0 0 24px; }
+  h2 { font-size: 20px; line-height: 1.5; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #dddddd; }
+  h3 { font-size: 17.5px; margin: 28px 0 8px; }
+  p { margin: 0 0 16px; }
+  ul, ol { padding-left: 24px; margin: 0 0 16px; }
+  li { margin: 4px 0; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 14px; background: #f1f1f1; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #f6f6f6; border: 1px solid #e3e3e3; border-radius: 6px; padding: 12px 14px; margin: 0 0 18px; white-space: pre-wrap; word-break: break-all; }
+  pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.65; }
+  blockquote { margin: 0 0 18px; padding: 4px 14px; border-left: 4px solid #cccccc; color: #444444; }
+  table { border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; width: 100%; }
+  th, td { border: 1px solid #dddddd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f6f6f6; }
+  a { color: #0b66c3; }
+</style>
+</head>
+<body>
+<article>
+<h1>プロンプトだけで地図アプリが作れる？Google AI Studioの新機能をやさしく解説</h1>
+<p>「行きたい場所を地図に表示するアプリを作ってみたい。でも、地図の設定やコードは難しそう」——そんな人が試作を始める選択肢として、Google AI StudioとGoogle Mapsの連携があります。</p>
+<p>プロンプトからアプリの画面や基本的な動きを作り始められる一方で、地図データの表示や場所検索が実際に使える状態になるとは限りません。この記事では、まず小さな要件から試作し、生成された部分と追加の連携・確認が必要な部分を切り分ける考え方を紹介します。</p>
+<h2>背景と読者の前提</h2>
+<p>Google AI Studioでは、プロンプトを起点にアプリを作る方法が案内されています。Googleは、AI StudioでGoogle Mapsを使ってアプリを作る手順や、Google Maps PlatformのAI関連ツールを紹介しています。</p>
+<ul>
+<li><a href="https://developers.googleblog.com/from-prompt-to-app-build-with-google-maps-in-ai-studio/">From prompt to app: Build with Google Maps in AI Studio</a></li>
+<li><a href="https://developers.google.com/maps/ai/ai-studio?hl=ja">AI Studio の Google Maps Platform</a></li>
+</ul>
+<p>これらの資料は、Google AI Studioから地図を使ったアプリ作りを始められることを示しています。ただし、利用できる機能や公開状況は変わる可能性があります。<strong>この記事の参照情報だけでは公開状況を確定できないため、公開状況は要確認です。</strong></p>
+<p>ここでいう「プロンプトだけで作る」は、アプリの試作品を会話形式で組み立てることを指します。地図データや外部サービスとの連携が不要になる、という意味ではありません。生成された画面と、実際に地図を表示・検索する仕組みは分けて考えましょう。</p>
+<h2>プロンプトだけでどこまでできる？</h2>
+<p>プロンプトは、作りたいものの要件をAIに伝えるための指示です。たとえば、画面の構成、表示したい情報、操作したときの振る舞いを文章で説明できます。</p>
+<p>地図アプリの場合、最初に次のような要件を整理すると、試作の範囲をつかみやすくなります。</p>
+<ul>
+<li>どんな人が使うアプリか</li>
+<li>何を地図上で見せたいか</li>
+<li>場所をどのように選ぶか</li>
+<li>場所の詳細として何を表示するか</li>
+<li>検索や絞り込みが必要か</li>
+</ul>
+<p>画面の見た目や、入力欄・ボタンなどの配置は、プロンプトから試作を始めやすい部分です。一方、実際の地図表示や場所検索では、地図データやサービスとの連携が関わることがあります。<strong>画面が生成されたことと、地図機能が実データを使って動くことは別の確認事項</strong>です。</p>
+<h2>まずは小さな要件に分ける</h2>
+<p>最初から「地図アプリを全部作って」と頼むと、どの機能ができていて、どこが未完成なのか分かりにくくなります。まずは、画面と基本機能を小さく区切りましょう。</p>
+<p>たとえば「近くのカフェを探すアプリ」を試作するなら、最初の段階では次のように整理できます。</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>最初に決めること</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>目的</td>
+<td>カフェを探す</td>
+</tr>
+<tr>
+<td>画面</td>
+<td>地図、検索欄、場所の詳細</td>
+</tr>
+<tr>
+<td>入力</td>
+<td>検索キーワード</td>
+</tr>
+<tr>
+<td>操作</td>
+<td>場所を選ぶと詳細を表示</td>
+</tr>
+<tr>
+<td>未確認事項</td>
+<td>実際の地図表示、場所検索、データ連携</td>
+</tr>
+</tbody></table>
+<p>この段階で、最後の「未確認事項」を残しておくのがポイントです。プロンプトで作った画面にデモ用の表示が含まれていても、それが実際の場所データを取得しているとは限りません。</p>
+<h2>Google AI Studioで試作する流れ</h2>
+<p>画面や操作の案を作り、生成結果を見ながら指示を具体化するのが基本の進め方です。操作画面の名称や順序は、利用時点のGoogle AI Studio上の案内を確認してください。</p>
+<h3>1. 作りたいアプリを短く説明する</h3>
+<p>まず、アプリの目的と必要な画面を簡潔に伝えます。最初の指示では機能を詰め込みすぎず、地図アプリの骨格に絞ります。</p>
+<pre><code class="language-text">近くのカフェを探すアプリの試作品を作ってください。
+画面には地図、検索欄、場所の詳細を表示する領域を用意してください。
+場所を選ぶと、店名と説明が分かる画面にしてください。
+まずは画面と基本的な操作の構成を作り、
+実際の地図表示や場所検索が未接続の場合は、その部分を分かるように示してください。
+</code></pre>
+<p>この指示は、試作の出発点として使う例です。実際の地図サービスとの接続を保証するものではありません。</p>
+<h3>2. 生成された画面と操作を確認する</h3>
+<p>生成結果を見て、指定した画面や操作が反映されているかを確認します。想定と違う場合は、「地図の領域を画面の上部に置く」「検索欄は地図の下に置く」のように、変更点を一つずつ具体的に伝えます。</p>
+<p>一度に多くの変更を求めるより、次の順で確認すると問題を切り分けやすくなります。</p>
+<ol>
+<li>必要な画面要素があるか</li>
+<li>ボタンや入力欄が意図した役割になっているか</li>
+<li>場所を選んだ後の表示が分かりやすいか</li>
+<li>地図や検索が実データと連携しているか</li>
+</ol>
+<h3>3. 地図表示や検索の連携範囲を確認する</h3>
+<p>地図の領域が見えていても、地図データを取得できているとは限りません。場所検索の入力欄があっても、実際の場所を検索しているとは限りません。</p>
+<p>生成結果について、少なくとも次の点を分けて確認する必要があります。</p>
+<ul>
+<li><strong>画面の試作:</strong> 地図を置く領域や検索欄、詳細表示が作られているか</li>
+<li><strong>地図機能:</strong> 実際の地図データが表示されるか</li>
+<li><strong>検索機能:</strong> 入力に応じて場所の候補が得られるか</li>
+<li><strong>設定:</strong> 外部サービスとの連携に必要な設定が残っていないか</li>
+</ul>
+<p>必要な設定や接続方法は、生成結果とGoogleの公式資料で確認してください。この記事の参照情報だけでは、個別の設定手順や、すべての利用環境で必要になる項目までは特定できません。</p>
+<h2>生成画面と実際の地図機能を分けて考える</h2>
+<p>画面の試作から実用化までの関係を、簡略化すると次のようになります。</p>
+<pre><code class="language-text">プロンプト
+   ↓
+アプリ画面の試作
+   ↓
+画面・基本操作を具体化
+   ↓
+地図表示や場所検索の連携を確認
+   ↓
+必要な設定を行い、実際の動作を確認
+</code></pre>
+<p>この図は、作業を切り分けるための概念図です。実際の操作画面や生成されたアプリのスクリーンショットではありません。</p>
+<p>記事に画面のスクリーンショットを載せる場合は、次の順で並べると、読者が試作の流れを追いやすくなります。</p>
+<ol>
+<li>Google AI Studioの操作画面</li>
+<li>入力したプロンプト</li>
+<li>生成されたアプリ画面</li>
+<li>地図機能が連携済みか、未接続かを示す補足</li>
+</ol>
+<p>未接続の部分を実際に動いているように見せないことも大切です。画面の見た目と、地図データを使った動作を区別して示しましょう。</p>
+<h2>確認方法</h2>
+<p>この手順の確認方法は著者が未確認です。</p>
+<h2>まとめ</h2>
+<p>Google AI Studioでは、プロンプトから地図アプリの試作を始められます。画面や基本操作を小さな要件に分け、生成結果を見ながら指示を具体化すれば、作りたいアプリの形をつかみやすくなります。</p>
+<p>ただし、地図の画面ができたことと、地図データの表示や場所検索が実際に動くことは別です。まず試作品を作り、その後に地図機能や外部サービスとの連携、必要な設定、動作を確認する——この順で進めることが、プロンプトから実用化へ近づくための基本です。</p>
+</article>
+</body>
+</html>

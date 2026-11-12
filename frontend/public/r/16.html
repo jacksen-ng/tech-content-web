@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>記事</title>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #ffffff; color: #222222; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; }
+  article { max-width: 680px; margin: 0 auto; padding: 28px 16px 56px; font-size: 16.5px; line-height: 1.8; overflow-wrap: anywhere; }
+  h1 { font-size: 24px; line-height: 1.45; margin: 0 0 24px; }
+  h2 { font-size: 20px; line-height: 1.5; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #dddddd; }
+  h3 { font-size: 17.5px; margin: 28px 0 8px; }
+  p { margin: 0 0 16px; }
+  ul, ol { padding-left: 24px; margin: 0 0 16px; }
+  li { margin: 4px 0; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 14px; background: #f1f1f1; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #f6f6f6; border: 1px solid #e3e3e3; border-radius: 6px; padding: 12px 14px; margin: 0 0 18px; white-space: pre-wrap; word-break: break-all; }
+  pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.65; }
+  blockquote { margin: 0 0 18px; padding: 4px 14px; border-left: 4px solid #cccccc; color: #444444; }
+  table { border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; width: 100%; }
+  th, td { border: 1px solid #dddddd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f6f6f6; }
+  a { color: #0b66c3; }
+</style>
+</head>
+<body>
+<article>
+<h1>プロンプトだけで地図アプリが作れる？Google AI Studioの新機能をやさしく解説</h1>
+<h2>まずは要件を小さくして試作する</h2>
+<p>最初は画面と基本機能を絞って指示するのがコツです。たとえば「地図アプリの画面を作り、場所を入力する検索欄と検索ボタンを置く」と伝え、生成された画面を見てから、必要な要素を追加で指示します。画面、入力したプロンプト、生成結果を順に見比べると、次に直す点を整理しやすくなります。</p>
+<h2>画面の生成と地図機能の連携を分ける</h2>
+<p>画面ができても、地図や検索が実際に使えるとは限りません。画面の見た目や基本構成は試作できても、地図表示や場所検索には地図データ、外部サービスとの連携、追加設定が必要になる場合があります。どこまで生成されたかを確認し、見た目の調整と機能の連携を別々の課題として扱いましょう。</p>
+<h2>地図表示・検索の動作を確認する</h2>
+<p>実際に地図が表示されるか、検索した場所が期待どおりに出るかを、生成されたアプリ上で試します。動かない場合は、設定や連携が足りているかを確かめ、画面の問題ならプロンプトを、地図機能の問題なら連携部分を見直します。Google AI StudioのBuildを使った地図アプリ作成の案内は公開されていますが、機能の公開状況は要確認です。</p>
+<p>参考：<a href="https://developers.googleblog.com/from-prompt-to-app-build-with-google-maps-in-ai-studio/">Google AI StudioでGoogle Mapsを使ってアプリを作る</a></p>
+</article>
+</body>
+</html>
