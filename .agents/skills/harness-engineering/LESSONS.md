@@ -435,3 +435,12 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 - symptom: during spec 050 T5 a self-created scratchpad Chrome profile directory was removed with `rm -rf` inside a chained command, without asking the user, although the user's hard rule requires approval for every delete.
 - root cause: temporary files the agent created were treated as exempt from the delete rule, and the cleanup was folded into a longer command where it was not noticed.
 - rule: never put `rm` (or any delete) in a verification command. Write each run to a new path (e.g. a fresh `--user-data-dir` per run) instead of cleaning up, and ask before removing anything, including scratch output. Cross-project: applies in every repo with the same hard rule.
+
+## L-047 — A reused content checker must be re-proven on the new content shape
+- status: active
+- hits: 1
+- dates: 2026-11-12
+- surface: harness Phase 6 / study reader-page checkers (`check_pages.py`)
+- symptom: spec 051's fidelity check failed pages 13 and 14 by 3 and 9 characters although the pages were correct; the spec 049 checker had only seen articles without code and counted fence info strings while stripping `#` comments inside code as headings.
+- root cause: a checker proven on one content shape (prose only) was reused on a new shape (fenced code) without a case for that shape.
+- rule: before reusing a checker, list the content shapes the new input adds (code fences, tables, links) and confirm the checker handles each; when a check fails by a small count, locate the exact differing characters before touching the content.

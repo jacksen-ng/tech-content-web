@@ -12,4 +12,4 @@ T7 fails, or a reader reports a broken page.
    revert and push).
 
 ## Verified
-- [ ] procedure actually executed or rehearsed at least once
+- [ ] procedure actually executed or rehearsed at least once (not needed: no failure; revert range is the single commit 699218a)

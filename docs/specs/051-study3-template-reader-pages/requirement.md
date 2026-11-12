@@ -1,6 +1,6 @@
 # Requirement — Study 3 template reader pages
 
-- **Status:** approved (2026-11-12)
+- **Status:** implemented (2026-11-12, 699218a)
 - **Spec:** 051-study3-template-reader-pages
 
 ## Problem / why now
