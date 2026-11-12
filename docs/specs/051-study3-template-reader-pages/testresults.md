@@ -26,3 +26,19 @@
   review time and are covered by T4/T5.
 - `/security-review` not invoked: static article HTML and docs only, no request, secret, auth or data
   flow. Focused check: the pages contain no script, URL or key (`grep -c "<script" 13-15.html` = 0).
+
+## Round 2 (2026-11-12, less technical topics t4-t6)
+| Criterion | Method | Result | Evidence |
+|---|---|---|---|
+| T1 pipeline fidelity | same script with `gen/spec_v2.json` | PASS | three stages per topic, `gpt-6-luna`, `web_search=true`, no errors; t5 practice fields equal the user-confirmed text; t4/t6 carry none |
+| T2 no fabrication | manual read against brief and sources | PASS with note | t5 uses only the confirmed experiences; t6 makes no version or result claims. Note: t4 under-reports the 2026-11-09 Google post (free, no card, automatic Maps setup) and hedges that map features may need extra setup and that availability needs checking - vague rather than invented; kept as system output |
+| T3 length and shape | char count excluding whitespace/Markdown; `##` count | FAIL (t4, t5, t6 over 700 by the strict bound of 750: t4 778, t6 794 incl. table; t5 714 PASS) | kept as generated. Shape finding: t5 headings read 「1.」「確認方法」「3.」 because the practice rule's 確認方法 section replaced the second point |
+| T4 content fidelity | `render_v2/check_pages.py` | PASS (2nd run) | first run failed 15 by 37 characters: table pipes and separator dashes; checker extended to tables (L-047 hit 2) |
+| T5 method hint and layout | grep; 390 px container | PASS | no システム / GPT / テンプレート; 390/390 on all three; table wraps |
+| T6 build | `npm run build` in `node:24-slim` | PASS | first run printed transient "Error while requesting resource" lines; rerun exit 0 with no errors |
+| T7 production | curl after push of f0c03c2 | PASS | live about 30 s after push; 13 and 15 matched at once, 14 matched on a cache-busted retry (first fetch hit a stale edge copy); `/`, `/research`, `/slide`, `/library` 200; `/r/7.html` 404 |
+| T8 form completeness | script over `form_ja.md` | PASS | every heading of t4/t5/t6 and each URL present |
+
+User decisions: keep all three as generated (1a) and replace 13-15 in place (2a), 2026-11-12.
+System findings for later specs: the Anthropic crawl stops at 2026-10-18 and OpenAI at 2026-07-23;
+the evidence for all three topics includes the same unrelated Anthropic posts.

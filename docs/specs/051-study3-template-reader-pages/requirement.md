@@ -1,6 +1,6 @@
 # Requirement — Study 3 template reader pages
 
-- **Status:** approved, round 2 in progress (round 1 implemented 2026-11-12, 699218a)
+- **Status:** implemented (round 1 699218a, round 2 f0c03c2, 2026-11-12)
 - **Spec:** 051-study3-template-reader-pages
 
 ## Problem / why now
