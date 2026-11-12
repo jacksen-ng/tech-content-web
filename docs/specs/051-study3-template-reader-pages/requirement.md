@@ -1,6 +1,6 @@
 # Requirement — Study 3 template reader pages
 
-- **Status:** implemented (2026-11-12, 699218a)
+- **Status:** approved, round 2 in progress (round 1 implemented 2026-11-12, 699218a)
 - **Spec:** 051-study3-template-reader-pages
 
 ## Problem / why now
@@ -30,6 +30,19 @@ parts readers find useful, not that the template beats no template.
   deletion on 2026-11-12).
 - Deliver the full Japanese Google Form content (intro, per-article questions, options) as
   `output/study3/form_ja.md` (gitignored) and in chat; the user builds the form.
+
+## Round 2 (user decision, 2026-11-12)
+The round 1 topics were too technical for the seminar readers. The user approved three less
+technical topics inside the AI coding vertical, generated the same way into `output/study3/t4..t6/`:
+- t4 技術ブログ (news explainer, Google Developers Blog 2026-11-09 post in the corpus):
+  プロンプトだけで地図アプリが作れる？Google AI Studio の新機能をやさしく解説
+- t5 学習メモ (the user's own experience; practice fields confirmed by the user before publishing):
+  卒業研究のアプリを AI と一緒に作って分かった3つのこと
+- t6 比較記事: AI にアプリを作ってもらう3つの方法：チャット・ブラウザのツール・コーディングエージェント
+t4 and t6 carry no author practice fields (the user had no hands-on result to report; same as
+「未確認のまま進む」). Publishing waits for the user to read the articles; replacing `/r/13-15` in
+place needs the user's overwrite approval. The template is unchanged; the form's template description
+marks 確認方法 as present only in articles with steps, and Q9's link option names source and date.
 
 ## Out of scope
 - Any change to backend or frontend app code, prompts, or templates.

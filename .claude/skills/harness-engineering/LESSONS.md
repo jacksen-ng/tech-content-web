@@ -438,8 +438,8 @@ Format per entry: status / hits / dates / surface / symptom / root cause / rule.
 
 ## L-047 — A reused content checker must be re-proven on the new content shape
 - status: active
-- hits: 1
-- dates: 2026-11-12
+- hits: 2                <!-- hits >= 2: promotion to be proposed to user (spec 051 round 2) -->
+- dates: 2026-11-12, 2026-11-12 (round 2: a Markdown table added 37 pipe/dash characters; checker extended to tables)
 - surface: harness Phase 6 / study reader-page checkers (`check_pages.py`)
 - symptom: spec 051's fidelity check failed pages 13 and 14 by 3 and 9 characters although the pages were correct; the spec 049 checker had only seen articles without code and counted fence info strings while stripping `#` comments inside code as headings.
 - root cause: a checker proven on one content shape (prose only) was reused on a new shape (fenced code) without a case for that shape.

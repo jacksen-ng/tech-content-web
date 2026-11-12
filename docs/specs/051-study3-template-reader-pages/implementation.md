@@ -1,6 +1,6 @@
 # Implementation — Study 3 template reader pages
 
-- **Status:** implemented (2026-11-12, 699218a)
+- **Status:** approved, round 2 in progress
 - **Spec:** 051-study3-template-reader-pages
 - **Branch:** none; commit to `main` as in specs 046-050. The user approved commit and push for
   this task on 2026-11-12.
@@ -31,3 +31,4 @@ task only.
 ## Deviation log
 - T3: t2 is 834 characters with code (739 prose), over the 750 bound; kept as generated because the study evaluates unmodified system output.
 - T4: checker updated to skip fence lines (fence info strings and `#` comments inside code were miscounted).
+- Round 2: topics replaced by user decision (requirement.md, Round 2); `generate.py` reused unchanged with `gen/spec_v2.json`.
