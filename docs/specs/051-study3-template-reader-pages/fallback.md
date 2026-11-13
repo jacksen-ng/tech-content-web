@@ -13,3 +13,8 @@ T7 fails, or a reader reports a broken page.
 
 ## Verified
 - [ ] procedure actually executed or rehearsed at least once (not needed: no failure; revert range is the single commit 699218a)
+
+## Partial rollback (2026-11-13)
+The user asked to keep the study 2 v2 reader pages online. `/r/7.html`-`/r/12.html` were restored
+byte for byte from `699218a^` (the fallback procedure above, limited to six files). `/r/1`-`/r/6`
+(the superseded pilot) stay deleted at the user's request.
