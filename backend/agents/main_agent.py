@@ -434,6 +434,7 @@ class MainAgent:
                 },
             )
             yield ("phase", {"agent": "content", "state": "active"})
+            notices: list[str] = []
             final_text = self._generate_workflow_article(
                 provider=provider,
                 publisher=publisher,
@@ -445,10 +446,14 @@ class MainAgent:
                 evidence=evidence,
                 style=style_profile,
                 user_profile=user_profile,
+                notices=notices,
             )
+            content_meta: dict = {"chars": len(final_text)}
+            if notices:
+                content_meta["notices"] = notices
             yield (
                 "phase",
-                {"agent": "content", "state": "done", "meta": {"chars": len(final_text)}},
+                {"agent": "content", "state": "done", "meta": content_meta},
             )
         else:
             final_text = "次に進めるため、記事の目的か想定読者を一つだけ教えてください。スキップして標準設定で進めても構いません。"
@@ -588,6 +593,7 @@ class MainAgent:
         evidence: EvidencePack | None,
         style: StyleProfile | None,
         user_profile: dict | None,
+        notices: list[str] | None = None,
     ) -> str:
         outline = brief.get("outline") or outline_from_brief(
             brief,
@@ -613,6 +619,7 @@ class MainAgent:
             revision_feedback=revision_feedback,
             practice_guard=workflow == "generate_new",
             concise=workflow == "generate_new",
+            notices=notices,
         )
 
 

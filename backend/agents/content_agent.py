@@ -84,7 +84,13 @@ class ContentAgent:
         revision_feedback: str | None = None,
         practice_guard: bool = False,
         concise: bool = False,
+        notices: list[str] | None = None,
     ) -> str:
+        """Generate a full Markdown article.
+
+        When `notices` is given, user-facing messages from the post-generation check (spec-053)
+        are appended to it, so the caller can show them next to the article.
+        """
         stats = self._analysis.get_publisher_stats(publisher) if publisher else None
         publisher_display = display_name_for(publisher) if publisher else "業界横断"
         related = self._fetch_top_related_details(topic, publisher)
@@ -140,11 +146,76 @@ class ContentAgent:
             temperature=0.7,
         )
         text = step.text.strip()
-        if concise and not has_procedure_block(text):
+        check_notices: list[str] = []
+        if concise and practice_guard and has_procedure_block(text):
+            text, check_notices = self._enforce_verification_section(
+                provider=provider,
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                text=text,
+                article_brief=article_brief,
+            )
+        elif concise and not has_procedure_block(text):
             text = strip_unverified_notice(text)
-        elif practice_guard and not str((article_brief or {}).get("verification_method") or "").strip():
+        elif practice_guard and not _brief_value(article_brief, "verification_method"):
             text = ensure_unverified_notice(text)
+        if notices is not None:
+            notices.extend(check_notices)
         return text
+
+    def _enforce_verification_section(
+        self,
+        provider: LLMProvider,
+        system_prompt: str,
+        user_prompt: str,
+        text: str,
+        article_brief: dict | None,
+    ) -> tuple[str, list[str]]:
+        """Make a procedural concise article carry an exact `## 確認方法` section (spec-053).
+
+        The check runs after generation. A heading that already names 確認方法 is renamed to the
+        exact heading. Any remaining shape problem (no verification section, or more than three
+        key points plus the closing) triggers at most MAX_SHAPE_RETRIES corrective regenerations.
+        When the section is still missing, it is inserted from the brief only: the author's own
+        verification method and actual result verbatim, or the unverified notice when the brief
+        has no method. Nothing is ever cut to meet the length target; a notice is returned instead.
+        """
+        verification = _brief_value(article_brief, "verification_method")
+        text = normalize_verification_heading(text)
+        issues = article_shape_issues(text)
+        attempts = 0
+        while issues and attempts < MAX_SHAPE_RETRIES:
+            attempts += 1
+            log.info(f"content_agent shape retry {attempts}: issues={issues}")
+            correction = _shape_correction_block(text, issues, bool(verification))
+            retry = provider.generate(
+                messages=[Message(role="user", parts=[TextPart(text=user_prompt + correction)])],
+                system=system_prompt,
+                tools=None,
+                temperature=0.4,
+            )
+            candidate = normalize_verification_heading(retry.text.strip())
+            if not candidate or not has_procedure_block(candidate):
+                continue
+            candidate_issues = article_shape_issues(candidate)
+            if len(candidate_issues) <= len(issues):
+                text, issues = candidate, candidate_issues
+
+        notices: list[str] = []
+        if "missing_verification" in issues:
+            text = insert_verification_section(text, article_brief)
+            if verification:
+                notices.append(VERIFICATION_INSERTED_NOTICE)
+            else:
+                notices.append(VERIFICATION_UNVERIFIED_INSERTED_NOTICE)
+            issues = [i for i in issues if i != "missing_verification"]
+        if not verification:
+            text = ensure_unverified_notice(text)
+        if "too_many_sections" in issues:
+            notices.append(TOO_MANY_SECTIONS_NOTICE)
+        if visible_body_chars(text) > CONCISE_MAX_CHARS:
+            notices.append(OVER_LENGTH_NOTICE)
+        return text, notices
 
     def process_topic(
         self,
@@ -342,6 +413,168 @@ def _format_outlines(outlines: list[list[str]]) -> str:
 
 _VERIFICATION_HEADING_RE = re.compile(r"^#{2,3}\s.*確認方法.*$", re.MULTILINE)
 _SUMMARY_HEADING_RE = re.compile(r"^##\s.*まとめ.*$", re.MULTILINE)
+
+VERIFICATION_HEADING = "## 確認方法"
+MAX_SHAPE_RETRIES = 1
+CONCISE_MAX_SECTIONS = 4
+CONCISE_MAX_CHARS = 700
+
+VERIFICATION_INSERTED_NOTICE = (
+    "生成された記事に「確認方法」の節が無かったため、ブリーフに入力された確認方法をそのまま節として追加しました。内容を確認してください。"
+)
+VERIFICATION_UNVERIFIED_INSERTED_NOTICE = (
+    "生成された記事に「確認方法」の節が無かったため、未確認である旨の節を追加しました。確認方法が分かる場合はブリーフに入力して再生成してください。"
+)
+TOO_MANY_SECTIONS_NOTICE = (
+    "要点の節が「確認方法」を含めて 3 つを超えています。必要に応じて節をまとめてください。"
+)
+OVER_LENGTH_NOTICE = (
+    "確認方法などの必要な情報を残したため、本文が目安の 700 字を超えています。"
+)
+
+_HEADING_LINE_RE = re.compile(r"^(#{1,6})[ \t]+(.*?)[ \t#]*$")
+_CLOSING_HEADING_RE = re.compile(r"(まとめ|おわりに|結び|最後に)")
+
+
+def _brief_value(brief: dict | None, key: str) -> str:
+    value = (brief or {}).get(key)
+    if isinstance(value, list):
+        value = ", ".join(str(v) for v in value if str(v).strip())
+    return str(value or "").strip()
+
+
+def _lines_outside_fences(text: str) -> list[tuple[int, str]]:
+    """Return (line index, line) pairs that are not inside a fenced code block."""
+    result: list[tuple[int, str]] = []
+    open_fence = ""
+    for index, line in enumerate((text or "").split("\n")):
+        match = _FENCE_RE.match(line)
+        if match:
+            fence, info = match.group(1), match.group(2).strip()
+            if open_fence:
+                if fence[0] == open_fence[0] and len(fence) >= len(open_fence) and not info:
+                    open_fence = ""
+            else:
+                open_fence = fence
+            continue
+        if not open_fence:
+            result.append((index, line))
+    return result
+
+
+def _headings(text: str) -> list[tuple[int, int, str]]:
+    """Return (line index, level, title) for every Markdown heading outside code fences."""
+    found: list[tuple[int, int, str]] = []
+    for index, line in _lines_outside_fences(text):
+        match = _HEADING_LINE_RE.match(line)
+        if match:
+            found.append((index, len(match.group(1)), match.group(2).strip()))
+    return found
+
+
+def has_exact_verification_heading(text: str) -> bool:
+    """True if the article has an H2 whose text is exactly 確認方法 (spec-053)."""
+    return any(level == 2 and title == "確認方法" for _, level, title in _headings(text))
+
+
+def normalize_verification_heading(text: str) -> str:
+    """Rename the first heading that names 確認方法 to the exact `## 確認方法` (spec-053).
+
+    Only a heading that already contains the word is renamed, so a section with another title
+    is never rewritten here; that case is left to the shape check and the corrective retry.
+    """
+    if has_exact_verification_heading(text):
+        return text
+    lines = text.split("\n")
+    for index, _level, title in _headings(text):
+        if "確認方法" in title:
+            lines[index] = VERIFICATION_HEADING
+            return "\n".join(lines)
+    return text
+
+
+def article_shape_issues(text: str) -> list[str]:
+    """List the concise-shape problems of a procedural article (spec-053).
+
+    `missing_verification`: no exact `## 確認方法` heading. `too_many_sections`: more than
+    three key points plus the closing, i.e. more than CONCISE_MAX_SECTIONS H2 headings.
+    """
+    issues: list[str] = []
+    if not has_exact_verification_heading(text):
+        issues.append("missing_verification")
+    h2_count = sum(1 for _, level, _ in _headings(text) if level == 2)
+    if h2_count > CONCISE_MAX_SECTIONS:
+        issues.append("too_many_sections")
+    return issues
+
+
+def _shape_correction_block(text: str, issues: list[str], has_method: bool) -> str:
+    rules: list[str] = []
+    if "missing_verification" in issues:
+        rules.append(
+            "- 「## 確認方法」という見出しの節がありません。見出しは「## 確認方法」の文字列だけにしてください。"
+        )
+        if has_method:
+            rules.append("- 確認方法の節は、記事ブリーフの確認方法に基づいて書いてください。")
+        else:
+            rules.append(
+                "- 記事ブリーフに確認方法が無いため、確認方法の節には「この手順の確認方法は著者が未確認です。」とだけ書いてください。"
+            )
+    rules.append(
+        "- 確認方法を要点 3 つのうちの 1 つとして数え、ほかの要点は 2 つまでにまとめ、確認方法の節を結びの直前に置いてください。"
+    )
+    if "too_many_sections" in issues:
+        rules.append("- ## の見出しは、要点 3 つと結びの合計 4 つまでにしてください。")
+    rules.append(
+        "- 前回の下書きの内容と事実は保ってください。記事ブリーフと取得済みの根拠に無い実行結果、バージョン、数値を新しく加えないでください。"
+    )
+    return (
+        "\n\n前回の下書き:\n"
+        + text
+        + "\n\n上の下書きは記事の構成の要件を満たしていません。次の点を直した記事全体を、記事本体のみで出力してください。\n"
+        + "\n".join(rules)
+    )
+
+
+def insert_verification_section(text: str, brief: dict | None) -> str:
+    """Insert a `## 確認方法` section built only from the brief (spec-053).
+
+    The body is the author's verification method and actual result verbatim; without a method
+    it is the unverified notice. The section goes before a closing heading when there is one,
+    otherwise at the end. Nothing in the existing article is removed.
+    """
+    method = _brief_value(brief, "verification_method")
+    result = _brief_value(brief, "actual_result")
+    if method:
+        body = method if not result else f"{method}\n\n実際の結果: {result}"
+    else:
+        body = UNVERIFIED_NOTICE
+    section = f"{VERIFICATION_HEADING}\n\n{body}\n"
+    lines = text.rstrip().split("\n")
+    closing = [index for index, level, title in _headings(text) if level == 2 and _CLOSING_HEADING_RE.search(title)]
+    if closing:
+        index = closing[-1]
+        before = "\n".join(lines[:index]).rstrip()
+        after = "\n".join(lines[index:])
+        return f"{before}\n\n{section}\n{after}\n"
+    return f"{text.rstrip()}\n\n{section}"
+
+
+_MARKUP_RE = re.compile(r"[#*_`>|\-\[\]()!:]")
+
+
+def visible_body_chars(text: str) -> int:
+    """Count body characters outside code blocks, excluding the H1 title, whitespace and markup.
+
+    This is the approximate measure behind the 700-character notice; it never changes the text.
+    """
+    count = 0
+    for _, line in _lines_outside_fences(text):
+        stripped = line.strip()
+        if not stripped or re.match(r"^#[ \t]", stripped) or re.match(r"^\|?[ \t:|-]+\|?$", stripped) and "-" in stripped:
+            continue
+        count += len(re.sub(r"\s", "", _MARKUP_RE.sub("", re.sub(r"\]\([^)]*\)", "]", stripped))))
+    return count
 
 
 _FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")

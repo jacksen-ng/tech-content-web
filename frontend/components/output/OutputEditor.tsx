@@ -1,9 +1,9 @@
 'use client'
 
-import { Copy, RefreshCw, Save } from 'lucide-react'
+import { CircleAlert, Copy, RefreshCw, Save } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import ReactMarkdown from 'react-markdown'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { ArticleMarkdown } from './ArticleMarkdown'
 import { GenerationTimeline } from './GenerationTimeline'
 import { SourcesList } from './SourcesList'
 import type { ChatSource, GenerationPhase, WorkflowKind } from '@/lib/types'
@@ -65,6 +65,8 @@ export function OutputEditor({
     return () => clearTimeout(id)
   }, [contentDone])
   const showTimeline = isStreaming && (isEmpty || (contentDone && !holdElapsed))
+  const notices =
+    [...phases].reverse().find((p) => p.agent === 'content' && p.state === 'done')?.meta?.notices ?? []
 
   return (
     <div className="flex h-full flex-col">
@@ -143,6 +145,16 @@ export function OutputEditor({
           </button>
         </div>
       </div>
+      {!isStreaming && !isEmpty && notices.length > 0 && (
+        <div className="space-y-1.5 border-b border-app-line bg-ink-surface/45 px-7 py-3">
+          {notices.map((notice) => (
+            <p key={notice} className="flex items-start gap-2 text-sm leading-relaxed text-ink-text">
+              <CircleAlert size={16} className="mt-0.5 shrink-0 text-ink-muted" />
+              <span>{notice}</span>
+            </p>
+          ))}
+        </div>
+      )}
       {compareOriginal && value.trim() && (
         <details className="border-b border-app-line bg-accent-soft/40 px-7 py-3">
           <summary className="cursor-pointer text-xs font-medium text-ink-text">
@@ -190,7 +202,7 @@ export function OutputEditor({
             ) : (
               <div className="mx-auto max-w-2xl space-y-6">
                 <div className="markdown-body leading-relaxed text-ink-text/90">
-                  <ReactMarkdown>{value}</ReactMarkdown>
+                  <ArticleMarkdown>{value}</ArticleMarkdown>
                 </div>
                 <SourcesList sources={sources} />
               </div>

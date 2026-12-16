@@ -292,14 +292,11 @@ def outline_from_brief(
         key_message = _value(brief.get("key_message"), "")
         if key_message:
             sections.append(f"伝えたいこと: {key_message}")
-        sections.extend([
-            "",
-            f"## 問題: {problem}",
-            f"## 解決: {solution}",
-            f"## 読後にできること: {outcome}",
-        ])
+        sections.extend(["", f"## 問題: {problem}", f"## 解決: {solution}"])
         if _has_value(brief.get("verification_method")):
             sections.append("## 確認方法")
+        else:
+            sections.append(f"## 読後にできること: {outcome}")
         return "\n".join(sections)
     code = _value(brief.get("code_strategy"), "必要な箇所だけ短いコード例を入れる")
     visual = _value(brief.get("visual_plan"), "必要ならワークフロー図で補う")
@@ -437,6 +434,7 @@ def outline_support_prompt(brief: dict[str, Any]) -> str:
         "- 要点は ## の見出しで 3つまで。各見出しの直後に、その節の結論を一文で書く。",
         "- 最後の行に「今回は扱わないこと: 」として、今回あえて書かない内容を短く書く。",
         "- 確認方法の見出しは、ブリーフに確認方法がある場合か、テーマにコマンドやコードの手順が必要な場合だけ入れる。",
+        "- 確認方法の見出しを入れる場合は「## 確認方法」とだけ書き、別の言い回しにしない。要点 3 つのうちの最後の 1 つとして数え、ほかの要点は 2 つまでにする。",
         "- ブリーフに無いバージョン、日付、実行結果を見出しや本文の前提として創作しない。",
         "",
         "助言（suggestions）の要件:",

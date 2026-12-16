@@ -69,6 +69,43 @@ body {
   font-family: var(--font-editorial);
 }
 
+.markdown-body .markdown-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-block: 1.5em;
+}
+
+.markdown-body .markdown-table-wrap table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  border-top: 1.5px solid var(--color-ink-text);
+  border-bottom: 1.5px solid var(--color-ink-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.markdown-body .markdown-table-wrap thead {
+  border-bottom: 1px solid var(--color-ink-text);
+}
+
+.markdown-body .markdown-table-wrap thead th {
+  font-weight: 600;
+  color: var(--color-ink-text);
+  vertical-align: bottom;
+}
+
+.markdown-body .markdown-table-wrap tbody tr {
+  border-bottom: 0;
+}
+
+.markdown-body .markdown-table-wrap :is(th, td) {
+  border-left: 0;
+  border-right: 0;
+  padding: 0.5em 0.75em;
+  text-align: left;
+}
+
+
 .field-input {
   @apply w-full rounded-md border border-ink-border bg-white px-3 py-2 text-sm text-ink-text transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-50;
 }

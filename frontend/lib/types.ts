@@ -126,7 +126,7 @@ export type ChatMessage = {
 
 export type PhaseAgent = 'main' | 'knowledge' | 'content'
 export type PhaseState = 'active' | 'done'
-export type PhaseMeta = { sources?: number; chars?: number }
+export type PhaseMeta = { sources?: number; chars?: number; notices?: string[] }
 
 export type GenerationPhase = {
   agent: PhaseAgent
