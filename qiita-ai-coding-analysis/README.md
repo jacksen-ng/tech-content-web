@@ -90,3 +90,29 @@ docker run --rm \
 ```
 
 Or via Compose: `docker compose run --rm analysis`.
+
+## Follower count sensitivity analysis
+
+Run this comparison from `qiita-ai-coding-analysis/` with the dependencies in
+`requirements.txt` and the original local `data/features.csv`.
+
+```bash
+python analysis/sensitivity_analysis.py --input data/features.csv --output reports/follower_sensitivity.json
+```
+
+Omit `--output` to print the JSON to stdout. The committed
+[aggregate results](reports/follower_sensitivity.json) use the 1,000 articles
+collected on 2026-06-07 (JST). A new API request may return different values.
+Keep the raw responses, article IDs and feature rows local.
+
+The script fits Model 2 twice on the same articles. The second fit omits only
+the standardized log follower count. Both fits use log(1 + likes) as the
+outcome, log body length, sample standard deviations for scaling, and
+indicator variables for posting hour band and weekday (morning and Monday
+as references). The report includes article-weighted follower counts,
+R², continuous coefficients, conventional OLS 95% t intervals and two-sided
+p-values. Intervals do not account for clustering by author.
+
+The follower count came from the author profile at collection. The comparison
+checks whether the estimated associations depend on including that snapshot.
+It cannot identify the direction of causation between likes and followers.

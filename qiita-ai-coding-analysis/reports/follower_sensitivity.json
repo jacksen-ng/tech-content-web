@@ -1,0 +1,144 @@
+{
+  "unit": "article",
+  "followers_at_collection": {
+    "min": 0,
+    "max": 2510,
+    "mean": 91.676,
+    "median": 5.0
+  },
+  "with_followers": {
+    "n": 1000,
+    "df_resid": 982,
+    "r_squared": 0.27811591,
+    "coefficients": {
+      "followers_log": {
+        "estimate": 0.37840294,
+        "ci95": [
+          0.31687996,
+          0.43992591
+        ],
+        "p_two_sided": 2.2418192e-31
+      },
+      "article_age_days": {
+        "estimate": 0.268193,
+        "ci95": [
+          0.20338643,
+          0.33299958
+        ],
+        "p_two_sided": 1.3779277e-15
+      },
+      "body_length": {
+        "estimate": 0.20565578,
+        "ci95": [
+          0.12144675,
+          0.2898648
+        ],
+        "p_two_sided": 1.9011485e-06
+      },
+      "code_block_count": {
+        "estimate": -0.20751948,
+        "ci95": [
+          -0.32556082,
+          -0.08947815
+        ],
+        "p_two_sided": 0.00058461037
+      },
+      "heading_count": {
+        "estimate": 0.21161992,
+        "ci95": [
+          0.08242634,
+          0.3408135
+        ],
+        "p_two_sided": 0.0013498148
+      },
+      "link_count": {
+        "estimate": -0.05795549,
+        "ci95": [
+          -0.12211618,
+          0.00620519
+        ],
+        "p_two_sided": 0.076605946
+      },
+      "image_count": {
+        "estimate": 0.12270003,
+        "ci95": [
+          0.05742671,
+          0.18797335
+        ],
+        "p_two_sided": 0.00023762121
+      },
+      "tag_count": {
+        "estimate": 0.04032567,
+        "ci95": [
+          -0.02479219,
+          0.10544352
+        ],
+        "p_two_sided": 0.22456332
+      }
+    }
+  },
+  "without_followers": {
+    "n": 1000,
+    "df_resid": 983,
+    "r_squared": 0.17102375,
+    "coefficients": {
+      "article_age_days": {
+        "estimate": 0.27555789,
+        "ci95": [
+          0.2061577,
+          0.34495808
+        ],
+        "p_two_sided": 1.6753348e-14
+      },
+      "body_length": {
+        "estimate": 0.24386465,
+        "ci95": [
+          0.15391709,
+          0.33381222
+        ],
+        "p_two_sided": 1.2825361e-07
+      },
+      "code_block_count": {
+        "estimate": -0.21081773,
+        "ci95": [
+          -0.33724635,
+          -0.08438911
+        ],
+        "p_two_sided": 0.0011041456
+      },
+      "heading_count": {
+        "estimate": 0.2243443,
+        "ci95": [
+          0.08598734,
+          0.36270126
+        ],
+        "p_two_sided": 0.0015086033
+      },
+      "link_count": {
+        "estimate": -0.03533498,
+        "ci95": [
+          -0.10394224,
+          0.03327228
+        ],
+        "p_two_sided": 0.31241358
+      },
+      "image_count": {
+        "estimate": 0.13889094,
+        "ci95": [
+          0.06903586,
+          0.20874602
+        ],
+        "p_two_sided": 0.00010200249
+      },
+      "tag_count": {
+        "estimate": 0.05167851,
+        "ci95": [
+          -0.01803891,
+          0.12139592
+        ],
+        "p_two_sided": 0.14609159
+      }
+    }
+  },
+  "r_squared_difference": 0.10709216
+}
