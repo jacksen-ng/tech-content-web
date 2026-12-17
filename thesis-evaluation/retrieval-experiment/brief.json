@@ -1,0 +1,12 @@
+{
+  "topic": "Claude CodeをVS Codeで使う方法",
+  "content_type": "技術ブログ",
+  "target_readers": "VS Codeを使っており，Claude Codeを初めて利用する開発者",
+  "purpose": "拡張機能の導入から最初の質問までの手順を示す",
+  "key_message": "利用の前提を確認し，エディタ内から質問できるか確かめる",
+  "environment": "macOS，VS Code",
+  "tools_used": "Claude Code，VS Code",
+  "code_strategy": "コードなし",
+  "visual_plan": "図解なし",
+  "outline": "利用の前提／拡張機能の導入と起動／確認方法"
+}

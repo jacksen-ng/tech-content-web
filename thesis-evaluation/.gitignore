@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv*/
+.env*
+*.zip
+*.csv
+*.log
+*.jsonl
+data/
+results/
+private/
+output/
+snapshot/
+*.json
+!technical-validation/published_counts.json
+!retrieval-experiment/brief.json
+.DS_Store

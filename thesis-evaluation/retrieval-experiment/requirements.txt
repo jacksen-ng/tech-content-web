@@ -1,0 +1,10 @@
+openai>=1.40
+google-genai>=1.0
+httpx>=0.27
+boto3>=1.40
+pydantic-settings>=2.5
+anthropic>=0.117
+markdownify>=0.13
+feedparser>=6.0
+socksio>=1.0
+python-dotenv>=1.0
