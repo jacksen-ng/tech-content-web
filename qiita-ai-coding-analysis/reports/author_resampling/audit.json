@@ -1,0 +1,27 @@
+{
+  "seed": 20250101,
+  "draws": 1000,
+  "n_articles": 1000,
+  "n_accounts": 679,
+  "missing_author_ids": 0,
+  "singletons": 544,
+  "repeat_accounts": 135,
+  "max_count": 23,
+  "longest_selected_n": 495,
+  "longest_length": 1030012,
+  "other_length": 169567,
+  "unique_draws": 1000,
+  "sample_size": 679,
+  "r2": {
+    "original": 0.27811591287662174,
+    "equal_author": 0.26503323391535694,
+    "mean": 0.26681997193891516,
+    "median": 0.26660278929738906,
+    "p025": 0.24227690304237776,
+    "p975": 0.29303796447820046
+  },
+  "input_sha256": {
+    "articles.jsonl": "0b4fec17b39280f3823e8242f7d7370e3d5c197a6fa68b4a1b61d279a5ad6abc",
+    "features.csv": "8e9432bcf9c4139fe8585caeb000abc8deb4218bd212a5810fb76878b4404525"
+  }
+}
