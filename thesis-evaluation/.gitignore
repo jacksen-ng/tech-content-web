@@ -14,4 +14,7 @@ snapshot/
 *.json
 !technical-validation/published_counts.json
 !retrieval-experiment/brief.json
+!experiment2/grouped.json
+!experiment2/expected/*.csv
+!experiment2/descriptive/*.csv
 .DS_Store
